@@ -1,5 +1,5 @@
 /**
- * ATHAR — Traceable Food Composition Catalogue
+ * tempo — Traceable Food Composition Catalogue
  *
  * All verified items preserve exact per-100g values and source identifiers
  * from USDA FoodData Central (Foundation Foods, SR Legacy, Survey FNDDS).
@@ -27,7 +27,8 @@ export type FoodCategoryId =
   | "egyptian_dishes"
   | "custom";
 
-export type FoodVerificationStatus = "verified" | "unavailable" | "user_provided";
+export type FoodVerificationStatus =
+  "verified" | "unavailable" | "user_provided";
 
 export interface FoodPortionOption {
   labelAr: string;
@@ -90,7 +91,14 @@ export const VERIFIED_FOOD_CATALOG: FoodCatalogItem[] = [
     preparationState: "boiled",
     preparationLabelAr: "مطبوخ / مسلوق",
     ediblePortionNoteAr: "الجزء المأكول بعد السلق والتمليح (وزن صافٍ).",
-    per100g: { calories: 116, protein: 15.6, carbs: 9.29, fat: 2.92, fiber: 2.8, sodiumMg: 240 },
+    per100g: {
+      calories: 116,
+      protein: 15.6,
+      carbs: 9.29,
+      fat: 2.92,
+      fiber: 2.8,
+      sodiumMg: 240,
+    },
     source: {
       database: "USDA FoodData Central",
       fdcId: 173804,
@@ -103,12 +111,27 @@ export const VERIFIED_FOOD_CATALOG: FoodCatalogItem[] = [
     id: "usda_fava_beans_boiled",
     nameAr: "فول مدمس / فول مسلوق (بذور ناضجة، مملحة)",
     nameEn: "Broadbeans (fava beans), mature seeds, cooked, boiled, with salt",
-    synonyms: ["فول", "فول مدمس", "فول مسلوق", "fava", "broadbeans", "foul", "ful"],
+    synonyms: [
+      "فول",
+      "فول مدمس",
+      "فول مسلوق",
+      "fava",
+      "broadbeans",
+      "foul",
+      "ful",
+    ],
     category: "legumes",
     preparationState: "boiled",
     preparationLabelAr: "مطبوخ / مسلوق",
     ediblePortionNoteAr: "الحبوب المسلوقة دون زيت مضاف.",
-    per100g: { calories: 110, protein: 7.6, carbs: 19.6, fat: 0.4, fiber: 5.4, sodiumMg: 241 },
+    per100g: {
+      calories: 110,
+      protein: 7.6,
+      carbs: 19.6,
+      fat: 0.4,
+      fiber: 5.4,
+      sodiumMg: 241,
+    },
     source: {
       database: "USDA FoodData Central",
       fdcId: 173798,
@@ -125,7 +148,14 @@ export const VERIFIED_FOOD_CATALOG: FoodCatalogItem[] = [
     category: "legumes",
     preparationState: "boiled",
     preparationLabelAr: "مطبوخ / مسلوق (بدون ملح)",
-    per100g: { calories: 116, protein: 9.0, carbs: 20.1, fat: 0.4, fiber: 7.9, sodiumMg: 2 },
+    per100g: {
+      calories: 116,
+      protein: 9.0,
+      carbs: 20.1,
+      fat: 0.4,
+      fiber: 7.9,
+      sodiumMg: 2,
+    },
     source: {
       database: "USDA FoodData Central",
       fdcId: 172421,
@@ -142,7 +172,14 @@ export const VERIFIED_FOOD_CATALOG: FoodCatalogItem[] = [
     category: "legumes",
     preparationState: "raw_dry",
     preparationLabelAr: "جاف / غير مطبوخ",
-    per100g: { calories: 352, protein: 24.6, carbs: 63.4, fat: 1.06, fiber: 10.7, sodiumMg: 6 },
+    per100g: {
+      calories: 352,
+      protein: 24.6,
+      carbs: 63.4,
+      fat: 1.06,
+      fiber: 10.7,
+      sodiumMg: 6,
+    },
     source: {
       database: "USDA FoodData Central",
       fdcId: 172420,
@@ -154,12 +191,27 @@ export const VERIFIED_FOOD_CATALOG: FoodCatalogItem[] = [
   {
     id: "usda_chickpeas_boiled",
     nameAr: "حمص مسلوق (مملح)",
-    nameEn: "Chickpeas (garbanzo beans), mature seeds, cooked, boiled, with salt",
-    synonyms: ["حمص", "حمص الشام", "بليلة حمص", "chickpeas", "garbanzo", "hommos"],
+    nameEn:
+      "Chickpeas (garbanzo beans), mature seeds, cooked, boiled, with salt",
+    synonyms: [
+      "حمص",
+      "حمص الشام",
+      "بليلة حمص",
+      "chickpeas",
+      "garbanzo",
+      "hommos",
+    ],
     category: "legumes",
     preparationState: "boiled",
     preparationLabelAr: "مطبوخ / مسلوق",
-    per100g: { calories: 164, protein: 8.86, carbs: 27.4, fat: 2.59, fiber: 7.6, sodiumMg: 243 },
+    per100g: {
+      calories: 164,
+      protein: 8.86,
+      carbs: 27.4,
+      fat: 2.59,
+      fiber: 7.6,
+      sodiumMg: 243,
+    },
     source: {
       database: "USDA FoodData Central",
       fdcId: 173799,
@@ -178,8 +230,16 @@ export const VERIFIED_FOOD_CATALOG: FoodCatalogItem[] = [
     category: "dairy",
     preparationState: "ready",
     preparationLabelAr: "طازجة / جاهزة للأكل",
-    ediblePortionNoteAr: "الجبنة القريش المصرية القليلة الدسم تُقارب مرجعياً Cottage Cheese 1%، وقد يختلف الصوديوم حسب المصنع.",
-    per100g: { calories: 72, protein: 12.4, carbs: 2.72, fat: 1.02, fiber: 0, sodiumMg: 406 },
+    ediblePortionNoteAr:
+      "الجبنة القريش المصرية القليلة الدسم تُقارب مرجعياً Cottage Cheese 1%، وقد يختلف الصوديوم حسب المصنع.",
+    per100g: {
+      calories: 72,
+      protein: 12.4,
+      carbs: 2.72,
+      fat: 1.02,
+      fiber: 0,
+      sodiumMg: 406,
+    },
     source: {
       database: "USDA FoodData Central",
       fdcId: 173417,
@@ -196,7 +256,14 @@ export const VERIFIED_FOOD_CATALOG: FoodCatalogItem[] = [
     category: "dairy",
     preparationState: "ready",
     preparationLabelAr: "طازج / جاهز",
-    per100g: { calories: 73, protein: 9.95, carbs: 3.94, fat: 1.92, fiber: 0, sodiumMg: 34 },
+    per100g: {
+      calories: 73,
+      protein: 9.95,
+      carbs: 3.94,
+      fat: 1.92,
+      fiber: 0,
+      sodiumMg: 34,
+    },
     source: {
       database: "USDA FoodData Central",
       fdcId: 170903,
@@ -246,7 +313,14 @@ export const VERIFIED_FOOD_CATALOG: FoodCatalogItem[] = [
     category: "dairy",
     preparationState: "ready",
     preparationLabelAr: "جاهزة للأكل",
-    per100g: { calories: 265, protein: 14.2, carbs: 3.88, fat: 21.5, fiber: 0, sodiumMg: 1140 },
+    per100g: {
+      calories: 265,
+      protein: 14.2,
+      carbs: 3.88,
+      fat: 21.5,
+      fiber: 0,
+      sodiumMg: 1140,
+    },
     source: {
       database: "USDA FoodData Central",
       fdcId: 173420,
@@ -265,10 +339,23 @@ export const VERIFIED_FOOD_CATALOG: FoodCatalogItem[] = [
     category: "eggs",
     preparationState: "raw",
     preparationLabelAr: "نيء (الجزء المأكول بدون قشر)",
-    ediblePortionNoteAr: "الوزن محسوب للجزء المأكول بعد إزالة القشر (~50 جم للبيضة الكبيرة).",
-    per100g: { calories: 143, protein: 12.6, carbs: 0.72, fat: 9.51, fiber: 0, sodiumMg: 142 },
+    ediblePortionNoteAr:
+      "الوزن محسوب للجزء المأكول بعد إزالة القشر (~50 جم للبيضة الكبيرة).",
+    per100g: {
+      calories: 143,
+      protein: 12.6,
+      carbs: 0.72,
+      fat: 9.51,
+      fiber: 0,
+      sodiumMg: 142,
+    },
     portions: [
-      { labelAr: "1 بيضة كبيرة (~50 جم)", labelEn: "1 large egg (50g)", grams: 50, sourceNote: "USDA SR Legacy standard large egg edible portion" },
+      {
+        labelAr: "1 بيضة كبيرة (~50 جم)",
+        labelEn: "1 large egg (50g)",
+        grams: 50,
+        sourceNote: "USDA SR Legacy standard large egg edible portion",
+      },
     ],
     source: {
       database: "USDA FoodData Central",
@@ -286,10 +373,22 @@ export const VERIFIED_FOOD_CATALOG: FoodCatalogItem[] = [
     category: "eggs",
     preparationState: "boiled",
     preparationLabelAr: "مسلوق بالكامل (بدون قشر)",
-    ediblePortionNoteAr: "الوزن محسوب للجزء المأكول بعد التقشير (~50 جم للبيضة الكبيرة).",
-    per100g: { calories: 155, protein: 12.6, carbs: 1.12, fat: 10.61, fiber: 0 },
+    ediblePortionNoteAr:
+      "الوزن محسوب للجزء المأكول بعد التقشير (~50 جم للبيضة الكبيرة).",
+    per100g: {
+      calories: 155,
+      protein: 12.6,
+      carbs: 1.12,
+      fat: 10.61,
+      fiber: 0,
+    },
     portions: [
-      { labelAr: "1 بيضة مسلوقة (~50 جم)", labelEn: "1 large boiled egg (50g)", grams: 50, sourceNote: "USDA SR Legacy standard large egg edible portion" },
+      {
+        labelAr: "1 بيضة مسلوقة (~50 جم)",
+        labelEn: "1 large boiled egg (50g)",
+        grams: 50,
+        sourceNote: "USDA SR Legacy standard large egg edible portion",
+      },
     ],
     source: {
       database: "USDA FoodData Central",
@@ -304,12 +403,19 @@ export const VERIFIED_FOOD_CATALOG: FoodCatalogItem[] = [
   {
     id: "usda_chicken_breast_raw",
     nameAr: "صدر دجاج بدون جلد وعظم (نيء)",
-    nameEn: "Chicken, broilers or fryers, breast, skinless, boneless, meat only, raw",
-    synonyms: ["صدور دجاج نيئة", "صدر فراخ ني", "بانيه ني", "chicken breast raw"],
+    nameEn:
+      "Chicken, broilers or fryers, breast, skinless, boneless, meat only, raw",
+    synonyms: [
+      "صدور دجاج نيئة",
+      "صدر فراخ ني",
+      "بانيه ني",
+      "chicken breast raw",
+    ],
     category: "poultry_meat",
     preparationState: "raw",
     preparationLabelAr: "نيء (بدون جلد وعظم)",
-    ediblePortionNoteAr: "اللحم الصافي فقط قبل الطهي (يفقد ~20-25% وزن ماء عند الشوي).",
+    ediblePortionNoteAr:
+      "اللحم الصافي فقط قبل الطهي (يفقد ~20-25% وزن ماء عند الشوي).",
     per100g: { calories: 120, protein: 22.5, carbs: 0, fat: 2.62, fiber: 0 },
     source: {
       database: "USDA FoodData Central",
@@ -323,7 +429,13 @@ export const VERIFIED_FOOD_CATALOG: FoodCatalogItem[] = [
     id: "usda_chicken_breast_roasted",
     nameAr: "صدر دجاج مشوي بدون جلد (مطبوخ)",
     nameEn: "Chicken, broilers or fryers, breast, meat only, cooked, roasted",
-    synonyms: ["صدور دجاج مشوية", "صدر دجاج مطبوخ", "فراخ مشوية", "chicken breast cooked", "roasted chicken"],
+    synonyms: [
+      "صدور دجاج مشوية",
+      "صدر دجاج مطبوخ",
+      "فراخ مشوية",
+      "chicken breast cooked",
+      "roasted chicken",
+    ],
     category: "poultry_meat",
     preparationState: "cooked_roasted_skinless",
     preparationLabelAr: "مطبوخ / مشوي بدون جلد",
@@ -340,7 +452,8 @@ export const VERIFIED_FOOD_CATALOG: FoodCatalogItem[] = [
   {
     id: "usda_chicken_thigh_skin_on_roasted",
     nameAr: "ورك دجاج بالجلد مشوي (مطبوخ)",
-    nameEn: "Chicken, broilers or fryers, thigh, meat and skin, cooked, roasted",
+    nameEn:
+      "Chicken, broilers or fryers, thigh, meat and skin, cooked, roasted",
     synonyms: ["ورك دجاج بالجلد", "أوراك فراخ", "chicken thigh skin on"],
     category: "poultry_meat",
     preparationState: "cooked_roasted_skin_on",
@@ -482,11 +595,24 @@ export const VERIFIED_FOOD_CATALOG: FoodCatalogItem[] = [
     id: "usda_white_rice_cooked",
     nameAr: "أرز أبيض طويل الحبة مطبوخ (بدون سمن/زيت)",
     nameEn: "Rice, white, long-grain, regular, enriched, cooked",
-    synonyms: ["رز", "أرز", "أرز أبيض", "أرز مطبوخ", "white rice", "cooked rice"],
+    synonyms: [
+      "رز",
+      "أرز",
+      "أرز أبيض",
+      "أرز مطبوخ",
+      "white rice",
+      "cooked rice",
+    ],
     category: "grains_starches",
     preparationState: "cooked",
     preparationLabelAr: "مطبوخ بالماء فقط",
-    per100g: { calories: 130, protein: 2.7, carbs: 28.2, fat: 0.28, fiber: 0.4 },
+    per100g: {
+      calories: 130,
+      protein: 2.7,
+      carbs: 28.2,
+      fat: 0.28,
+      fiber: 0.4,
+    },
     source: {
       database: "USDA FoodData Central",
       fdcId: 168878,
@@ -503,7 +629,13 @@ export const VERIFIED_FOOD_CATALOG: FoodCatalogItem[] = [
     category: "grains_starches",
     preparationState: "raw_dry",
     preparationLabelAr: "جاف / قبل الطهي",
-    per100g: { calories: 365, protein: 7.13, carbs: 80.0, fat: 0.66, fiber: 1.3 },
+    per100g: {
+      calories: 365,
+      protein: 7.13,
+      carbs: 80.0,
+      fat: 0.66,
+      fiber: 1.3,
+    },
     source: {
       database: "USDA FoodData Central",
       fdcId: 168877,
@@ -537,7 +669,13 @@ export const VERIFIED_FOOD_CATALOG: FoodCatalogItem[] = [
     category: "grains_starches",
     preparationState: "raw_dry",
     preparationLabelAr: "جاف (وزن قبل الطهي)",
-    per100g: { calories: 379, protein: 13.2, carbs: 67.7, fat: 6.5, fiber: 10.1 },
+    per100g: {
+      calories: 379,
+      protein: 13.2,
+      carbs: 67.7,
+      fat: 6.5,
+      fiber: 10.1,
+    },
     source: {
       database: "USDA FoodData Central",
       fdcId: 173904,
@@ -550,11 +688,18 @@ export const VERIFIED_FOOD_CATALOG: FoodCatalogItem[] = [
     id: "usda_pita_whole_wheat",
     nameAr: "خبز بيتا / عيش حبوب كاملة (أسمر)",
     nameEn: "Bread, pita, whole-wheat",
-    synonyms: ["عيش بلدي", "خبز أسمر", "بيتا قمح كامل", "whole wheat pita", "baladi bread"],
+    synonyms: [
+      "عيش بلدي",
+      "خبز أسمر",
+      "بيتا قمح كامل",
+      "whole wheat pita",
+      "baladi bread",
+    ],
     category: "grains_starches",
     preparationState: "baked",
     preparationLabelAr: "مخبوز جاهز",
-    ediblePortionNoteAr: "يُستخدم كمرجع تقريبي لخبز القمح الكامل؛ وزن الرغيف البلدي يختلف محلياً لذا يُفضّل إدخال الوزن بالجرام.",
+    ediblePortionNoteAr:
+      "يُستخدم كمرجع تقريبي لخبز القمح الكامل؛ وزن الرغيف البلدي يختلف محلياً لذا يُفضّل إدخال الوزن بالجرام.",
     per100g: { calories: 262, protein: 9.8, carbs: 55.9, fat: 1.7, fiber: 6.1 },
     source: {
       database: "USDA FoodData Central",
@@ -589,7 +734,13 @@ export const VERIFIED_FOOD_CATALOG: FoodCatalogItem[] = [
     category: "grains_starches",
     preparationState: "cooked",
     preparationLabelAr: "مسلوقة",
-    per100g: { calories: 160, protein: 5.8, carbs: 30.9, fat: 0.93, fiber: 1.8 },
+    per100g: {
+      calories: 160,
+      protein: 5.8,
+      carbs: 30.9,
+      fat: 0.93,
+      fiber: 1.8,
+    },
     source: {
       database: "USDA FoodData Central",
       fdcId: 168928,
@@ -606,7 +757,13 @@ export const VERIFIED_FOOD_CATALOG: FoodCatalogItem[] = [
     category: "grains_starches",
     preparationState: "raw_dry",
     preparationLabelAr: "جافة (قبل السلق)",
-    per100g: { calories: 352, protein: 13.9, carbs: 73.4, fat: 2.93, fiber: 9.2 },
+    per100g: {
+      calories: 352,
+      protein: 13.9,
+      carbs: 73.4,
+      fat: 2.93,
+      fiber: 9.2,
+    },
     source: {
       database: "USDA FoodData Central",
       fdcId: 169738,
@@ -623,7 +780,13 @@ export const VERIFIED_FOOD_CATALOG: FoodCatalogItem[] = [
     category: "grains_starches",
     preparationState: "boiled",
     preparationLabelAr: "مسلوقة",
-    per100g: { calories: 87, protein: 1.86, carbs: 20.13, fat: 0.1, fiber: 1.8 },
+    per100g: {
+      calories: 87,
+      protein: 1.86,
+      carbs: 20.13,
+      fat: 0.1,
+      fiber: 1.8,
+    },
     source: {
       database: "USDA FoodData Central",
       fdcId: 170438,
@@ -659,7 +822,13 @@ export const VERIFIED_FOOD_CATALOG: FoodCatalogItem[] = [
     category: "vegetables",
     preparationState: "raw",
     preparationLabelAr: "طازج",
-    per100g: { calories: 15, protein: 0.65, carbs: 3.63, fat: 0.11, fiber: 0.5 },
+    per100g: {
+      calories: 15,
+      protein: 0.65,
+      carbs: 3.63,
+      fat: 0.11,
+      fiber: 0.5,
+    },
     source: {
       database: "USDA FoodData Central",
       fdcId: 168409,
@@ -693,7 +862,13 @@ export const VERIFIED_FOOD_CATALOG: FoodCatalogItem[] = [
     category: "vegetables",
     preparationState: "raw",
     preparationLabelAr: "طازج",
-    per100g: { calories: 34, protein: 2.82, carbs: 6.64, fat: 0.37, fiber: 2.6 },
+    per100g: {
+      calories: 34,
+      protein: 2.82,
+      carbs: 6.64,
+      fat: 0.37,
+      fiber: 2.6,
+    },
     source: {
       database: "USDA FoodData Central",
       fdcId: 170379,
@@ -712,7 +887,13 @@ export const VERIFIED_FOOD_CATALOG: FoodCatalogItem[] = [
     category: "fruits",
     preparationState: "raw",
     preparationLabelAr: "طازج (الجزء المأكول)",
-    per100g: { calories: 89, protein: 1.09, carbs: 22.84, fat: 0.33, fiber: 2.6 },
+    per100g: {
+      calories: 89,
+      protein: 1.09,
+      carbs: 22.84,
+      fat: 0.33,
+      fiber: 2.6,
+    },
     source: {
       database: "USDA FoodData Central",
       fdcId: 173944,
@@ -729,7 +910,13 @@ export const VERIFIED_FOOD_CATALOG: FoodCatalogItem[] = [
     category: "fruits",
     preparationState: "raw",
     preparationLabelAr: "طازج بالقشر",
-    per100g: { calories: 52, protein: 0.26, carbs: 13.81, fat: 0.17, fiber: 2.4 },
+    per100g: {
+      calories: 52,
+      protein: 0.26,
+      carbs: 13.81,
+      fat: 0.17,
+      fiber: 2.4,
+    },
     source: {
       database: "USDA FoodData Central",
       fdcId: 171688,
@@ -746,7 +933,13 @@ export const VERIFIED_FOOD_CATALOG: FoodCatalogItem[] = [
     category: "fruits",
     preparationState: "raw",
     preparationLabelAr: "طازج (الجزء المأكول)",
-    per100g: { calories: 47, protein: 0.94, carbs: 11.8, fat: 0.12, fiber: 2.4 },
+    per100g: {
+      calories: 47,
+      protein: 0.94,
+      carbs: 11.8,
+      fat: 0.12,
+      fiber: 2.4,
+    },
     source: {
       database: "USDA FoodData Central",
       fdcId: 169097,
@@ -763,7 +956,13 @@ export const VERIFIED_FOOD_CATALOG: FoodCatalogItem[] = [
     category: "fruits",
     preparationState: "raw",
     preparationLabelAr: "مجفف طبيعياً (بدون نوى)",
-    per100g: { calories: 277, protein: 1.81, carbs: 75.03, fat: 0.15, fiber: 6.7 },
+    per100g: {
+      calories: 277,
+      protein: 1.81,
+      carbs: 75.03,
+      fat: 0.15,
+      fiber: 6.7,
+    },
     source: {
       database: "USDA FoodData Central",
       fdcId: 168191,
@@ -797,7 +996,13 @@ export const VERIFIED_FOOD_CATALOG: FoodCatalogItem[] = [
     category: "fruits",
     preparationState: "raw",
     preparationLabelAr: "طازج (اللب المأكول)",
-    per100g: { calories: 30, protein: 0.61, carbs: 7.55, fat: 0.15, fiber: 0.4 },
+    per100g: {
+      calories: 30,
+      protein: 0.61,
+      carbs: 7.55,
+      fat: 0.15,
+      fiber: 0.4,
+    },
     source: {
       database: "USDA FoodData Central",
       fdcId: 167765,
@@ -816,7 +1021,13 @@ export const VERIFIED_FOOD_CATALOG: FoodCatalogItem[] = [
     category: "nuts_seeds",
     preparationState: "raw",
     preparationLabelAr: "نيء / غير محمص",
-    per100g: { calories: 579, protein: 21.15, carbs: 21.55, fat: 49.93, fiber: 12.5 },
+    per100g: {
+      calories: 579,
+      protein: 21.15,
+      carbs: 21.55,
+      fat: 49.93,
+      fiber: 12.5,
+    },
     source: {
       database: "USDA FoodData Central",
       fdcId: 170567,
@@ -833,7 +1044,13 @@ export const VERIFIED_FOOD_CATALOG: FoodCatalogItem[] = [
     category: "nuts_seeds",
     preparationState: "raw",
     preparationLabelAr: "نيء",
-    per100g: { calories: 654, protein: 15.23, carbs: 13.71, fat: 65.21, fiber: 6.7 },
+    per100g: {
+      calories: 654,
+      protein: 15.23,
+      carbs: 13.71,
+      fat: 65.21,
+      fiber: 6.7,
+    },
     source: {
       database: "USDA FoodData Central",
       fdcId: 170187,
@@ -850,7 +1067,13 @@ export const VERIFIED_FOOD_CATALOG: FoodCatalogItem[] = [
     category: "nuts_seeds",
     preparationState: "prepared",
     preparationLabelAr: "جاهزة",
-    per100g: { calories: 598, protein: 22.2, carbs: 22.3, fat: 51.4, fiber: 5.0 },
+    per100g: {
+      calories: 598,
+      protein: 22.2,
+      carbs: 22.3,
+      fat: 51.4,
+      fiber: 5.0,
+    },
     source: {
       database: "USDA FoodData Central",
       fdcId: 172470,
@@ -867,7 +1090,13 @@ export const VERIFIED_FOOD_CATALOG: FoodCatalogItem[] = [
     category: "nuts_seeds",
     preparationState: "raw_dry",
     preparationLabelAr: "بذور جافة",
-    per100g: { calories: 486, protein: 16.5, carbs: 42.1, fat: 30.7, fiber: 34.4 },
+    per100g: {
+      calories: 486,
+      protein: 16.5,
+      carbs: 42.1,
+      fat: 30.7,
+      fiber: 34.4,
+    },
     source: {
       database: "USDA FoodData Central",
       fdcId: 170554,
@@ -884,7 +1113,13 @@ export const VERIFIED_FOOD_CATALOG: FoodCatalogItem[] = [
     category: "nuts_seeds",
     preparationState: "prepared",
     preparationLabelAr: "طحينة خام (سمسم مطحون)",
-    per100g: { calories: 595, protein: 17.0, carbs: 21.2, fat: 53.8, fiber: 9.3 },
+    per100g: {
+      calories: 595,
+      protein: 17.0,
+      carbs: 21.2,
+      fat: 53.8,
+      fiber: 9.3,
+    },
     source: {
       database: "USDA FoodData Central",
       fdcId: 170189,
@@ -939,7 +1174,13 @@ export const VERIFIED_FOOD_CATALOG: FoodCatalogItem[] = [
     category: "egyptian_dishes",
     preparationState: "prepared",
     preparationLabelAr: "جاهز (بالطحينة والزيت)",
-    per100g: { calories: 237, protein: 7.78, carbs: 14.9, fat: 17.1, fiber: 6.0 },
+    per100g: {
+      calories: 237,
+      protein: 7.78,
+      carbs: 14.9,
+      fat: 17.1,
+      fiber: 6.0,
+    },
     source: {
       database: "USDA FoodData Central",
       fdcId: 174289,
@@ -1017,7 +1258,7 @@ export const VERIFIED_FOOD_CATALOG: FoodCatalogItem[] = [
 export function searchFoodCatalog(
   items: FoodCatalogItem[],
   query: string,
-  category: FoodCategoryId | "all" = "all"
+  category: FoodCategoryId | "all" = "all",
 ): FoodCatalogItem[] {
   const normQ = normalizeSearchText(query);
   return items.filter((item) => {
@@ -1030,7 +1271,7 @@ export function searchFoodCatalog(
         item.preparationLabelAr,
         item.preparationState,
         ...item.synonyms,
-      ].join(" ")
+      ].join(" "),
     );
     return normQ
       .split(/\s+/)

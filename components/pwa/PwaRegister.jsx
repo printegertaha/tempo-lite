@@ -15,7 +15,7 @@ export default function PwaRegister() {
       return;
     }
 
-    // In development, unregister any existing SW and clear Athar caches so HMR/Turbopack chunks
+    // In development, unregister any existing SW and clear tempo caches so HMR/Turbopack chunks
     // and RSC Flight payloads are never served stale from a prior compilation.
     if (process.env.NODE_ENV !== "production") {
       navigator.serviceWorker.getRegistrations().then((registrations) => {
@@ -24,7 +24,7 @@ export default function PwaRegister() {
       if ("caches" in window) {
         caches.keys().then((keys) => {
           keys.forEach((key) => {
-            if (key.startsWith("athar-")) caches.delete(key);
+            if (key.startsWith("tempo-")) caches.delete(key);
           });
         });
       }
@@ -70,14 +70,17 @@ export default function PwaRegister() {
         window.location.reload();
       }
     };
-    navigator.serviceWorker.addEventListener("controllerchange", handleControllerChange);
+    navigator.serviceWorker.addEventListener(
+      "controllerchange",
+      handleControllerChange,
+    );
 
     // Listen for installable PWA prompt
     const handleBeforeInstall = (e) => {
       e.preventDefault();
       setDeferredPrompt(e);
       // Check if user dismissed install before
-      if (!localStorage.getItem("athar_pwa_install_dismissed")) {
+      if (!localStorage.getItem("tempo_pwa_install_dismissed")) {
         setShowInstallBanner(true);
       }
     };
@@ -85,7 +88,10 @@ export default function PwaRegister() {
     window.addEventListener("beforeinstallprompt", handleBeforeInstall);
 
     return () => {
-      navigator.serviceWorker.removeEventListener("controllerchange", handleControllerChange);
+      navigator.serviceWorker.removeEventListener(
+        "controllerchange",
+        handleControllerChange,
+      );
       window.removeEventListener("beforeinstallprompt", handleBeforeInstall);
     };
   }, []);
@@ -111,7 +117,7 @@ export default function PwaRegister() {
   const dismissInstall = () => {
     setShowInstallBanner(false);
     try {
-      localStorage.setItem("athar_pwa_install_dismissed", "true");
+      localStorage.setItem("tempo_pwa_install_dismissed", "true");
     } catch {}
   };
 
@@ -126,8 +132,12 @@ export default function PwaRegister() {
                 <Sparkles className="w-4 h-4" />
               </div>
               <div className="text-right">
-                <p className="text-xs font-bold text-zinc-100">تحديث جديد متوفر لمنصة أثـر</p>
-                <p className="text-[11px] text-zinc-400">انقر للتحديث والتحسين الفوري</p>
+                <p className="text-xs font-bold text-zinc-100">
+                  تحديث جديد متوفر لمنصة Tempo
+                </p>
+                <p className="text-[11px] text-zinc-400">
+                  انقر للتحديث والتحسين الفوري
+                </p>
               </div>
             </div>
 
@@ -162,8 +172,12 @@ export default function PwaRegister() {
                 <Download className="w-4 h-4" />
               </div>
               <div className="text-right">
-                <p className="text-xs font-bold text-zinc-200">تثبيت أثـر كتطبيق أصلي</p>
-                <p className="text-[10px] text-zinc-400">للوصول السريع والعمل دون اتصال</p>
+                <p className="text-xs font-bold text-zinc-200">
+                  تثبيت Tempo كتطبيق أصلي
+                </p>
+                <p className="text-[10px] text-zinc-400">
+                  للوصول السريع والعمل دون اتصال
+                </p>
               </div>
             </div>
 
@@ -190,4 +204,3 @@ export default function PwaRegister() {
     </>
   );
 }
-

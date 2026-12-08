@@ -17,8 +17,8 @@ export function resolveClientTimezone(userId: string): string {
   if (typeof window !== "undefined") {
     try {
       const raw =
-        localStorage.getItem(`athar_user_settings:${userId}`) ||
-        localStorage.getItem("athar_user_settings");
+        localStorage.getItem(`tempo_user_settings:${userId}`) ||
+        localStorage.getItem("tempo_user_settings");
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed?.timezone) return String(parsed.timezone);
@@ -43,7 +43,7 @@ export async function recordCheckboxCompletionSession(params: {
 
   const owner = userId || "guest";
   // If timer engine currently holds an active/paused session for this task,
-  // `athar_task_completed_externally` handles finalizing the tracked timer session.
+  // `tempo_task_completed_externally` handles finalizing the tracked timer session.
   if (activeTimerEngine.hasActiveSessionForTask(task.id)) {
     return null;
   }
@@ -54,7 +54,9 @@ export async function recordCheckboxCompletionSession(params: {
   const localDate = getLocalDateString(completedDateObj, tz);
 
   // Deduplicate rapid repeated clicks on the same task within 3 seconds
-  const existing = await localTaskSessionRepo.getByTask(owner, task.id).catch(() => []);
+  const existing = await localTaskSessionRepo
+    .getByTask(owner, task.id)
+    .catch(() => []);
   const recentCheckbox = existing.find((s) => {
     if (s.completionSource !== "checkbox") return false;
     const t = new Date(s.endedAt || s.createdAt).getTime();
@@ -64,7 +66,9 @@ export async function recordCheckboxCompletionSession(params: {
 
   let lifeAreaNameSnapshot: string | null = task.lifeArea?.name || null;
   if (task.lifeAreaId && !lifeAreaNameSnapshot) {
-    const area = await localLifeAreaRepo.getById(task.lifeAreaId).catch(() => null);
+    const area = await localLifeAreaRepo
+      .getById(task.lifeAreaId)
+      .catch(() => null);
     lifeAreaNameSnapshot = area?.name || null;
   }
 
@@ -115,7 +119,9 @@ export async function recordCheckboxCompletionSession(params: {
 
   if (typeof window !== "undefined") {
     window.dispatchEvent(
-      new CustomEvent("athar_task_sessions_updated", { detail: { userId: owner } })
+      new CustomEvent("tempo_task_sessions_updated", {
+        detail: { userId: owner },
+      }),
     );
   }
 
@@ -128,11 +134,15 @@ export async function recordCheckboxCompletionSession(params: {
  */
 export async function removeCheckboxCompletionSessions(
   taskId: string,
-  userId: string
+  userId: string,
 ): Promise<void> {
   const owner = userId || "guest";
-  const sessions = await localTaskSessionRepo.getByTask(owner, taskId).catch(() => []);
-  const checkboxOnly = sessions.filter((s) => s.completionSource === "checkbox");
+  const sessions = await localTaskSessionRepo
+    .getByTask(owner, taskId)
+    .catch(() => []);
+  const checkboxOnly = sessions.filter(
+    (s) => s.completionSource === "checkbox",
+  );
   if (checkboxOnly.length === 0) return;
 
   const ids = checkboxOnly.map((s) => s.id);
@@ -161,7 +171,9 @@ export async function removeCheckboxCompletionSessions(
 
   if (typeof window !== "undefined") {
     window.dispatchEvent(
-      new CustomEvent("athar_task_sessions_updated", { detail: { userId: owner } })
+      new CustomEvent("tempo_task_sessions_updated", {
+        detail: { userId: owner },
+      }),
     );
   }
 }
@@ -173,7 +185,7 @@ export async function removeCheckboxCompletionSessions(
  */
 export async function permanentlyDeleteTaskLocalCascade(
   taskId: string,
-  userId: string
+  userId: string,
 ): Promise<void> {
   const owner = userId || "guest";
   const isGuest = owner === "guest";
@@ -183,7 +195,9 @@ export async function permanentlyDeleteTaskLocalCascade(
   activeTimerEngine.discardForDeletedTask(taskId);
 
   // 2. Collect sessions belonging to this task before removing them
-  const sessions = await localTaskSessionRepo.getByTask(owner, taskId).catch(() => []);
+  const sessions = await localTaskSessionRepo
+    .getByTask(owner, taskId)
+    .catch(() => []);
   const sessionIds = sessions.map((s) => s.id);
 
   // 3. Delete all TaskSession rows for this task
@@ -192,8 +206,13 @@ export async function permanentlyDeleteTaskLocalCascade(
   // 4. Delete exclusive timer-generated TrackerEntries (their ID matches session.id)
   if (sessionIds.length > 0) {
     for (const sid of sessionIds) {
-      const existingEntry = await localEntryRepo.getById(sid).catch(() => undefined);
-      if (existingEntry && (existingEntry.userId === owner || !existingEntry.userId)) {
+      const existingEntry = await localEntryRepo
+        .getById(sid)
+        .catch(() => undefined);
+      if (
+        existingEntry &&
+        (existingEntry.userId === owner || !existingEntry.userId)
+      ) {
         await localEntryRepo.delete(sid).catch(() => {});
         if (!isGuest) {
           await localOutboxRepo
@@ -212,7 +231,9 @@ export async function permanentlyDeleteTaskLocalCascade(
             .catch(() => {});
         }
       }
-      await localRevisionRepo.deleteByEntity(owner, "task_session", sid).catch(() => {});
+      await localRevisionRepo
+        .deleteByEntity(owner, "task_session", sid)
+        .catch(() => {});
     }
   }
 
@@ -243,13 +264,19 @@ export async function permanentlyDeleteTaskLocalCascade(
 
   if (typeof window !== "undefined") {
     window.dispatchEvent(
-      new CustomEvent("athar_task_deleted_externally", { detail: { taskId, userId: owner } })
+      new CustomEvent("tempo_task_deleted_externally", {
+        detail: { taskId, userId: owner },
+      }),
     );
     window.dispatchEvent(
-      new CustomEvent("athar_task_sessions_updated", { detail: { userId: owner } })
+      new CustomEvent("tempo_task_sessions_updated", {
+        detail: { userId: owner },
+      }),
     );
     window.dispatchEvent(
-      new CustomEvent("athar_revisions_updated", { detail: { userId: owner, entityType: "task", entityId: taskId } })
+      new CustomEvent("tempo_revisions_updated", {
+        detail: { userId: owner, entityType: "task", entityId: taskId },
+      }),
     );
   }
 }

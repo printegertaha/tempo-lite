@@ -154,7 +154,7 @@ export default function SocialMediaModal({
           </div>
 
           <div className="p-3 rounded-2xl bg-zinc-900/40 border border-zinc-800 text-[11px] text-zinc-400">
-            ℹ️ تنبيه: تطبيق أثر يعتمد على تسجيلك الذاتي لتعزيز وعيك ولا يتجسس على تطبيقات هاتفك.
+            ℹ️ تنبيه: تطبيق Tempo يعتمد على تسجيلك الذاتي لتعزيز وعيك ولا يتجسس على تطبيقات هاتفك.
           </div>
 
           {/* Submit */}

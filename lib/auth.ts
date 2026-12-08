@@ -14,14 +14,15 @@ import {
 export const authConfig = resolveAuthConfig();
 
 export const auth = betterAuth({
-  appName: "Athar",
+  appName: "Tempo",
   database: prismaAdapter(prisma, {
     provider: "postgresql",
   }),
   baseURL: authConfig.baseUrl,
   basePath: authConfig.basePath,
   secret: authConfig.betterAuthSecret,
-  trustedOrigins: (request) => resolveRequestTrustedOrigins(authConfig, request),
+  trustedOrigins: (request) =>
+    resolveRequestTrustedOrigins(authConfig, request),
   plugins: [bearer(), oauthPopup()],
   logger: {
     disabled: false,
@@ -138,9 +139,11 @@ export const auth = betterAuth({
               safeErrorCode: "user_settings_init_failed",
               category: "DATABASE_ERROR",
               errorName: err instanceof Error ? err.name : "DatabaseError",
-              safeErrorMessage: "Failed to initialize UserSettings row after user creation.",
+              safeErrorMessage:
+                "Failed to initialize UserSettings row after user creation.",
               originLayer: "database",
-              correctiveAction: "Inspect user_settings table schema and database permissions.",
+              correctiveAction:
+                "Inspect user_settings table schema and database permissions.",
               serverStack: err instanceof Error ? err.stack : undefined,
             });
           }

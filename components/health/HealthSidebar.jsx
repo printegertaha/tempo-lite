@@ -12,6 +12,7 @@ import {
   ClipboardCheck,
   Scale,
   Activity,
+  Moon,
 } from "lucide-react";
 
 export const HEALTH_SECTIONS = [
@@ -74,6 +75,17 @@ export const HEALTH_SECTIONS = [
         icon: Scale,
       },
     ],
+  },
+  {
+    id: "sleep",
+    label: "النوم والراحة",
+    description: "تسجيل النوم الرئيسي والقيلولة",
+    group: "النشاط البدني",
+    icon: Moon,
+    accentClass: "text-indigo-400",
+    badgeBgClass: "bg-indigo-500/15 border-indigo-500/30",
+    defaultSub: null,
+    subSections: [],
   },
 ];
 

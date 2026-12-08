@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Flame, Trophy } from "lucide-react";
+import { Trophy } from "lucide-react";
+import TempoLogo from "@/components/ui/TempoLogo";
 import { soundManager } from "@/lib/audio";
-import { useAthar } from "@/components/context/AtharContext";
+import { useTempo } from "@/components/context/TempoContext";
 import { useLocalSession } from "@/hooks/useLocalSession";
 
 const STATUS_STEPS = [
@@ -15,11 +16,15 @@ const STATUS_STEPS = [
 function readLocalScore(uid: string): number {
   if (typeof window === "undefined") return 0;
   try {
-    const scoped = Number(localStorage.getItem(`athar_loading_score:${uid}`) || 0);
-    const guest = Number(localStorage.getItem("athar_loading_score:guest") || 0);
+    const scoped = Number(
+      localStorage.getItem(`tempo_loading_score:${uid}`) || 0,
+    );
+    const guest = Number(
+      localStorage.getItem("tempo_loading_score:guest") || 0,
+    );
     return Math.max(
       Number.isFinite(scoped) ? scoped : 0,
-      Number.isFinite(guest) ? guest : 0
+      Number.isFinite(guest) ? guest : 0,
     );
   } catch {
     return 0;
@@ -27,7 +32,7 @@ function readLocalScore(uid: string): number {
 }
 
 export default function OnboardingLoadingExperience() {
-  const { userPreferences, updatePreferences } = useAthar() as any;
+  const { userPreferences, updatePreferences } = useTempo() as any;
   const { userId } = useLocalSession();
   const uid = userId || "guest";
 
@@ -47,7 +52,11 @@ export default function OnboardingLoadingExperience() {
   useEffect(() => {
     const localVal = readLocalScore(uid);
     const cloudVal = Number(userPreferences?.loadingSparkScore || 0);
-    const merged = Math.max(scoreRef.current, localVal, Number.isFinite(cloudVal) ? cloudVal : 0);
+    const merged = Math.max(
+      scoreRef.current,
+      localVal,
+      Number.isFinite(cloudVal) ? cloudVal : 0,
+    );
     if (merged !== scoreRef.current) {
       scoreRef.current = merged;
       setScore(merged);
@@ -64,7 +73,9 @@ export default function OnboardingLoadingExperience() {
       if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
       if (dirtyRef.current) {
         dirtyRef.current = false;
-        void updatePrefsRef.current?.({ loadingSparkScore: scoreRef.current }).catch(() => {});
+        void updatePrefsRef
+          .current?.({ loadingSparkScore: scoreRef.current })
+          .catch(() => {});
       }
     };
   }, []);
@@ -78,14 +89,16 @@ export default function OnboardingLoadingExperience() {
 
     if (typeof window !== "undefined") {
       try {
-        localStorage.setItem(`athar_loading_score:${uid}`, String(nextScore));
+        localStorage.setItem(`tempo_loading_score:${uid}`, String(nextScore));
       } catch {}
     }
 
     if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
     syncTimerRef.current = setTimeout(() => {
       dirtyRef.current = false;
-      void updatePrefsRef.current?.({ loadingSparkScore: scoreRef.current }).catch(() => {});
+      void updatePrefsRef
+        .current?.({ loadingSparkScore: scoreRef.current })
+        .catch(() => {});
     }, 500);
 
     const id = Date.now() + Math.random();
@@ -131,9 +144,9 @@ export default function OnboardingLoadingExperience() {
             type="button"
             onClick={handleSparkTap}
             aria-label="زيادة المجموع"
-            className="relative w-16 h-16 rounded-2xl bg-gradient-to-br from-violet-600 to-indigo-700 flex items-center justify-center shadow-2xl shadow-violet-600/40 hover:scale-105 active:scale-90 transition-transform duration-150 cursor-pointer border border-violet-400/30"
+            className="relative w-16 h-16 rounded-2xl bg-black flex items-center justify-center shadow-2xl shadow-black/50 hover:scale-105 active:scale-90 transition-transform duration-150 cursor-pointer border border-violet-400/30"
           >
-            <Flame className="w-8 h-8 text-white fill-white" />
+            <TempoLogo size={64} className="w-full h-full rounded-2xl border-0" />
             {sessionTaps > 0 && (
               <span className="absolute -top-2 -left-2 px-1.5 py-0.5 rounded-full bg-amber-500 text-zinc-950 font-mono text-[10px] font-black shadow-md">
                 +{sessionTaps}

@@ -1,6 +1,6 @@
-# منصة أثـر (Athar) — هندسة العادات والإنتاجية الشخصية
+# منصة Tempo — هندسة العادات والإنتاجية الشخصية
 
-> **أثـر (Athar)** هي منصة سحابية شخصية متطورة لتتبع وتطوير أسلوب الحياة، والعادات اليومية، وجلسات التركيز، والمهام التنفيذية، مبنية بفلسفة الرقعة البيضاء الفارغة (**Zero-Seed Canvas**) وتصميم داكن أنيق (Obsidian Dark Aesthetic) يدعم اللغة العربية واتجاه اليمين إلى اليسار (RTL) بشكل أصيل.
+> **Tempo** هي منصة سحابية شخصية متطورة لتتبع وتطوير أسلوب الحياة، والعادات اليومية، وجلسات التركيز، والمهام التنفيذية، مبنية بفلسفة الرقعة البيضاء الفارغة (**Zero-Seed Canvas**) وتصميم داكن أنيق (Obsidian Dark Aesthetic) يدعم اللغة العربية واتجاه اليمين إلى اليسار (RTL) بشكل أصيل.
 
 ---
 
@@ -43,23 +43,28 @@
 ## 🚀 دليل التثبيت والتشغيل المحلي (Local Setup)
 
 ### 1. المتطلبات الأساسية
+
 - **Node.js**: الإصدار `v22.x` أو أعلى.
 - **npm**: الإصدار `10.x` أو أعلى.
 
 ### 2. استنساخ المشروع وتثبيت الحزم
+
 ```bash
-git clone https://github.com/your-username/athar.git
-cd athar
+git clone https://github.com/your-username/tempo.git
+cd tempo
 npm install
 ```
 
 ### 3. إعداد متغيرات البيئة (Environment Variables)
+
 انسخ ملف `.env.example` إلى `.env`:
+
 ```bash
 cp .env.example .env
 ```
 
 املأ المتغيرات التالية في ملف `.env`:
+
 ```env
 # رابط مجمع اتصالات Supabase (Transaction mode على المنفذ 6543)
 DATABASE_URL="postgresql://postgres.[PROJECT-REF]:[PASSWORD]@aws-0-[REGION].pooler.supabase.com:6543/postgres?pgbouncer=true"
@@ -81,6 +86,7 @@ GOOGLE_CLIENT_SECRET="your-client-secret"
 ```
 
 ### 4. إعداد Google OAuth في Google Cloud Console
+
 1. انتقل إلى [Google Cloud Console](https://console.cloud.google.com/) وأنشئ مشروعاً جديداً.
 2. اذهب إلى **APIs & Services** > **Credentials** > **Create Credentials** > **OAuth Client ID**.
 3. حدد نوع التطبيق **Web application**.
@@ -94,6 +100,7 @@ GOOGLE_CLIENT_SECRET="your-client-secret"
 5. انسخ `Client ID` و `Client Secret` إلى ملف `.env`.
 
 ### 5. ترحيل قاعدة البيانات (Database Migrations)
+
 ```bash
 # توليد عميل Prisma Client
 npm run db:generate
@@ -106,9 +113,11 @@ npx prisma migrate deploy
 ```
 
 ### 6. تشغيل خادم التطوير
+
 ```bash
 npm run dev
 ```
+
 افتح المتصفح على [http://localhost:3000](http://localhost:3000).
 
 ---
@@ -139,13 +148,14 @@ npm run build
 ## 🌐 دليل النشر في بيئة الإنتاج (Production Deployment)
 
 ### النشر عبر منصة Vercel:
+
 1. اربط مستودع GitHub بمنصة [Vercel](https://vercel.com).
 2. في إعدادات المشروع (**Settings > Environment Variables**)، أضف المتغيرات التالية:
    - `DATABASE_URL` (مع تضمين `?pgbouncer=true` ومجمع Supabase).
    - `DIRECT_URL` (الاتصال المباشر على المنفذ 5432).
    - `DATABASE_POOL_MAX` (اضبطه على `10`).
    - `BETTER_AUTH_SECRET` (مفتاح تشفير 32+ حرفاً).
-   - `BETTER_AUTH_URL` (رابط النطاق النهائي، مثل `https://athar.app`).
+   - `BETTER_AUTH_URL` (رابط النطاق النهائي، مثل `https://tempo.app`).
    - `GOOGLE_CLIENT_ID` و `GOOGLE_CLIENT_SECRET`.
 3. أمر البناء الافتراضي: `npm run build` (يقوم بتنفيذ `prisma generate` تلقائياً عبر `postinstall`).
 4. تأكد من تشغيل الترحيل المسبق: `npx prisma migrate deploy`.
@@ -162,4 +172,5 @@ npm run build
 ---
 
 ## 📄 الترخيص (License)
-جميع الحقوق محفوظة لمنصة **أثـر (Athar)** © 2026.
+
+جميع الحقوق محفوظة لمنصة **Tempo** © 2026.

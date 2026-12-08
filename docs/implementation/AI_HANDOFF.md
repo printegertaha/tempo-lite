@@ -1,16 +1,17 @@
-# Athar (أثـر) — Master System Audit & AI Implementation Handoff
+# Tempo — Master System Audit & AI Implementation Handoff
 
 > **Notice for All AI Agents and Engineers**:
-> This document is the authoritative, comprehensive architectural audit and implementation guide for the Athar platform upgrade.
+> This document is the authoritative, comprehensive architectural audit and implementation guide for the Tempo platform upgrade.
 > Every AI agent must read this document before starting any phase, adhere strictly to all architectural invariants, never skip or merge phases without instructions, and update the phase tracking table upon completion of any milestone.
 
 ---
 
 ## 1. Project Description
 
-**Athar (أثـر)** is a personal life tracking, habit mastery, and time-architecture platform built Arabic-first with full RTL support. Inspired by high-precision financial terminal metrics, Athar treats daily actions, deep work, spiritual obligations, and discipline as assets yielding compounding returns over time.
+**Tempo** is a personal life tracking, habit mastery, and time-architecture platform built Arabic-first with full RTL support. Inspired by high-precision financial terminal metrics, Tempo treats daily actions, deep work, spiritual obligations, and discipline as assets yielding compounding returns over time.
 
 ### Product Philosophy & Non-Negotiable Rules
+
 1. **Empty by Default**: The application MUST start completely empty for every newly registered user.
    - Never pre-populate default habits, goals, categories, or routines in the database.
    - New users are greeted with clean, encouraging empty states and builder actions.
@@ -34,21 +35,22 @@
 
 Audited from `package.json`, `package-lock.json`, and active runtime environment:
 
-| Layer | Technology | Exact Version | Notes |
-|---|---|---|---|
-| **Runtime** | Node.js | `v22.22.0` | Active LTS Linux environment |
-| **Package Manager** | npm | `10.9.4` | Uses `package-lock.json` (v3) |
-| **Framework** | Next.js | `16.4.3` | App Router, Turbopack default |
-| **UI Library** | React / React DOM | `19.3.0` | React 19 canary baseline |
-| **CSS Engine** | Tailwind CSS | `4.0.0` (`^4`) | `@tailwindcss/turbopack` v4 |
-| **Icons** | Lucide React | `^1.68.0` | Comprehensive icon set |
-| **Linting** | ESLint / Next Lint | `9.x` / `16.4.3` | Flat config (`eslint.config.mjs`) |
-| **Language** | TypeScript | `^6.0.3` | Fully configured via `tsconfig.json` |
-| **Database** | Supabase PostgreSQL | Managed | Pooler + Direct connection support |
-| **ORM** | Prisma | `^7.10.1` | Client: `./lib/generated/prisma`, `@prisma/adapter-pg` (`^7.10.1`), `pg` (`^8.23.1`) |
-| **Auth** | Better Auth | `^1.7.18` | Core auth engine + Google OAuth provider |
+| Layer               | Technology          | Exact Version    | Notes                                                                                |
+| ------------------- | ------------------- | ---------------- | ------------------------------------------------------------------------------------ |
+| **Runtime**         | Node.js             | `v22.22.0`       | Active LTS Linux environment                                                         |
+| **Package Manager** | npm                 | `10.9.4`         | Uses `package-lock.json` (v3)                                                        |
+| **Framework**       | Next.js             | `16.4.3`         | App Router, Turbopack default                                                        |
+| **UI Library**      | React / React DOM   | `19.3.0`         | React 19 canary baseline                                                             |
+| **CSS Engine**      | Tailwind CSS        | `4.0.0` (`^4`)   | `@tailwindcss/turbopack` v4                                                          |
+| **Icons**           | Lucide React        | `^1.68.0`        | Comprehensive icon set                                                               |
+| **Linting**         | ESLint / Next Lint  | `9.x` / `16.4.3` | Flat config (`eslint.config.mjs`)                                                    |
+| **Language**        | TypeScript          | `^6.0.3`         | Fully configured via `tsconfig.json`                                                 |
+| **Database**        | Supabase PostgreSQL | Managed          | Pooler + Direct connection support                                                   |
+| **ORM**             | Prisma              | `^7.10.1`        | Client: `./lib/generated/prisma`, `@prisma/adapter-pg` (`^7.10.1`), `pg` (`^8.23.1`) |
+| **Auth**            | Better Auth         | `^1.7.18`        | Core auth engine + Google OAuth provider                                             |
 
 ### Existing NPM Scripts
+
 - `npm run dev`: `next dev` (runs Turbopack dev server)
 - `npm run build`: `next build` (compiles production bundle with Turbopack)
 - `npm run start`: `next start` (runs production server)
@@ -65,10 +67,10 @@ Audited from `package.json`, `package-lock.json`, and active runtime environment
 ## 3. Important Project Directories
 
 ```
-athar/
+tempo/
 ├── AGENTS.md                  # Next.js 16 version-matched agent rules
 ├── app/                       # Next.js 16 App Router
-│   ├── layout.js              # Global root layout (AtharProvider, Navbar, ambient glow)
+│   ├── layout.js              # Global root layout (TempoProvider, Navbar, ambient glow)
 │   ├── page.js                # Main dashboard page ("use client")
 │   ├── globals.css            # Tailwind CSS v4 setup and root CSS variables
 │   ├── analytics/page.js      # Financial-style charts and progress metrics
@@ -92,7 +94,7 @@ athar/
 │   ├── HabitsCategory.jsx     # Category grouping display
 │   ├── DailyAnalyticsSection.jsx # Daily metrics overview
 │   ├── charts/                # Chart visualizers (StockMarketChart.jsx)
-│   ├── context/               # Global state (AtharContext.jsx)
+│   ├── context/               # Global state (TempoContext.jsx)
 │   ├── dashboard/             # Dashboard widgets
 │   │   ├── DashboardHeader.jsx      # Date header with quick actions
 │   │   ├── ActiveSessionWidget.jsx  # Live timer / stopwatch widget
@@ -128,7 +130,7 @@ athar/
   - Enforces `<html lang="ar" dir="rtl" className="dark scroll-smooth">`.
   - Body background: `#08090d`, text: `text-zinc-100`.
   - Ambient glow background layers (violet, indigo, emerald radials + dot grid pattern).
-  - Wraps entire tree in `<AtharProvider>`.
+  - Wraps entire tree in `<TempoProvider>`.
   - Persistent `<Navbar />`, `<QuickLogModal />`, and `<Toast />`.
 - **Existing Routes**:
   - `/`: Central daily command center (Dashboard).
@@ -136,7 +138,7 @@ athar/
   - `/habits/[slug]`: Deep habit drill-down with historical logs and streak graphs.
   - `/journal`: Chronological feed of daily activities, notes, and milestones.
   - `/calendar`: Interactive monthly calendar grid mapping daily completion rates.
-  - `/analytics`: Composite index (`ATHAR.INDEX`), deep work metrics, and category charts.
+  - `/analytics`: Composite index (`tempo.INDEX`), deep work metrics, and category charts.
   - `/gym`: Muscle group workout plans, sets/reps tracker, rest stopwatch.
   - `/nutrition`: Daily calorie target progress, macronutrients breakdown, water logger.
   - `/expenses`: Personal finance and expense tracking by category with budget bar.
@@ -151,6 +153,7 @@ athar/
 The design system is heavily optimized for dark-mode data density, readability, and modern typography:
 
 ### Color Palette
+
 - **Canvas / Background**:
   - Deep Obsidian: `#08090d`
   - Elevated Cards / Surfaces: `#0c0e17/90`, `#090b11`, `bg-zinc-900/60`, `backdrop-blur-xl`
@@ -170,11 +173,13 @@ The design system is heavily optimized for dark-mode data density, readability, 
   - **Rose / Pink**: Avoidance behaviors, smoking cessation, social media monitoring (`text-rose-400`, `text-pink-400`).
 
 ### Typography Tokens
+
 - **Font Stack**: `system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans Arabic', 'Cairo', 'Tajawal', sans-serif`.
 - **Numbers / Timers**: `font-mono` for stable tabular numerical display.
 - **Headings**: `font-black`, `font-bold` with tracking tight.
 
 ### Spacing & Layout
+
 - Page containers: `max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5`.
 - Gaps: `gap-3`, `gap-4`, `gap-6`, `space-y-6`.
 - Border Radii:
@@ -184,13 +189,16 @@ The design system is heavily optimized for dark-mode data density, readability, 
   - Status indicators & pill tags: `rounded-full`
 
 ### Shadows & Glows
+
 - Modals & Hero Cards: `shadow-2xl`, `shadow-xl`.
 - Glowing action buttons: `shadow-lg shadow-violet-600/30`.
 
 ### Icons
+
 - Provided exclusively via `lucide-react`.
 
 ### RTL Configuration
+
 - Root `dir="rtl"`.
 - Layouts utilize symmetric flex/grid layouts with logical alignment.
 - Chevrons and direction-dependent arrows are mirrored.
@@ -224,10 +232,12 @@ The following components represent high visual and functional value and **must b
 ## 7. Current Data Flow & Static/Local Data Sources
 
 ### State Management
-- Currently centralized in a single React Context: `components/context/AtharContext.jsx`.
+
+- Currently centralized in a single React Context: `components/context/TempoContext.jsx`.
 - Reads from and writes to `localStorage` via `components/data/storage.js`.
 
 ### Static / Hardcoded Data Sources
+
 1. **`components/data/mockData.js`**:
    - `INITIAL_HABITS`: 10 pre-defined static habit definitions (791 lines of code) with mocked streaks, daily history, and pre-baked charts.
    - `INITIAL_JOURNAL_DATABASE`: Pre-baked journal entries.
@@ -241,13 +251,13 @@ The following components represent high visual and functional value and **must b
 4. **`app/analytics/page.js`**:
    - Hardcoded `marketCharts` dictionary (`composite`, `programming`, `fitness`, `spirituality`).
 5. **`app/login/page.js` & `app/register/page.js`**:
-   - Hardcoded user emails (`abdulrahman@athar.app`), simulated password inputs, and simulated guest logins.
+   - Hardcoded user emails (`abdulrahman@tempo.app`), simulated password inputs, and simulated guest logins.
 
 ---
 
 ## 8. Target Architecture
 
-The target architecture transitions Athar into a multi-tenant, secure, database-backed application while preserving the exact frontend UI:
+The target architecture transitions Tempo into a multi-tenant, secure, database-backed application while preserving the exact frontend UI:
 
 ```
 ┌────────────────────────────────────────────────────────┐
@@ -278,7 +288,9 @@ The target architecture transitions Athar into a multi-tenant, secure, database-
 ```
 
 ### Dynamic Tracking Engine (EAV-Inspired Polymorphic Model)
-To satisfy the core requirement that users can track *any* metric without requiring schema migrations for every new habit:
+
+To satisfy the core requirement that users can track _any_ metric without requiring schema migrations for every new habit:
+
 1. **`TrackerCategory`**: User-defined groupings (e.g. "روحانيات", "صحة", "عمل").
 2. **`Tracker`**:
    - User-owned record (`userId`).
@@ -294,13 +306,13 @@ To satisfy the core requirement that users can track *any* metric without requir
 
 ## 9. Potential Architectural Problems & Migration Strategy
 
-| Potential Problem | Risk | Migration Strategy |
-|---|---|---|
-| **Hardcoded Habit Slugs in UI** | Components (`TodayHabitsGrid`, `PrayerTrackerCard`, `ActiveSessionWidget`) currently hardcode checks like `slug === 'prayer'` or `slug === 'programming'`. | Refactor UI to render widgets dynamically based on the user's active `Tracker` items and their `trackingType`. Specialized widgets render only if a corresponding tracker is created by the user. |
-| **New User Starts with Mock Data** | Violates "Empty by Default" product philosophy. | Initialize users with 0 trackers in PostgreSQL. Display clean empty states with quick-start builder buttons ("أنشئ عادتك الأولى"). |
-| **Next.js 16 Async Request APIs** | Synchronous access to `params`, `searchParams`, `cookies()`, `headers()` throws fatal errors. | Ensure all dynamic route segments (e.g. `app/habits/[slug]/page.js`) await `props.params`. |
-| **React 19 / ESLint Strictness** | Next.js 16 enforces strict rules against creating components during render (`react-hooks/static-components`) and calling `setState` directly in `useEffect`. | Refactor icon rendering to use direct static JSX lookups; avoid unnecessary cascading renders. |
-| **Client-Supplied Identity Attacks** | Insecure API design could allow spoofing `userId`. | Enforce invariant: Server actions and API routes must always derive `userId` from the Better Auth session on the server. Never accept `userId` from client payloads. |
+| Potential Problem                    | Risk                                                                                                                                                         | Migration Strategy                                                                                                                                                                                |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Hardcoded Habit Slugs in UI**      | Components (`TodayHabitsGrid`, `PrayerTrackerCard`, `ActiveSessionWidget`) currently hardcode checks like `slug === 'prayer'` or `slug === 'programming'`.   | Refactor UI to render widgets dynamically based on the user's active `Tracker` items and their `trackingType`. Specialized widgets render only if a corresponding tracker is created by the user. |
+| **New User Starts with Mock Data**   | Violates "Empty by Default" product philosophy.                                                                                                              | Initialize users with 0 trackers in PostgreSQL. Display clean empty states with quick-start builder buttons ("أنشئ عادتك الأولى").                                                                |
+| **Next.js 16 Async Request APIs**    | Synchronous access to `params`, `searchParams`, `cookies()`, `headers()` throws fatal errors.                                                                | Ensure all dynamic route segments (e.g. `app/habits/[slug]/page.js`) await `props.params`.                                                                                                        |
+| **React 19 / ESLint Strictness**     | Next.js 16 enforces strict rules against creating components during render (`react-hooks/static-components`) and calling `setState` directly in `useEffect`. | Refactor icon rendering to use direct static JSX lookups; avoid unnecessary cascading renders.                                                                                                    |
+| **Client-Supplied Identity Attacks** | Insecure API design could allow spoofing `userId`.                                                                                                           | Enforce invariant: Server actions and API routes must always derive `userId` from the Better Auth session on the server. Never accept `userId` from client payloads.                              |
 
 ---
 
@@ -400,7 +412,7 @@ To satisfy the core requirement that users can track *any* metric without requir
     - **Dynamic Quick Log Modal** (`components/dashboard/DynamicQuickLogModal.jsx`):
       - Searchable quick-logging overlay for all active user trackers.
     - **Audit of Remaining Hardcoded/Mock Production Data Sources (Scheduled for Phase 10)**:
-      - `app/journal/page.js`: Timeline reads from legacy `AtharContext`.
+      - `app/journal/page.js`: Timeline reads from legacy `TempoContext`.
       - `app/calendar/page.js`: Monthly calendar renders from local storage records.
       - `app/expenses/page.js`: Budget transactions currently source from `EXPENSES_DATA`.
       - `app/gym/page.js`: Workout exercises currently source from `GYM_WORKOUTS_DATA`.
@@ -494,22 +506,22 @@ To satisfy the core requirement that users can track *any* metric without requir
 
 ## 11. Completed Phase Tracking Table
 
-| Phase | Title | Status | Date Completed | Key Deliverables |
-|---|---|---|---|---|
-| **Phase 0** | Project Audit & Handoff | **COMPLETE** | 2026-11-05 | Full codebase audit, token inventory, and `docs/implementation/AI_HANDOFF.md` |
-| **Phase 1** | System Architecture & Database Design | **COMPLETE** | 2026-11-05 | `docs/implementation/DATA_ARCHITECTURE.md`, `docs/implementation/DATABASE_DESIGN.md` |
-| **Phase 2** | Foundations & Prisma Infrastructure | **COMPLETE** | 2026-11-05 | Prisma 7, `@prisma/adapter-pg`, `prisma/schema.prisma`, `prisma.config.ts`, `lib/prisma.ts`, `.env.example`, `tsconfig.json` |
-| **Phase 3** | Schema Implementation & Migrations | **COMPLETE** | 2026-11-05 | Official Better Auth models, initial migration SQL (`20261105000000_init`), `docs/implementation/DATABASE_SCHEMA_REFERENCE.md` |
-| **Phase 4** | Authentication Engine | **COMPLETE** | 2026-11-05 | Better Auth, Google OAuth (`select_account`), route handler, `auth-client`, safe `returnTo`, server session guards, `GoogleSignInButton` |
-| **Phase 5** | Profile, Settings & Life Areas | **COMPLETE** | 2026-11-05 | `UserSettings`, `LifeArea` CRUD, priorities, reordering, visibility toggle, archiving, Zod schemas, `LifeAreasManager` |
-| **Phase 6** | Generic Tracker Management Engine | **COMPLETE** | 2026-11-05 | 7 modalities, Zod config validation, `TrackerVersion` snapshots, flexible schedules, `actions/trackers.ts`, `TrackerModal`, `TrackerCard` |
-| **Phase 7** | Dynamic Entries & Temporal Logging | **COMPLETE** | 2026-11-05 | Polymorphic daily logging (7 modalities), dual-axis temporal coordinates, checklist updates, streak calculation, `actions/entries.ts`, `QuickLogControls`, `LogEntryModal` |
-| **Phase 8** | Task Management System | **COMPLETE** | 2026-11-05 | Independent tasks system, priorities, due dates, manual postponing, multi-views (today/overdue/upcoming), `actions/tasks.ts`, `TasksView`, `app/tasks/page.js` |
-| **Phase 9** | Dynamic UI & Dashboard Migration | **COMPLETE** | 2026-11-05 | 100% dynamic dashboard, live stopwatch, real habits grid, today's tasks widget, dynamic prayer card, activity timeline, zero-seed empty states |
-| **Phase 10** | Daily Overview, Calendar & Personal History | **COMPLETE** | 2026-11-05 | Historical daily view, date navigation, study/sleep sessions, tasks, `DailyNote` model, non-judgmental calendar, `actions/history.ts`, `app/journal/page.js`, `app/calendar/page.js` |
-| **Phase 11** | Analytics, Progress & Motivation | **COMPLETE** | 2026-11-05 | Schedule-aware streak logic, metric aggregations, SVG chart points, `actions/analytics.ts`, dynamic `app/analytics/page.js` |
-| **Phase 12** | Performance, Caching & Data Fetching | **COMPLETE** | 2026-11-05 | Server components (Partial Prerendering `◐`), safe optimistic UI with rollback, Prisma connection pooling, pagination, 2.49ms streak benchmark |
-| **Phase 13** | Final Security Audit & Production Readiness | **COMPLETE** | 2026-11-05 | 39/39 security & IDOR tests passed, migration SQL sync, 0 ESLint/TS errors, comprehensive README & deployment guides |
+| Phase        | Title                                       | Status       | Date Completed | Key Deliverables                                                                                                                                                                     |
+| ------------ | ------------------------------------------- | ------------ | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Phase 0**  | Project Audit & Handoff                     | **COMPLETE** | 2026-11-05     | Full codebase audit, token inventory, and `docs/implementation/AI_HANDOFF.md`                                                                                                        |
+| **Phase 1**  | System Architecture & Database Design       | **COMPLETE** | 2026-11-05     | `docs/implementation/DATA_ARCHITECTURE.md`, `docs/implementation/DATABASE_DESIGN.md`                                                                                                 |
+| **Phase 2**  | Foundations & Prisma Infrastructure         | **COMPLETE** | 2026-11-05     | Prisma 7, `@prisma/adapter-pg`, `prisma/schema.prisma`, `prisma.config.ts`, `lib/prisma.ts`, `.env.example`, `tsconfig.json`                                                         |
+| **Phase 3**  | Schema Implementation & Migrations          | **COMPLETE** | 2026-11-05     | Official Better Auth models, initial migration SQL (`20261105000000_init`), `docs/implementation/DATABASE_SCHEMA_REFERENCE.md`                                                       |
+| **Phase 4**  | Authentication Engine                       | **COMPLETE** | 2026-11-05     | Better Auth, Google OAuth (`select_account`), route handler, `auth-client`, safe `returnTo`, server session guards, `GoogleSignInButton`                                             |
+| **Phase 5**  | Profile, Settings & Life Areas              | **COMPLETE** | 2026-11-05     | `UserSettings`, `LifeArea` CRUD, priorities, reordering, visibility toggle, archiving, Zod schemas, `LifeAreasManager`                                                               |
+| **Phase 6**  | Generic Tracker Management Engine           | **COMPLETE** | 2026-11-05     | 7 modalities, Zod config validation, `TrackerVersion` snapshots, flexible schedules, `actions/trackers.ts`, `TrackerModal`, `TrackerCard`                                            |
+| **Phase 7**  | Dynamic Entries & Temporal Logging          | **COMPLETE** | 2026-11-05     | Polymorphic daily logging (7 modalities), dual-axis temporal coordinates, checklist updates, streak calculation, `actions/entries.ts`, `QuickLogControls`, `LogEntryModal`           |
+| **Phase 8**  | Task Management System                      | **COMPLETE** | 2026-11-05     | Independent tasks system, priorities, due dates, manual postponing, multi-views (today/overdue/upcoming), `actions/tasks.ts`, `TasksView`, `app/tasks/page.js`                       |
+| **Phase 9**  | Dynamic UI & Dashboard Migration            | **COMPLETE** | 2026-11-05     | 100% dynamic dashboard, live stopwatch, real habits grid, today's tasks widget, dynamic prayer card, activity timeline, zero-seed empty states                                       |
+| **Phase 10** | Daily Overview, Calendar & Personal History | **COMPLETE** | 2026-11-05     | Historical daily view, date navigation, study/sleep sessions, tasks, `DailyNote` model, non-judgmental calendar, `actions/history.ts`, `app/journal/page.js`, `app/calendar/page.js` |
+| **Phase 11** | Analytics, Progress & Motivation            | **COMPLETE** | 2026-11-05     | Schedule-aware streak logic, metric aggregations, SVG chart points, `actions/analytics.ts`, dynamic `app/analytics/page.js`                                                          |
+| **Phase 12** | Performance, Caching & Data Fetching        | **COMPLETE** | 2026-11-05     | Server components (Partial Prerendering `◐`), safe optimistic UI with rollback, Prisma connection pooling, pagination, 2.49ms streak benchmark                                       |
+| **Phase 13** | Final Security Audit & Production Readiness | **COMPLETE** | 2026-11-05     | 39/39 security & IDOR tests passed, migration SQL sync, 0 ESLint/TS errors, comprehensive README & deployment guides                                                                 |
 
 ---
 
@@ -519,7 +531,7 @@ To satisfy the core requirement that users can track *any* metric without requir
 - **Google OAuth Credentials**: `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are required from Google Cloud Console to enable Google OAuth login.
 - **Better Auth Secret**: `BETTER_AUTH_SECRET` must be set in `.env`.
 
-*Strategy for execution without live credentials*: All code, Prisma schema generation, type definitions, server actions, client auth integration, and mock-free dynamic UI are fully executable and verifiable locally without live production secrets.
+_Strategy for execution without live credentials_: All code, Prisma schema generation, type definitions, server actions, client auth integration, and mock-free dynamic UI are fully executable and verifiable locally without live production secrets.
 
 ---
 

@@ -89,7 +89,7 @@ export default function HomePrayerBar({
                 withSunnah: Boolean(r.withSunnah),
                 notes: r.notes || null,
               };
-            })
+            }),
           );
         })
         .catch(() => {});
@@ -100,10 +100,10 @@ export default function HomePrayerBar({
       const types = ev?.detail?.changedTypes || [];
       if (types.includes("prayer_record")) loadPrayersFromIdb();
     };
-    window.addEventListener("athar_data_synced", onSynced);
+    window.addEventListener("tempo_data_synced", onSynced);
     return () => {
       active = false;
-      window.removeEventListener("athar_data_synced", onSynced);
+      window.removeEventListener("tempo_data_synced", onSynced);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isGuest, userId, dateStr]);
@@ -156,11 +156,13 @@ export default function HomePrayerBar({
 
       if (typeof window !== "undefined") {
         window.dispatchEvent(
-          new CustomEvent("athar_prayers_updated", { detail: { userId: effectiveUserId, dateStr } })
+          new CustomEvent("tempo_prayers_updated", {
+            detail: { userId: effectiveUserId, dateStr },
+          }),
         );
       }
     },
-    [isGuest, userId, dateStr]
+    [isGuest, userId, dateStr],
   );
 
   const handleToggle = useCallback(
@@ -177,8 +179,8 @@ export default function HomePrayerBar({
                 isCompleted: newStatus,
                 completedAt,
               }
-            : p
-        )
+            : p,
+        ),
       );
 
       if (newStatus) {
@@ -193,7 +195,7 @@ export default function HomePrayerBar({
         completedAt,
       });
     },
-    [persistPrayerLocalFirst]
+    [persistPrayerLocalFirst],
   );
 
   const handleSaveDetails = useCallback(
@@ -208,13 +210,15 @@ export default function HomePrayerBar({
       };
 
       setPrayers((prev) =>
-        prev.map((p) => (p.prayerKey === updatedItem.prayerKey ? updatedItem : p))
+        prev.map((p) =>
+          p.prayerKey === updatedItem.prayerKey ? updatedItem : p,
+        ),
       );
 
       setDetailModalPrayer(null);
       await persistPrayerLocalFirst(updatedItem);
     },
-    [detailModalPrayer, persistPrayerLocalFirst]
+    [detailModalPrayer, persistPrayerLocalFirst],
   );
 
   const displayedPrayers = pendingOnly
@@ -260,7 +264,9 @@ export default function HomePrayerBar({
                 type="button"
                 onClick={() => setIsMobileExpanded((prev) => !prev)}
                 className="md:hidden flex items-center gap-1 p-1 pr-1.5 pl-1 rounded-lg text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/60 transition-colors"
-                aria-label={isMobileExpanded ? "إخفاء أسماء الصلوات" : "عرض أسماء الصلوات"}
+                aria-label={
+                  isMobileExpanded ? "إخفاء أسماء الصلوات" : "عرض أسماء الصلوات"
+                }
                 title={isMobileExpanded ? "إخفاء الأسماء" : "عرض أسماء الصلوات"}
               >
                 <span className="text-[10px] text-zinc-400 font-medium">
@@ -275,7 +281,13 @@ export default function HomePrayerBar({
             </div>
 
             <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-zinc-800/80 text-[11px] font-mono font-bold text-zinc-300">
-              <span className={completedCount === 5 ? "text-emerald-400 font-extrabold" : "text-zinc-100"}>
+              <span
+                className={
+                  completedCount === 5
+                    ? "text-emerald-400 font-extrabold"
+                    : "text-zinc-100"
+                }
+              >
                 {completedCount}
               </span>
               <span className="text-zinc-500">/</span>
@@ -287,7 +299,9 @@ export default function HomePrayerBar({
           <div className="md:hidden">
             {!isMobileExpanded ? (
               /* Clean Numbered Pills/Circles 1 to 5 in order */
-              <div className={`grid gap-2 pt-1 ${displayedPrayers.length <= 3 ? "grid-cols-3" : "grid-cols-5"}`}>
+              <div
+                className={`grid gap-2 pt-1 ${displayedPrayers.length <= 3 ? "grid-cols-3" : "grid-cols-5"}`}
+              >
                 {displayedPrayers.map((p) => {
                   const num = PRAYER_NUMBERS[p.prayerKey];
                   const isDone = p.isCompleted;
@@ -369,7 +383,9 @@ export default function HomePrayerBar({
                         className="p-1 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800/80 transition-colors text-xs flex items-center gap-1"
                         title="تفاصيل الصلاة"
                       >
-                        <span className="text-[10px] text-zinc-400">التفاصيل</span>
+                        <span className="text-[10px] text-zinc-400">
+                          التفاصيل
+                        </span>
                         <ChevronDown className="w-3.5 h-3.5" />
                       </button>
                     </div>
@@ -380,7 +396,9 @@ export default function HomePrayerBar({
           </div>
 
           {/* 2. Desktop (md:flex): Full prayer names always visible */}
-          <div className={`hidden md:grid gap-2 ${pendingOnly ? "md:grid-cols-5 flex-1" : "md:grid-cols-5"}`}>
+          <div
+            className={`hidden md:grid gap-2 ${pendingOnly ? "md:grid-cols-5 flex-1" : "md:grid-cols-5"}`}
+          >
             {displayedPrayers.map((p) => {
               const isDone = p.isCompleted;
 
@@ -471,7 +489,9 @@ function PrayerDetailQuickModal({ prayer, onClose, onSave }) {
 
         <div className="space-y-3 text-xs">
           <div>
-            <label className="block text-zinc-400 mb-1.5 font-medium">موقع الصلاة</label>
+            <label className="block text-zinc-400 mb-1.5 font-medium">
+              موقع الصلاة
+            </label>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
@@ -499,7 +519,9 @@ function PrayerDetailQuickModal({ prayer, onClose, onSave }) {
           </div>
 
           <div className="flex items-center justify-between pt-1">
-            <label className="text-zinc-300 font-medium">مع السنن الرواتب</label>
+            <label className="text-zinc-300 font-medium">
+              مع السنن الرواتب
+            </label>
             <button
               type="button"
               onClick={() => setWithSunnah(!withSunnah)}
@@ -516,7 +538,9 @@ function PrayerDetailQuickModal({ prayer, onClose, onSave }) {
           </div>
 
           <div>
-            <label className="block text-zinc-400 mb-1 font-medium">ملاحظات أو خواطر</label>
+            <label className="block text-zinc-400 mb-1 font-medium">
+              ملاحظات أو خواطر
+            </label>
             <textarea
               value={notes}
               onChange={(e) => setNotes(e.target.value)}

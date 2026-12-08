@@ -1,7 +1,12 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import { localTaskRepo, localOutboxRepo, LocalTask, LocalMutation } from "@/lib/local-db";
+import {
+  localTaskRepo,
+  localOutboxRepo,
+  LocalTask,
+  LocalMutation,
+} from "@/lib/local-db";
 import { syncEngine } from "@/lib/sync/sync-engine";
 import { soundManager } from "@/lib/audio";
 import { addDaysToDateString, getLocalDateString } from "@/lib/dates";
@@ -84,7 +89,7 @@ export interface UseLocalTasksOptions {
 export function useLocalTasks(
   userId?: string,
   initialTasks?: any[],
-  options: UseLocalTasksOptions = {}
+  options: UseLocalTasksOptions = {},
 ) {
   const effectiveUserId = userId || "guest";
   const isGuest = effectiveUserId === "guest";
@@ -95,14 +100,23 @@ export function useLocalTasks(
   const [tasks, setTasksState] = useState<LocalTask[]>(() => {
     const cached = memoryTaskCache.get(effectiveUserId);
     const cachedScope = memoryTaskScopeCache.get(effectiveUserId);
-    if (cached && cached.length > 0 && cachedScope && SCOPE_RANK[cachedScope] >= SCOPE_RANK[scope]) {
-      return deduplicateTasks(includeArchived ? cached : cached.filter((t) => !t.isArchived));
+    if (
+      cached &&
+      cached.length > 0 &&
+      cachedScope &&
+      SCOPE_RANK[cachedScope] >= SCOPE_RANK[scope]
+    ) {
+      return deduplicateTasks(
+        includeArchived ? cached : cached.filter((t) => !t.isArchived),
+      );
     }
     if (Array.isArray(initialTasks) && initialTasks.length > 0) {
       return deduplicateTasks(initialTasks.map(normalizeServerTask));
     }
     if (cached && cached.length > 0) {
-      return deduplicateTasks(includeArchived ? cached : cached.filter((t) => !t.isArchived));
+      return deduplicateTasks(
+        includeArchived ? cached : cached.filter((t) => !t.isArchived),
+      );
     }
     return [];
   });
@@ -121,8 +135,8 @@ export function useLocalTasks(
     const cachedScope = memoryTaskScopeCache.get(effectiveUserId);
     return Boolean(
       memoryTaskCache.has(effectiveUserId) &&
-        cachedScope &&
-        SCOPE_RANK[cachedScope] >= SCOPE_RANK[scope]
+      cachedScope &&
+      SCOPE_RANK[cachedScope] >= SCOPE_RANK[scope],
     );
   });
   const tasksRef = useRef<LocalTask[]>(tasks);
@@ -145,13 +159,20 @@ export function useLocalTasks(
 
     async function loadLocalData() {
       try {
-        const localAll = await localTaskRepo.getAllForUser(effectiveUserId, true);
+        const localAll = await localTaskRepo.getAllForUser(
+          effectiveUserId,
+          true,
+        );
         const pendingMutations = isGuest
           ? []
           : await localOutboxRepo.getPending(effectiveUserId);
-        const pendingEntityIds = new Set(pendingMutations.map((m) => m.entityId));
+        const pendingEntityIds = new Set(
+          pendingMutations.map((m) => m.entityId),
+        );
         const pendingDeleteIds = new Set(
-          pendingMutations.filter((m) => m.action === "delete").map((m) => m.entityId)
+          pendingMutations
+            .filter((m) => m.action === "delete")
+            .map((m) => m.entityId),
         );
 
         const filterVisible = (list: LocalTask[]) =>
@@ -213,7 +234,7 @@ export function useLocalTasks(
           }
 
           const mergedArray = Array.from(mergedMap.values()).sort(
-            (a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0)
+            (a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0),
           );
 
           if (mergedArray.length > 0) {
@@ -232,7 +253,10 @@ export function useLocalTasks(
           memoryTaskScopeCache.set(effectiveUserId, "full");
         }
       } catch (err) {
-        console.warn("Failed loading from IndexedDB, falling back to server props:", err);
+        console.warn(
+          "Failed loading from IndexedDB, falling back to server props:",
+          err,
+        );
       } finally {
         if (isMounted) setIsLoaded(true);
       }
@@ -241,39 +265,55 @@ export function useLocalTasks(
     loadLocalData();
 
     // Listen for multi-tab or cross-component updates via BroadcastChannel
-    const channel = new BroadcastChannel("athar_tasks_channel");
+    const channel = new BroadcastChannel("tempo_tasks_channel");
     channel.onmessage = (e) => {
-      if (e.data?.type === "TASKS_CHANGED" && e.data.userId === effectiveUserId) {
-        localTaskRepo.getAllForUser(effectiveUserId, includeArchived).then((updated) => {
-          if (isMounted) setTasks(updated);
-        });
+      if (
+        e.data?.type === "TASKS_CHANGED" &&
+        e.data.userId === effectiveUserId
+      ) {
+        localTaskRepo
+          .getAllForUser(effectiveUserId, includeArchived)
+          .then((updated) => {
+            if (isMounted) setTasks(updated);
+          });
       }
     };
 
     const handleLocalRefresh = (e: Event) => {
       const detail = (e as CustomEvent)?.detail;
       if (!detail?.userId || detail.userId === effectiveUserId) {
-        localTaskRepo.getAllForUser(effectiveUserId, includeArchived).then((updated) => {
-          if (isMounted) setTasks(updated);
-        });
+        localTaskRepo
+          .getAllForUser(effectiveUserId, includeArchived)
+          .then((updated) => {
+            if (isMounted) setTasks(updated);
+          });
       }
     };
-    window.addEventListener("athar_tasks_updated", handleLocalRefresh);
+    window.addEventListener("tempo_tasks_updated", handleLocalRefresh);
 
     return () => {
       isMounted = false;
       channel.close();
-      window.removeEventListener("athar_tasks_updated", handleLocalRefresh);
+      window.removeEventListener("tempo_tasks_updated", handleLocalRefresh);
     };
-  }, [effectiveUserId, isGuest, initialTasks, scope, includeArchived, setTasks]);
+  }, [
+    effectiveUserId,
+    isGuest,
+    initialTasks,
+    scope,
+    includeArchived,
+    setTasks,
+  ]);
 
   const broadcastChange = useCallback(() => {
     if (typeof window !== "undefined") {
-      const channel = new BroadcastChannel("athar_tasks_channel");
+      const channel = new BroadcastChannel("tempo_tasks_channel");
       channel.postMessage({ type: "TASKS_CHANGED", userId: effectiveUserId });
       channel.close();
       window.dispatchEvent(
-        new CustomEvent("athar_tasks_updated", { detail: { userId: effectiveUserId } })
+        new CustomEvent("tempo_tasks_updated", {
+          detail: { userId: effectiveUserId },
+        }),
       );
     }
   }, [effectiveUserId]);
@@ -289,7 +329,9 @@ export function useLocalTasks(
       const nowMs = Date.now();
 
       const resolvedDueDate =
-        taskData.dueDate !== undefined ? taskData.dueDate : getLocalDateString(new Date(), timezone);
+        taskData.dueDate !== undefined
+          ? taskData.dueDate
+          : getLocalDateString(new Date(), timezone);
 
       const newTask: LocalTask = {
         id: newId,
@@ -311,7 +353,8 @@ export function useLocalTasks(
         subtasks: taskData.subtasks || [],
         tags: taskData.tags || [],
         youtubeMeta: taskData.youtubeMeta ?? null,
-        sortOrder: (tasksRef.current[tasksRef.current.length - 1]?.sortOrder ?? -1) + 1,
+        sortOrder:
+          (tasksRef.current[tasksRef.current.length - 1]?.sortOrder ?? -1) + 1,
         version: 1,
         isArchived: false,
         archivedAt: null,
@@ -346,7 +389,7 @@ export function useLocalTasks(
 
       return newTask;
     },
-    [effectiveUserId, isGuest, timezone, broadcastChange, setTasks]
+    [effectiveUserId, isGuest, timezone, broadcastChange, setTasks],
   );
 
   /**
@@ -355,7 +398,9 @@ export function useLocalTasks(
   const updateTask = useCallback(
     async (id: string, updates: Partial<LocalTask>) => {
       const nowMs = Date.now();
-      const current = tasksRef.current.find((t) => t.id === id) || (await localTaskRepo.getById(id));
+      const current =
+        tasksRef.current.find((t) => t.id === id) ||
+        (await localTaskRepo.getById(id));
       if (!current) return;
 
       const updatedTask: LocalTask = {
@@ -409,7 +454,14 @@ export function useLocalTasks(
 
       broadcastChange();
     },
-    [effectiveUserId, isGuest, includeArchived, timezone, broadcastChange, setTasks]
+    [
+      effectiveUserId,
+      isGuest,
+      includeArchived,
+      timezone,
+      broadcastChange,
+      setTasks,
+    ],
   );
 
   /**
@@ -417,11 +469,14 @@ export function useLocalTasks(
    */
   const toggleTaskStatus = useCallback(
     async (id: string) => {
-      const task = tasksRef.current.find((t) => t.id === id) || (await localTaskRepo.getById(id));
+      const task =
+        tasksRef.current.find((t) => t.id === id) ||
+        (await localTaskRepo.getById(id));
       if (!task) return;
 
       const isCompleting = task.status !== "COMPLETED";
-      const hadActiveTimer = isCompleting && activeTimerEngine.hasActiveSessionForTask(id);
+      const hadActiveTimer =
+        isCompleting && activeTimerEngine.hasActiveSessionForTask(id);
       const newStatus = isCompleting ? "COMPLETED" : "TODO";
       const completedAt = isCompleting ? new Date().toISOString() : null;
 
@@ -438,7 +493,9 @@ export function useLocalTasks(
 
       if (typeof window !== "undefined" && isCompleting) {
         window.dispatchEvent(
-          new CustomEvent("athar_task_completed_externally", { detail: { taskId: id } })
+          new CustomEvent("tempo_task_completed_externally", {
+            detail: { taskId: id },
+          }),
         );
       }
 
@@ -450,10 +507,12 @@ export function useLocalTasks(
           timezone,
         }).catch(() => {});
       } else if (!isCompleting) {
-        await removeCheckboxCompletionSessions(id, effectiveUserId).catch(() => {});
+        await removeCheckboxCompletionSessions(id, effectiveUserId).catch(
+          () => {},
+        );
       }
     },
-    [updateTask, effectiveUserId, timezone]
+    [updateTask, effectiveUserId, timezone],
   );
 
   /**
@@ -467,7 +526,7 @@ export function useLocalTasks(
       soundManager.playClick();
       broadcastChange();
     },
-    [effectiveUserId, broadcastChange, setTasks]
+    [effectiveUserId, broadcastChange, setTasks],
   );
 
   /**
@@ -479,14 +538,15 @@ export function useLocalTasks(
       if (!task) return;
 
       const todayStr = getLocalDateString(new Date(), timezone);
-      const baseDate = task.dueDate && task.dueDate >= todayStr ? task.dueDate : todayStr;
+      const baseDate =
+        task.dueDate && task.dueDate >= todayStr ? task.dueDate : todayStr;
       const newDueDate = customDate || addDaysToDateString(baseDate, days);
 
       await updateTask(id, {
         dueDate: newDueDate,
       });
     },
-    [updateTask, timezone]
+    [updateTask, timezone],
   );
 
   /**
@@ -544,7 +604,7 @@ export function useLocalTasks(
 
       broadcastChange();
     },
-    [effectiveUserId, isGuest, broadcastChange, setTasks]
+    [effectiveUserId, isGuest, broadcastChange, setTasks],
   );
 
   /**
@@ -552,7 +612,10 @@ export function useLocalTasks(
    */
   const refreshTasks = useCallback(async () => {
     try {
-      const localCached = await localTaskRepo.getAllForUser(effectiveUserId, includeArchived);
+      const localCached = await localTaskRepo.getAllForUser(
+        effectiveUserId,
+        includeArchived,
+      );
       setTasks(localCached);
     } catch (err) {
       console.warn("Failed to refresh tasks from IndexedDB:", err);

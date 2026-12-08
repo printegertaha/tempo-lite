@@ -54,7 +54,7 @@ const ARABIC_MONTHS = [
   "ديسمبر",
 ];
 
-const STORAGE_KEY = "athar_radial_habits_v1";
+const STORAGE_KEY = "tempo_radial_habits_v1";
 
 interface RadialHabitWheelProps {
   existingTrackers?: any[];
@@ -113,7 +113,7 @@ export default function RadialHabitWheel({
     today.getFullYear() === selectedYear && today.getMonth() === selectedMonth;
   const currentDayNumber = isCurrentMonth ? today.getDate() : null;
 
-  // Load from localStorage on mount, seeding from real Athar trackers if not yet customized
+  // Load from localStorage on mount, seeding from real tempo trackers if not yet customized
   useEffect(() => {
     let active = true;
     const hydrate = async () => {
@@ -124,7 +124,11 @@ export default function RadialHabitWheel({
         if (stored) {
           const parsed = JSON.parse(stored);
           if (!active) return;
-          if (parsed.habits && Array.isArray(parsed.habits) && parsed.habits.length > 0) {
+          if (
+            parsed.habits &&
+            Array.isArray(parsed.habits) &&
+            parsed.habits.length > 0
+          ) {
             setHabits(parsed.habits);
           }
           if (parsed.records) {
@@ -138,18 +142,24 @@ export default function RadialHabitWheel({
         if (!sourceTrackers || sourceTrackers.length === 0) {
           try {
             const { localTrackerRepo } = await import("@/lib/local-db");
-            const localTrackers = await localTrackerRepo.getAllForUser(userId || "guest");
-            sourceTrackers = (localTrackers || []).filter((t: any) => !t.isArchived);
+            const localTrackers = await localTrackerRepo.getAllForUser(
+              userId || "guest",
+            );
+            sourceTrackers = (localTrackers || []).filter(
+              (t: any) => !t.isArchived,
+            );
           } catch {}
         }
 
         if (!active) return;
         if (sourceTrackers && sourceTrackers.length > 0) {
-          const seeded: WheelHabit[] = sourceTrackers.slice(0, 5).map((t: any, idx: number) => ({
-            id: t.id || `h${idx + 1}`,
-            name: t.name || `عادة ${idx + 1}`,
-            color: WHEEL_COLORS[idx % WHEEL_COLORS.length],
-          }));
+          const seeded: WheelHabit[] = sourceTrackers
+            .slice(0, 5)
+            .map((t: any, idx: number) => ({
+              id: t.id || `h${idx + 1}`,
+              name: t.name || `عادة ${idx + 1}`,
+              color: WHEEL_COLORS[idx % WHEEL_COLORS.length],
+            }));
           while (seeded.length < 5) {
             seeded.push(DEFAULT_HABITS[seeded.length]);
           }
@@ -180,10 +190,10 @@ export default function RadialHabitWheel({
     }
   }, [habits, records, isLoaded, storageKey]);
 
-  // Sync with Athar habits if available
-  const importAtharHabits = () => {
+  // Sync with tempo habits if available
+  const importTempoHabits = () => {
     if (!existingTrackers || existingTrackers.length === 0) {
-      showToast("لا توجد عادات مسجلة في أثر للاستيراد");
+      showToast("لا توجد عادات مسجلة في Tempo للاستيراد");
       return;
     }
     const imported: WheelHabit[] = existingTrackers
@@ -202,7 +212,7 @@ export default function RadialHabitWheel({
 
     setHabits(imported);
     soundManager.playTaskDone();
-    showToast("تم استيراد العادات من أثر بنجاح ✨");
+    showToast("تم استيراد العادات من Tempo بنجاح ✨");
   };
 
   // Toggle Cell
@@ -342,8 +352,6 @@ export default function RadialHabitWheel({
 
       {/* Header & Month Selector */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-4 border-b border-zinc-800/80 pb-5">
- 
-
         {/* Month Navigation */}
         <div className="flex items-center gap-2 bg-zinc-900 border border-zinc-800 rounded-2xl p-1.5 shadow-lg">
           <button
@@ -379,13 +387,11 @@ export default function RadialHabitWheel({
         <div className="flex items-center gap-4 bg-zinc-950/80 border border-zinc-850 px-4 py-2 rounded-2xl">
           <div className="flex items-center gap-1.5">
             <span className="w-3.5 h-3.5 rounded-md bg-emerald-500 shadow-sm shadow-emerald-500/50" />
-            <span className="text-zinc-300 font-medium">تم  </span>
+            <span className="text-zinc-300 font-medium">تم </span>
           </div>
           <div className="flex items-center gap-1.5">
             <span className="w-3.5 h-3.5 rounded-md bg-rose-500 shadow-sm shadow-rose-500/50" />
-            <span className="text-zinc-300 font-medium">
-             متمش
-            </span>
+            <span className="text-zinc-300 font-medium">متمش</span>
           </div>
           <div className="flex items-center gap-1.5">
             <span className="w-3.5 h-3.5 rounded-md bg-zinc-600" />
@@ -407,10 +413,10 @@ export default function RadialHabitWheel({
 
           {existingTrackers.length > 0 && (
             <button
-              onClick={importAtharHabits}
+              onClick={importTempoHabits}
               className="px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 font-bold transition-colors"
             >
-              استيراد عادات أثر
+              استيراد عادات Tempo
             </button>
           )}
 
@@ -427,7 +433,7 @@ export default function RadialHabitWheel({
       {/* Main Wheel View */}
       <div className="relative bg-zinc-950/70 border border-zinc-850/80 rounded-3xl p-2 sm:p-4 overflow-x-auto shadow-2xl">
         <div className="min-w-[780px] max-w-[940px] mx-auto relative select-none">
-         f
+          f
           <svg
             viewBox="0 0 940 840"
             className="w-full h-auto overflow-visible"

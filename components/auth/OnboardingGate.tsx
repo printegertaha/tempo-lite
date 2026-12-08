@@ -4,7 +4,7 @@ import { useEffect, useState, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { useProgressRouter } from "@/hooks/useProgressRouter";
 import { useLocalSession } from "@/hooks/useLocalSession";
-import { useAthar } from "@/components/context/AtharContext";
+import { useTempo } from "@/components/context/TempoContext";
 import { localOnboardingRepo, localSyncMetaRepo } from "@/lib/local-db";
 import { getUserSettings } from "@/actions/settings";
 import {
@@ -21,7 +21,7 @@ const UNRESTRICTED_PATHS = ["/login", "/register", "/landing"];
 
 function isUnrestrictedPath(pathname: string): boolean {
   return UNRESTRICTED_PATHS.some(
-    (p) => pathname === p || pathname.startsWith(`${p}/`)
+    (p) => pathname === p || pathname.startsWith(`${p}/`),
   );
 }
 
@@ -32,8 +32,13 @@ export default function OnboardingGate({
 }) {
   const pathname = usePathname() || "/";
   const router = useProgressRouter();
-  const { user, userId, isGuest, isPending: sessionPending } = useLocalSession();
-  const { updatePreferences } = (useAthar() || {}) as any;
+  const {
+    user,
+    userId,
+    isGuest,
+    isPending: sessionPending,
+  } = useLocalSession();
+  const { updatePreferences } = (useTempo() || {}) as any;
 
   const [gateStatus, setGateStatus] = useState<
     "checking" | "allowed" | "redirecting"
@@ -59,7 +64,9 @@ export default function OnboardingGate({
     async function verifyOnboarding() {
       try {
         if (isGuest) {
-          let guestState = await localOnboardingRepo.get("guest").catch(() => null);
+          let guestState = await localOnboardingRepo
+            .get("guest")
+            .catch(() => null);
 
           if (!guestState) {
             const hasLegacyData = await localOnboardingRepo
@@ -75,12 +82,14 @@ export default function OnboardingGate({
                 migratedLegacy: true,
               };
               await localOnboardingRepo.save(guestState).catch(() => {});
-              await updatePreferencesRef.current({
-                religion: ONBOARDING_LEGACY_USER_DEFAULT_RELIGION,
-                onboardingStep: 3,
-                onboardingCompleted: true,
-                onboardingCompletedAt: guestState.completedAt,
-              }).catch(() => {});
+              await updatePreferencesRef
+                .current({
+                  religion: ONBOARDING_LEGACY_USER_DEFAULT_RELIGION,
+                  onboardingStep: 3,
+                  onboardingCompleted: true,
+                  onboardingCompletedAt: guestState.completedAt,
+                })
+                .catch(() => {});
             }
           }
 
@@ -147,11 +156,13 @@ export default function OnboardingGate({
 
         const existingCompleted = Boolean(
           baseSettings.onboardingCompleted ??
-            serverCfg.onboardingCompleted ??
-            localUserOnboarding?.completed
+          serverCfg.onboardingCompleted ??
+          localUserOnboarding?.completed,
         );
 
-        const guestSalutation = normalizeSalutation(guestOnboarding?.salutation);
+        const guestSalutation = normalizeSalutation(
+          guestOnboarding?.salutation,
+        );
         const guestReligion = normalizeReligion(guestOnboarding?.religion);
         const guestCompleted = Boolean(guestOnboarding?.completed);
 
@@ -173,24 +184,30 @@ export default function OnboardingGate({
         if (needsServerLinking) {
           const nowIso =
             guestOnboarding.completedAt || new Date().toISOString();
-          await updatePreferencesRef.current({
-            ...(mergedSalutation ? { salutation: mergedSalutation } : {}),
-            ...(mergedReligion ? { religion: mergedReligion } : {}),
-            ...(user?.name?.trim()
-              ? { profileName: user.name.trim() }
-              : sanitizeGuestFirstName(guestOnboarding.guestName)
-                ? { profileName: sanitizeGuestFirstName(guestOnboarding.guestName) }
+          await updatePreferencesRef
+            .current({
+              ...(mergedSalutation ? { salutation: mergedSalutation } : {}),
+              ...(mergedReligion ? { religion: mergedReligion } : {}),
+              ...(user?.name?.trim()
+                ? { profileName: user.name.trim() }
+                : sanitizeGuestFirstName(guestOnboarding.guestName)
+                  ? {
+                      profileName: sanitizeGuestFirstName(
+                        guestOnboarding.guestName,
+                      ),
+                    }
+                  : {}),
+              onboardingCompleted: mergedCompleted,
+              onboardingStep: mergedCompleted ? 3 : mergedStep,
+              onboardingCompletedAt: mergedCompleted ? nowIso : null,
+              ...(mergedReligion && !existingReligion
+                ? {
+                    prayerTrackingEnabled: mergedReligion === "muslim",
+                    prayerPreferenceConfigured: true,
+                  }
                 : {}),
-            onboardingCompleted: mergedCompleted,
-            onboardingStep: mergedCompleted ? 3 : mergedStep,
-            onboardingCompletedAt: mergedCompleted ? nowIso : null,
-            ...(mergedReligion && !existingReligion
-              ? {
-                  prayerTrackingEnabled: mergedReligion === "muslim",
-                  prayerPreferenceConfigured: true,
-                }
-              : {}),
-          }).catch(() => {});
+            })
+            .catch(() => {});
 
           await localOnboardingRepo
             .save({
@@ -220,21 +237,31 @@ export default function OnboardingGate({
             await localSyncMetaRepo
               .saveUserSettings(userId, serverSettings)
               .catch(() => {});
-            await updatePreferencesRef.current({
-              ...(mergedSalutation ? { salutation: mergedSalutation } : {}),
-              ...(mergedReligion ? { religion: mergedReligion } : {}),
-              ...(user?.name?.trim() ? { profileName: user.name.trim() } : {}),
-              ...(serverSettings.timezone ? { timezone: serverSettings.timezone } : {}),
-              ...(serverSettings.prayerTrackingEnabled !== undefined
-                ? { prayerTrackingEnabled: Boolean(serverSettings.prayerTrackingEnabled) }
-                : {}),
-              onboardingCompleted: mergedCompleted,
-              onboardingStep: mergedCompleted ? 3 : (mergedStep as 1 | 2 | 3),
-              onboardingCompletedAt:
-                baseSettings.onboardingCompletedAt ||
-                localUserOnboarding?.completedAt ||
-                null,
-            }).catch(() => {});
+            await updatePreferencesRef
+              .current({
+                ...(mergedSalutation ? { salutation: mergedSalutation } : {}),
+                ...(mergedReligion ? { religion: mergedReligion } : {}),
+                ...(user?.name?.trim()
+                  ? { profileName: user.name.trim() }
+                  : {}),
+                ...(serverSettings.timezone
+                  ? { timezone: serverSettings.timezone }
+                  : {}),
+                ...(serverSettings.prayerTrackingEnabled !== undefined
+                  ? {
+                      prayerTrackingEnabled: Boolean(
+                        serverSettings.prayerTrackingEnabled,
+                      ),
+                    }
+                  : {}),
+                onboardingCompleted: mergedCompleted,
+                onboardingStep: mergedCompleted ? 3 : (mergedStep as 1 | 2 | 3),
+                onboardingCompletedAt:
+                  baseSettings.onboardingCompletedAt ||
+                  localUserOnboarding?.completedAt ||
+                  null,
+              })
+              .catch(() => {});
           }
 
           await localOnboardingRepo
@@ -292,7 +319,16 @@ export default function OnboardingGate({
     return () => {
       cancelled = true;
     };
-  }, [isUnrestricted, isWelcomeRoute, pathname, sessionPending, isGuest, userId, user?.name, router]);
+  }, [
+    isUnrestricted,
+    isWelcomeRoute,
+    pathname,
+    sessionPending,
+    isGuest,
+    userId,
+    user?.name,
+    router,
+  ]);
 
   if (isUnrestricted) {
     return <>{children}</>;
@@ -301,7 +337,10 @@ export default function OnboardingGate({
   const isAlreadyVerifiedForUser =
     !sessionPending && !isWelcomeRoute && verifiedUserId === userId;
 
-  if (sessionPending || (!isAlreadyVerifiedForUser && gateStatus !== "allowed")) {
+  if (
+    sessionPending ||
+    (!isAlreadyVerifiedForUser && gateStatus !== "allowed")
+  ) {
     return <OnboardingLoadingExperience />;
   }
 

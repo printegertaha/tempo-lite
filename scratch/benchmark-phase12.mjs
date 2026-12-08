@@ -16,7 +16,12 @@ function addDaysToDateString(dateStr, days) {
 
 function calculateTrackerStreak(tracker, entries, todayStr = "2026-11-05") {
   if (tracker.isArchived) {
-    return { currentStreak: 0, bestStreak: 0, lastCompletedDate: null, scheduledDaysCount: 0 };
+    return {
+      currentStreak: 0,
+      bestStreak: 0,
+      lastCompletedDate: null,
+      scheduledDaysCount: 0,
+    };
   }
 
   const schedule = tracker.scheduleConfig || {};
@@ -40,7 +45,10 @@ function calculateTrackerStreak(tracker, entries, todayStr = "2026-11-05") {
       return tracker.targetValue ? sum >= tracker.targetValue : sum > 0;
     }
     if (metric === "DURATION" || metric === "TIME_RANGE") {
-      const totalSec = dayEntries.reduce((acc, e) => acc + (e.valueDuration || 0), 0);
+      const totalSec = dayEntries.reduce(
+        (acc, e) => acc + (e.valueDuration || 0),
+        0,
+      );
       const targetSec = (tracker.targetValue || 0) * 60;
       return targetSec > 0 ? totalSec >= targetSec : totalSec > 0;
     }
@@ -105,16 +113,28 @@ function calculateTrackerStreak(tracker, entries, todayStr = "2026-11-05") {
 
   if (currentStreak > bestStreak) bestStreak = currentStreak;
 
-  return { currentStreak, bestStreak, lastCompletedDate, scheduledDaysCount: scheduledDays.length };
+  return {
+    currentStreak,
+    bestStreak,
+    lastCompletedDate,
+    scheduledDaysCount: scheduledDays.length,
+  };
 }
 
 function calculateTrackerMetrics(tracker, entries) {
-  if (tracker.metricType === "DURATION" || tracker.metricType === "TIME_RANGE") {
-    const totalSeconds = entries.reduce((acc, e) => acc + (e.valueDuration || 0), 0);
+  if (
+    tracker.metricType === "DURATION" ||
+    tracker.metricType === "TIME_RANGE"
+  ) {
+    const totalSeconds = entries.reduce(
+      (acc, e) => acc + (e.valueDuration || 0),
+      0,
+    );
     const totalMinutes = Math.round(totalSeconds / 60);
     const totalHours = Number((totalMinutes / 60).toFixed(1));
     return {
-      primaryStat: totalMinutes > 120 ? `${totalHours} ساعة` : `${totalMinutes} دقيقة`,
+      primaryStat:
+        totalMinutes > 120 ? `${totalHours} ساعة` : `${totalMinutes} دقيقة`,
       secondaryStat: `${entries.length} جلسات تركيز`,
     };
   }
@@ -123,7 +143,7 @@ function calculateTrackerMetrics(tracker, entries) {
 
 function runBenchmark() {
   console.log("=================================================");
-  console.log("⚡ ATHAR PHASE 12: PERFORMANCE & BENCHMARK SUITE");
+  console.log("⚡ tempo PHASE 12: PERFORMANCE & BENCHMARK SUITE");
   console.log("=================================================\n");
 
   let passed = 0;
@@ -177,18 +197,22 @@ function runBenchmark() {
   };
 
   const startStreakTime = performance.now();
-  const streak = calculateTrackerStreak(trackerConfig, entries365, "2026-11-05");
+  const streak = calculateTrackerStreak(
+    trackerConfig,
+    entries365,
+    "2026-11-05",
+  );
   const streakElapsed = performance.now() - startStreakTime;
 
   assert(
     "Streak Calculation Latency",
     streakElapsed < 15,
-    `${streakElapsed.toFixed(2)}ms for 365 days evaluation (Budget: <15ms)`
+    `${streakElapsed.toFixed(2)}ms for 365 days evaluation (Budget: <15ms)`,
   );
   assert(
     "Streak Integrity",
     streak.currentStreak > 0 && streak.bestStreak >= streak.currentStreak,
-    `Current: ${streak.currentStreak}, Best: ${streak.bestStreak}`
+    `Current: ${streak.currentStreak}, Best: ${streak.bestStreak}`,
   );
 
   // -------------------------------------------------------------
@@ -202,12 +226,13 @@ function runBenchmark() {
   assert(
     "Metrics Aggregation Latency",
     metricsElapsed < 5,
-    `${metricsElapsed.toFixed(2)}ms for full dataset aggregation (Budget: <5ms)`
+    `${metricsElapsed.toFixed(2)}ms for full dataset aggregation (Budget: <5ms)`,
   );
   assert(
     "Metrics Output Correctness",
-    metrics.primaryStat.includes("دقيقة") || metrics.primaryStat.includes("ساعة"),
-    `Primary Stat: "${metrics.primaryStat}", Secondary: "${metrics.secondaryStat}"`
+    metrics.primaryStat.includes("دقيقة") ||
+      metrics.primaryStat.includes("ساعة"),
+    `Primary Stat: "${metrics.primaryStat}", Secondary: "${metrics.secondaryStat}"`,
   );
 
   // -------------------------------------------------------------
@@ -223,17 +248,20 @@ function runBenchmark() {
 
   const pageSize = 50;
   const page = 2;
-  const pagedSlice = simulatedHistory.slice((page - 1) * pageSize, page * pageSize);
+  const pagedSlice = simulatedHistory.slice(
+    (page - 1) * pageSize,
+    page * pageSize,
+  );
 
   assert(
     "Pagination Slice Size Bound",
     pagedSlice.length === pageSize,
-    `Requested ${pageSize}, received ${pagedSlice.length}`
+    `Requested ${pageSize}, received ${pagedSlice.length}`,
   );
   assert(
     "Pagination Range Bounds",
     pagedSlice[0].id === "item-50" && pagedSlice[49].id === "item-99",
-    `First item: ${pagedSlice[0].id}, Last item: ${pagedSlice[49].id}`
+    `First item: ${pagedSlice[0].id}, Last item: ${pagedSlice[49].id}`,
   );
 
   // -------------------------------------------------------------
@@ -244,9 +272,24 @@ function runBenchmark() {
   const userB_id = "user_tenant_beta";
 
   const allEntries = [
-    { id: "e1", userId: userA_id, localDate: "2026-11-05", valueDuration: 1800 },
-    { id: "e2", userId: userB_id, localDate: "2026-11-05", valueDuration: 3600 },
-    { id: "e3", userId: userA_id, localDate: "2026-11-05", valueDuration: 2400 },
+    {
+      id: "e1",
+      userId: userA_id,
+      localDate: "2026-11-05",
+      valueDuration: 1800,
+    },
+    {
+      id: "e2",
+      userId: userB_id,
+      localDate: "2026-11-05",
+      valueDuration: 3600,
+    },
+    {
+      id: "e3",
+      userId: userA_id,
+      localDate: "2026-11-05",
+      valueDuration: 2400,
+    },
   ];
 
   const userA_scoped = allEntries.filter((e) => e.userId === userA_id);
@@ -255,11 +298,13 @@ function runBenchmark() {
   assert(
     "Zero Cross-Tenant Leakage",
     !userB_leaks && userA_scoped.length === 2,
-    `Tenant A received ${userA_scoped.length} records, 0 Tenant B records leaked`
+    `Tenant A received ${userA_scoped.length} records, 0 Tenant B records leaked`,
   );
 
   console.log(`\n=================================================`);
-  console.log(`Results: ${passed} / ${total} Tests Passed (${((passed / total) * 100).toFixed(0)}%)`);
+  console.log(
+    `Results: ${passed} / ${total} Tests Passed (${((passed / total) * 100).toFixed(0)}%)`,
+  );
   console.log(`=================================================`);
 
   if (passed !== total) {

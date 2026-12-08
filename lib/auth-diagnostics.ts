@@ -27,11 +27,7 @@ export type AuthErrorCategory =
   | "DEPLOYMENT_ERROR";
 
 export type AuthOriginLayer =
-  | "google"
-  | "application"
-  | "database"
-  | "browser"
-  | "deployment";
+  "google" | "application" | "database" | "browser" | "deployment";
 
 export interface AuthDiagnosticLogEntry {
   timestamp: string;
@@ -138,14 +134,15 @@ export function redactUrlSecrets(rawUrl: string): string {
         parsed.searchParams.set(key, "[REDACTED]");
       }
     }
-    const isRelative = !rawUrl.startsWith("http://") && !rawUrl.startsWith("https://");
+    const isRelative =
+      !rawUrl.startsWith("http://") && !rawUrl.startsWith("https://");
     return isRelative
       ? `${parsed.pathname}${parsed.search}`
       : `${parsed.origin}${parsed.pathname}${parsed.search}`;
   } catch {
     return rawUrl.replace(
       /([?&](?:code|state|token|access_token|id_token|refresh_token|client_secret)=)[^&]+/gi,
-      "$1[REDACTED]"
+      "$1[REDACTED]",
     );
   }
 }
@@ -156,7 +153,12 @@ export function sanitizeForLog(value: unknown, depth = 0): unknown {
 
   if (typeof value === "string") {
     let clean = value;
-    if (clean.includes("http://") || clean.includes("https://") || clean.includes("?code=") || clean.includes("&state=")) {
+    if (
+      clean.includes("http://") ||
+      clean.includes("https://") ||
+      clean.includes("?code=") ||
+      clean.includes("&state=")
+    ) {
       clean = redactUrlSecrets(clean);
     }
     if (clean.length > 500) {
@@ -174,8 +176,14 @@ export function sanitizeForLog(value: unknown, depth = 0): unknown {
     return {
       name: value.name,
       message: sanitizeForLog(value.message, depth + 1),
-      code: typeof errAny.code === "string" || typeof errAny.code === "number" ? errAny.code : undefined,
-      status: typeof errAny.status === "number" || typeof errAny.status === "string" ? errAny.status : undefined,
+      code:
+        typeof errAny.code === "string" || typeof errAny.code === "number"
+          ? errAny.code
+          : undefined,
+      status:
+        typeof errAny.status === "number" || typeof errAny.status === "string"
+          ? errAny.status
+          : undefined,
       cause: errAny.cause ? sanitizeForLog(errAny.cause, depth + 1) : undefined,
     };
   }
@@ -200,23 +208,25 @@ export function sanitizeForLog(value: unknown, depth = 0): unknown {
 }
 
 const globalDiagStore = globalThis as unknown as {
-  __atharAuthAls?: AsyncLocalStorage<AuthRequestTraceContext>;
-  __atharAuthReports?: Map<string, AuthFailureInvestigationReport>;
+  __tempoAuthAls?: AsyncLocalStorage<AuthRequestTraceContext>;
+  __tempoAuthReports?: Map<string, AuthFailureInvestigationReport>;
 };
 
 const authAls =
-  globalDiagStore.__atharAuthAls ??
+  globalDiagStore.__tempoAuthAls ??
   new AsyncLocalStorage<AuthRequestTraceContext>();
-globalDiagStore.__atharAuthAls = authAls;
+globalDiagStore.__tempoAuthAls = authAls;
 
 const failureReports =
-  globalDiagStore.__atharAuthReports ??
+  globalDiagStore.__tempoAuthReports ??
   new Map<string, AuthFailureInvestigationReport>();
-globalDiagStore.__atharAuthReports = failureReports;
+globalDiagStore.__tempoAuthReports = failureReports;
 
 const MAX_STORED_REPORTS = 200;
 
-export function storeFailureReport(report: AuthFailureInvestigationReport): void {
+export function storeFailureReport(
+  report: AuthFailureInvestigationReport,
+): void {
   if (failureReports.size >= MAX_STORED_REPORTS) {
     const oldestKey = failureReports.keys().next().value;
     if (oldestKey) failureReports.delete(oldestKey);
@@ -225,12 +235,14 @@ export function storeFailureReport(report: AuthFailureInvestigationReport): void
 }
 
 export function getFailureReportByReference(
-  referenceId: string
+  referenceId: string,
 ): AuthFailureInvestigationReport | null {
   return failureReports.get(referenceId.trim().toUpperCase()) || null;
 }
 
-export function getRecentFailureReports(limit = 20): AuthFailureInvestigationReport[] {
+export function getRecentFailureReports(
+  limit = 20,
+): AuthFailureInvestigationReport[] {
   return Array.from(failureReports.values()).slice(-limit).reverse();
 }
 
@@ -248,7 +260,7 @@ export function getActiveAuthTrace(): AuthRequestTraceContext | undefined {
 
 export function runWithAuthTrace<T>(
   ctx: AuthRequestTraceContext,
-  fn: () => Promise<T>
+  fn: () => Promise<T>,
 ): Promise<T> {
   return authAls.run(ctx, fn);
 }
@@ -256,7 +268,7 @@ export function runWithAuthTrace<T>(
 export function recordTraceStage(
   stage: AuthLifecycleEvent | string,
   ok = true,
-  detail?: string
+  detail?: string,
 ): void {
   const ctx = getActiveAuthTrace();
   if (!ctx) return;
@@ -307,7 +319,11 @@ function extractRawErrorSignals(args: unknown[]): {
         (typeof obj.code === "string" && obj.code) ||
         undefined;
       if (msg || code) {
-        return { code, message: msg, name: typeof obj.name === "string" ? obj.name : undefined };
+        return {
+          code,
+          message: msg,
+          name: typeof obj.name === "string" ? obj.name : undefined,
+        };
       }
     }
   }
@@ -359,11 +375,11 @@ export function captureBetterAuthInternalLog(
   };
 
   if (level === "error") {
-    console.error(`[ATHAR_AUTH_INTERNAL] ${JSON.stringify(payload)}`);
+    console.error(`[TEMPO_AUTH_INTERNAL] ${JSON.stringify(payload)}`);
   } else if (level === "warn") {
-    console.warn(`[ATHAR_AUTH_INTERNAL] ${JSON.stringify(payload)}`);
+    console.warn(`[TEMPO_AUTH_INTERNAL] ${JSON.stringify(payload)}`);
   } else {
-    console.log(`[ATHAR_AUTH_INTERNAL] ${JSON.stringify(payload)}`);
+    console.log(`[TEMPO_AUTH_INTERNAL] ${JSON.stringify(payload)}`);
   }
 }
 
@@ -385,8 +401,12 @@ export function emitAuthDiagnostic(entry: AuthDiagnosticLogEntry): void {
       : undefined,
   };
 
-  const line = `[ATHAR_AUTH_EVENT] ${JSON.stringify(sanitized)}`;
-  if (sanitized.category || sanitized.stage.endsWith("_FAILED") || sanitized.stage === "AUTH_GOOGLE_PROVIDER_ERROR") {
+  const line = `[TEMPO_AUTH_EVENT] ${JSON.stringify(sanitized)}`;
+  if (
+    sanitized.category ||
+    sanitized.stage.endsWith("_FAILED") ||
+    sanitized.stage === "AUTH_GOOGLE_PROVIDER_ERROR"
+  ) {
     console.error(line);
   } else if (sanitized.environment === "development") {
     console.log(line);
@@ -418,14 +438,15 @@ export interface ClassifiedAuthError {
 }
 
 export function classifyAuthError(
-  input: ErrorClassificationInput
+  input: ErrorClassificationInput,
 ): ClassifiedAuthError {
   const config = resolveAuthConfig();
   const rawCode = (input.code || "").trim();
   const codeLower = rawCode.toLowerCase();
   const desc = (input.description || "").trim();
   const errObj = input.error instanceof Error ? input.error : undefined;
-  const errMsg = errObj?.message || (typeof input.error === "string" ? input.error : "");
+  const errMsg =
+    errObj?.message || (typeof input.error === "string" ? input.error : "");
   const errAny = input.error as Record<string, unknown> | undefined;
   const rawStack =
     errObj?.stack ||
@@ -433,10 +454,13 @@ export function classifyAuthError(
     undefined;
 
   const internalMessages = (input.internalLogs || [])
-    .map((l) => `${l.message} ${l.rawErrorCode || ""} ${l.rawErrorMessage || ""}`)
+    .map(
+      (l) => `${l.message} ${l.rawErrorCode || ""} ${l.rawErrorMessage || ""}`,
+    )
     .join(" | ");
 
-  const combinedText = `${rawCode} ${desc} ${errMsg} ${internalMessages}`.toLowerCase();
+  const combinedText =
+    `${rawCode} ${desc} ${errMsg} ${internalMessages}`.toLowerCase();
 
   // 1. Deployment / Missing Environment Variables Checks
   if (
@@ -447,15 +471,20 @@ export function classifyAuthError(
       combinedText.includes("client id and client secret is required"))
   ) {
     const missingKeys = config.envChecks
-      .filter((c) => c.name.startsWith("GOOGLE_") && (!c.present || !c.validFormat))
+      .filter(
+        (c) => c.name.startsWith("GOOGLE_") && (!c.present || !c.validFormat),
+      )
       .map((c) => c.issue || c.name)
       .join(" ");
 
     return {
-      category: config.isDevelopment ? "GOOGLE_OAUTH_CONFIG_ERROR" : "DEPLOYMENT_ERROR",
+      category: config.isDevelopment
+        ? "GOOGLE_OAUTH_CONFIG_ERROR"
+        : "DEPLOYMENT_ERROR",
       safeCode: "missing_google_credentials",
       errorName: "MissingGoogleCredentialsError",
-      safeMessage: "Google OAuth credentials are missing or malformed on the server.",
+      safeMessage:
+        "Google OAuth credentials are missing or malformed on the server.",
       originLayer: config.isDevelopment ? "google" : "deployment",
       failedStage: "AUTH_GOOGLE_PROVIDER_ERROR",
       correctiveAction:
@@ -485,7 +514,8 @@ export function classifyAuthError(
   // 2. Database Errors (PostgreSQL / Prisma / Network)
   const dbCode =
     (typeof errAny?.code === "string" ? errAny.code : "") ||
-    (typeof (errAny?.cause as Record<string, unknown> | undefined)?.code === "string"
+    (typeof (errAny?.cause as Record<string, unknown> | undefined)?.code ===
+    "string"
       ? String((errAny?.cause as Record<string, unknown>).code)
       : "");
 
@@ -507,9 +537,14 @@ export function classifyAuthError(
     codeLower === "state_generation_error"
   ) {
     let failedStage: AuthLifecycleEvent = "AUTH_DATABASE_OPERATION_FAILED";
-    if (codeLower === "unable_to_create_user") failedStage = "AUTH_USER_CREATION_FAILED";
-    else if (codeLower === "unable_to_create_session") failedStage = "AUTH_SESSION_CREATION_FAILED";
-    else if (combinedText.includes("findaccount") || combinedText.includes("finduser")) {
+    if (codeLower === "unable_to_create_user")
+      failedStage = "AUTH_USER_CREATION_FAILED";
+    else if (codeLower === "unable_to_create_session")
+      failedStage = "AUTH_SESSION_CREATION_FAILED";
+    else if (
+      combinedText.includes("findaccount") ||
+      combinedText.includes("finduser")
+    ) {
       failedStage = "AUTH_USER_LOOKUP_FAILED";
     }
 
@@ -537,10 +572,9 @@ export function classifyAuthError(
       errorName: "GoogleRedirectUriMismatchError",
       safeMessage: "Google rejected the OAuth redirect_uri.",
       originLayer: "google",
-      failedStage:
-        input.route?.includes("callback")
-          ? "AUTH_GOOGLE_CODE_EXCHANGE_FAILED"
-          : "AUTH_GOOGLE_PROVIDER_ERROR",
+      failedStage: input.route?.includes("callback")
+        ? "AUTH_GOOGLE_CODE_EXCHANGE_FAILED"
+        : "AUTH_GOOGLE_PROVIDER_ERROR",
       correctiveAction: `Register exact Authorized Redirect URI "${config.googleCallbackUrl}" in Google Cloud Console > APIs & Services > Credentials > Web application client, and ensure BETTER_AUTH_URL="${config.baseUrl}" matches the request origin.`,
       serverStack: rawStack,
     };
@@ -597,19 +631,24 @@ export function classifyAuthError(
         category: "GOOGLE_OAUTH_CONFIG_ERROR",
         safeCode: "redirect_uri_mismatch",
         errorName: "GoogleRedirectUriMismatchError",
-        safeMessage: "Authorization code exchange failed due to redirect_uri mismatch.",
+        safeMessage:
+          "Authorization code exchange failed due to redirect_uri mismatch.",
         originLayer: "google",
         failedStage: "AUTH_GOOGLE_CODE_EXCHANGE_FAILED",
         correctiveAction: `Verify "${config.googleCallbackUrl}" is listed verbatim in Google Cloud Console Authorized Redirect URIs.`,
         serverStack: rawStack,
       };
     }
-    if (combinedText.includes("invalid_client") || combinedText.includes("unauthorized")) {
+    if (
+      combinedText.includes("invalid_client") ||
+      combinedText.includes("unauthorized")
+    ) {
       return {
         category: "GOOGLE_OAUTH_CONFIG_ERROR",
         safeCode: "invalid_client",
         errorName: "GoogleInvalidClientError",
-        safeMessage: "Authorization code exchange failed because GOOGLE_CLIENT_SECRET or GOOGLE_CLIENT_ID is invalid.",
+        safeMessage:
+          "Authorization code exchange failed because GOOGLE_CLIENT_SECRET or GOOGLE_CLIENT_ID is invalid.",
         originLayer: "google",
         failedStage: "AUTH_GOOGLE_CODE_EXCHANGE_FAILED",
         correctiveAction:
@@ -621,7 +660,8 @@ export function classifyAuthError(
       category: "BETTER_AUTH_ERROR",
       safeCode: "invalid_code",
       errorName: "OAuthCodeExchangeError",
-      safeMessage: "Google authorization code exchange failed or code expired/reused.",
+      safeMessage:
+        "Google authorization code exchange failed or code expired/reused.",
       originLayer: "google",
       failedStage: "AUTH_GOOGLE_CODE_EXCHANGE_FAILED",
       correctiveAction:
@@ -648,7 +688,11 @@ export function classifyAuthError(
         }
       })();
 
-    if (missingCookie || hostMismatch || config.betterAuthSecretSource === "dev-ephemeral") {
+    if (
+      missingCookie ||
+      hostMismatch ||
+      config.betterAuthSecretSource === "dev-ephemeral"
+    ) {
       return {
         category: "COOKIE_BROWSER_ERROR",
         safeCode: codeLower,
@@ -659,7 +703,9 @@ export function classifyAuthError(
             ? `Callback host (${input.host}) does not match BETTER_AUTH_URL (${config.baseUrl}).`
             : "OAuth state verification failed across server requests.",
         originLayer:
-          config.betterAuthSecretSource === "dev-ephemeral" ? "deployment" : "browser",
+          config.betterAuthSecretSource === "dev-ephemeral"
+            ? "deployment"
+            : "browser",
         failedStage: "AUTH_GOOGLE_CALLBACK_RECEIVED",
         correctiveAction: hostMismatch
           ? `Access the app using the same host as BETTER_AUTH_URL (${config.baseUrl}), not an alias like 127.0.0.1 vs localhost.`
@@ -744,7 +790,8 @@ export function classifyAuthError(
       category: "APPLICATION_ERROR",
       safeCode: codeLower || "invalid_origin",
       errorName: "TrustedOriginError",
-      safeMessage: "Request origin or callback URL is not in Better Auth trustedOrigins.",
+      safeMessage:
+        "Request origin or callback URL is not in Better Auth trustedOrigins.",
       originLayer: "application",
       failedStage: "AUTH_GOOGLE_SIGN_IN_STARTED",
       correctiveAction: `Add the active origin to BETTER_AUTH_URL or BETTER_AUTH_TRUSTED_ORIGINS (currently resolved baseUrl: ${config.baseUrl}).`,
@@ -771,7 +818,7 @@ export function classifyAuthError(
 export function buildInvestigationReport(
   ctx: AuthRequestTraceContext,
   classified: ClassifiedAuthError,
-  httpStatus: number
+  httpStatus: number,
 ): AuthFailureInvestigationReport {
   const report: AuthFailureInvestigationReport = {
     referenceId: ctx.referenceId,

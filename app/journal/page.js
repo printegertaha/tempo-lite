@@ -3,7 +3,7 @@ import JournalClient from "@/components/journal/JournalClient";
 import { Loader2 } from "lucide-react";
 
 export const metadata = {
-  title: "عملت إيه النهارده | أثـر",
+  title: "عملت إيه النهارده | Tempo",
   description: "سجل الإنجازات اليومية والمهام المكتملة والأنشطة المصنفة حسب المجال.",
 };
 

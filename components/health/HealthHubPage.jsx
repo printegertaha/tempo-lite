@@ -10,6 +10,7 @@ import HealthSidebar, {
 import NutritionSection from "@/components/health/NutritionSection";
 import WaterSection from "@/components/health/WaterSection";
 import FitnessSection from "@/components/health/FitnessSection";
+import SleepSection from "@/components/health/SleepSection";
 
 export default function HealthHubPage({ defaultSection = "nutrition", defaultSub = null }) {
   const router = useProgressRouter();
@@ -65,6 +66,7 @@ export default function HealthHubPage({ defaultSection = "nutrition", defaultSub
           {activeSection === "fitness" && (
             <FitnessSection subSection={activeSubSection || "workouts"} />
           )}
+          {activeSection === "sleep" && <SleepSection />}
         </section>
       </div>
     </div>

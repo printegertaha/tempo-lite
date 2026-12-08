@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useAthar } from "@/components/context/AtharContext";
+import { useTempo } from "@/components/context/TempoContext";
 import DatePickerField from "@/components/ui/DatePickerField";
 import { computeProgressPercent } from "@/lib/nutrition/calculations";
 import { Droplets, Pencil, Plus, Trash2 } from "lucide-react";
@@ -14,22 +14,20 @@ export default function WaterSection() {
     addWaterMl,
     updateWaterEntry,
     deleteWaterEntry,
-  } = useAthar();
+  } = useTempo();
 
   const [customWaterMl, setCustomWaterMl] = useState("");
   const [editingWaterId, setEditingWaterId] = useState(null);
   const [editingWaterMl, setEditingWaterMl] = useState("");
 
-  const {
-    activeDate,
-    todayDate,
-    dailyTargets,
-    todayLogged,
-    waterEntries,
-  } = nutritionData;
+  const { activeDate, todayDate, dailyTargets, todayLogged, waterEntries } =
+    nutritionData;
 
   const isToday = activeDate === todayDate;
-  const waterPercent = computeProgressPercent(todayLogged.waterLiters, dailyTargets?.waterLiters);
+  const waterPercent = computeProgressPercent(
+    todayLogged.waterLiters,
+    dailyTargets?.waterLiters,
+  );
 
   const handleAddCustomWater = (e) => {
     e.preventDefault();
@@ -69,9 +67,16 @@ export default function WaterSection() {
                 ) : null}
               </div>
               <p className="text-xs text-zinc-400 mt-0.5">
-                شربت <b className="font-mono text-sky-300">{todayLogged.waterLiters} لتر</b>{" "}
-                <span className="font-mono text-zinc-500">({todayLogged.waterMl} مل)</span>
-                {dailyTargets?.waterLiters ? ` · الهدف التقديري ${dailyTargets.waterLiters} لتر` : ""}
+                شربت{" "}
+                <b className="font-mono text-sky-300">
+                  {todayLogged.waterLiters} لتر
+                </b>{" "}
+                <span className="font-mono text-zinc-500">
+                  ({todayLogged.waterMl} مل)
+                </span>
+                {dailyTargets?.waterLiters
+                  ? ` · الهدف التقديري ${dailyTargets.waterLiters} لتر`
+                  : ""}
               </p>
             </div>
           </div>
@@ -114,7 +119,10 @@ export default function WaterSection() {
             <Plus className="w-3.5 h-3.5" />
             <span>+500 مل (قارورة)</span>
           </button>
-          <form onSubmit={handleAddCustomWater} className="flex items-center gap-1.5">
+          <form
+            onSubmit={handleAddCustomWater}
+            className="flex items-center gap-1.5"
+          >
             <input
               type="number"
               min="10"
@@ -172,9 +180,13 @@ export default function WaterSection() {
                   </div>
                 ) : (
                   <div>
-                    <span className="font-mono font-bold text-sky-300">{w.amountMl} مل</span>
+                    <span className="font-mono font-bold text-sky-300">
+                      {w.amountMl} مل
+                    </span>
                     <span className="text-[10px] text-zinc-500 mr-2">
-                      {w.source === "habit_water" ? "من عادة الماء" : "توثيق مباشر"}
+                      {w.source === "habit_water"
+                        ? "من عادة الماء"
+                        : "توثيق مباشر"}
                     </span>
                   </div>
                 )}

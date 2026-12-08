@@ -1,7 +1,7 @@
-// Centralized Local Storage, Timer, and Data Management Utilities for Athar
+// Centralized Local Storage, Timer, and Data Management Utilities for tempo
 
 export const STORAGE_VERSION = 2;
-export const STORAGE_KEY = `athar_v${STORAGE_VERSION}_data`;
+export const STORAGE_KEY = `tempo_v${STORAGE_VERSION}_data`;
 
 // Generate stable unique IDs
 export function generateId(prefix = "rec") {
@@ -61,7 +61,12 @@ export function formatDigitalClock(totalSeconds) {
 
 // Calculate running pace (min/km)
 export function calculatePace(distanceKm, durationSeconds) {
-  if (!distanceKm || distanceKm <= 0 || !durationSeconds || durationSeconds <= 0) {
+  if (
+    !distanceKm ||
+    distanceKm <= 0 ||
+    !durationSeconds ||
+    durationSeconds <= 0
+  ) {
     return "-";
   }
   const paceSecondsPerKm = durationSeconds / distanceKm;
@@ -242,13 +247,17 @@ function stripLegacyMockSeedFromState(parsed) {
     if (!day || typeof day !== "object") continue;
     const isSeedDate = dateKey === "2026-01-01" || dateKey === "2025-12-31";
 
-    const sessions = (day.sessions || []).filter((s) => !LEGACY_SEED_SESSION_IDS.has(s?.id));
-    const gymSessions = (day.gymSessions || []).filter((g) => !LEGACY_SEED_GYM_IDS.has(g?.id));
+    const sessions = (day.sessions || []).filter(
+      (s) => !LEGACY_SEED_SESSION_IDS.has(s?.id),
+    );
+    const gymSessions = (day.gymSessions || []).filter(
+      (g) => !LEGACY_SEED_GYM_IDS.has(g?.id),
+    );
     const runningSessions = (day.runningSessions || []).filter(
-      (r) => !LEGACY_SEED_RUN_IDS.has(r?.id)
+      (r) => !LEGACY_SEED_RUN_IDS.has(r?.id),
     );
     const socialMediaSessions = (day.socialMediaSessions || []).filter(
-      (s) => !LEGACY_SEED_SOCIAL_IDS.has(s?.id)
+      (s) => !LEGACY_SEED_SOCIAL_IDS.has(s?.id),
     );
     const smokingEvents = day.smokingEvents || [];
     const customLogs = day.customLogs || [];

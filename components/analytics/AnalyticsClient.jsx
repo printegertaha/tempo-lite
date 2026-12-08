@@ -1,14 +1,18 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { getLocalDateString, addDaysToDateString, getDefaultTimezone } from "@/lib/dates";
+import {
+  getLocalDateString,
+  addDaysToDateString,
+  getDefaultTimezone,
+} from "@/lib/dates";
 import {
   calculateTrackerStreak,
   calculateTrackerMetrics,
   generateChartDataPoints,
 } from "@/lib/analytics";
 import { useLocalSession } from "@/hooks/useLocalSession";
-import { useAthar } from "@/components/context/AtharContext";
+import { useTempo } from "@/components/context/TempoContext";
 import {
   localTaskRepo,
   localTrackerRepo,
@@ -35,14 +39,17 @@ export default function AnalyticsClient({
   initialData = null,
   initialRange = 7,
 }) {
-  const { userPreferences } = useAthar();
+  const { userPreferences } = useTempo();
   const { userId: sessionUserId } = useLocalSession();
   const effectiveUserId = propUser?.id || sessionUserId || "guest";
   const tz = userPreferences?.timezone || getDefaultTimezone();
 
   const [timeRange, setTimeRange] = useState(initialRange);
   const [analyticsData, setAnalyticsData] = useState(
-    () => initialData || analyticsCache.get(`${effectiveUserId}:${initialRange}`) || null
+    () =>
+      initialData ||
+      analyticsCache.get(`${effectiveUserId}:${initialRange}`) ||
+      null,
   );
   const [selectedTrackerId, setSelectedTrackerId] = useState("composite");
   const [isLoading, setIsLoading] = useState(false);
@@ -60,7 +67,8 @@ export default function AnalyticsClient({
       const todayStr = getLocalDateString(new Date(), tz);
       const startDate = addDaysToDateString(todayStr, -(range - 1));
       const rangeEntries = (entries || []).filter(
-        (e) => e.localDate && e.localDate >= startDate && e.localDate <= todayStr
+        (e) =>
+          e.localDate && e.localDate >= startDate && e.localDate <= todayStr,
       );
 
       const areaMap = new Map((lifeAreas || []).map((a) => [a.id, a]));
@@ -68,7 +76,12 @@ export default function AnalyticsClient({
         const tEntries = rangeEntries.filter((e) => e.trackerId === tracker.id);
         const streak = calculateTrackerStreak(tracker, tEntries, todayStr);
         const metrics = calculateTrackerMetrics(tracker, tEntries);
-        const chartPoints = generateChartDataPoints(tracker, tEntries, range, todayStr);
+        const chartPoints = generateChartDataPoints(
+          tracker,
+          tEntries,
+          range,
+          todayStr,
+        );
 
         return {
           id: tracker.id,
@@ -80,7 +93,9 @@ export default function AnalyticsClient({
           metricType: tracker.metricType,
           unit: tracker.unit,
           targetValue: tracker.targetValue,
-          lifeArea: tracker.lifeAreaId ? areaMap.get(tracker.lifeAreaId) || null : null,
+          lifeArea: tracker.lifeAreaId
+            ? areaMap.get(tracker.lifeAreaId) || null
+            : null,
           streak,
           metrics,
           chartPoints,
@@ -88,9 +103,13 @@ export default function AnalyticsClient({
       });
 
       const lifeAreaStats = (lifeAreas || []).map((area) => {
-        const areaTrackers = activeTrackers.filter((t) => t.lifeAreaId === area.id);
+        const areaTrackers = activeTrackers.filter(
+          (t) => t.lifeAreaId === area.id,
+        );
         const areaTrackerIds = new Set(areaTrackers.map((t) => t.id));
-        const areaEntries = rangeEntries.filter((e) => areaTrackerIds.has(e.trackerId));
+        const areaEntries = rangeEntries.filter((e) =>
+          areaTrackerIds.has(e.trackerId),
+        );
         return {
           id: area.id,
           name: area.name,
@@ -111,15 +130,20 @@ export default function AnalyticsClient({
 
       const totalDurationSeconds = rangeEntries.reduce(
         (acc, e) => acc + (e.valueDuration || 0),
-        0
+        0,
       );
-      const totalDurationHours = Number((totalDurationSeconds / 3600).toFixed(1));
+      const totalDurationHours = Number(
+        (totalDurationSeconds / 3600).toFixed(1),
+      );
       const activeStreaksCount = trackerAnalytics.filter(
-        (t) => t.streak.currentStreak > 0
+        (t) => t.streak.currentStreak > 0,
       ).length;
       const overallConsistencyPct =
         activeTrackers.length > 0
-          ? Math.min(100, Math.round((activeStreaksCount / activeTrackers.length) * 100))
+          ? Math.min(
+              100,
+              Math.round((activeStreaksCount / activeTrackers.length) * 100),
+            )
           : 0;
 
       const computed = {
@@ -141,7 +165,7 @@ export default function AnalyticsClient({
       analyticsCache.set(`${effectiveUserId}:${range}`, computed);
       setAnalyticsData(computed);
     },
-    [effectiveUserId, tz]
+    [effectiveUserId, tz],
   );
 
   const handleRangeChange = useCallback(
@@ -155,7 +179,7 @@ export default function AnalyticsClient({
         setIsLoading(false);
       }
     },
-    [effectiveUserId, computeLocalAnalytics]
+    [effectiveUserId, computeLocalAnalytics],
   );
 
   useEffect(() => {
@@ -164,12 +188,12 @@ export default function AnalyticsClient({
       if (active) void computeLocalAnalytics(timeRange);
     });
     const refresh = () => void computeLocalAnalytics(timeRange);
-    window.addEventListener("athar_data_synced", refresh);
-    window.addEventListener("athar_tasks_updated", refresh);
+    window.addEventListener("tempo_data_synced", refresh);
+    window.addEventListener("tempo_tasks_updated", refresh);
     return () => {
       active = false;
-      window.removeEventListener("athar_data_synced", refresh);
-      window.removeEventListener("athar_tasks_updated", refresh);
+      window.removeEventListener("tempo_data_synced", refresh);
+      window.removeEventListener("tempo_tasks_updated", refresh);
     };
   }, [computeLocalAnalytics, timeRange]);
 
@@ -187,8 +211,8 @@ export default function AnalyticsClient({
   const activeTracker = trackers.find((t) => t.id === selectedTrackerId);
 
   // Generate chart props based on real selected tracker or composite
-  let chartTitle = "مؤشر أثر العام للاتزان والإنتاجية";
-  let chartSymbol = "ATHAR.INDEX";
+  let chartTitle = "مؤشر Tempo العام للاتزان والإنتاجية";
+  let chartSymbol = "tempo.INDEX";
   let chartMetricLabel = "معدل الالتزام";
   let chartCurrentValue = `${summary.overallConsistencyPct}%`;
   let chartUnit = "%";

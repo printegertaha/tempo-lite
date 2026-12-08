@@ -179,7 +179,7 @@ export default function SessionFinishConfirmModal({
                 type="text"
                 value={projectName}
                 onChange={(e) => setProjectName(e.target.value)}
-                placeholder="مثال: منصة أثر، تعلم الخوارزميات، كتاب القراءة"
+                placeholder="مثال: منصة Tempo، تعلم الخوارزميات، كتاب القراءة"
                 className="w-full px-3.5 py-2 rounded-xl bg-zinc-900 border border-zinc-750 text-xs text-zinc-100 focus:outline-none focus:border-cyan-500"
                 required
               />

@@ -3,7 +3,7 @@ import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 
 export const metadata = {
-  title: "العجلة الشهرية للعادات — 31 يوماً | أثـر",
+  title: "العجلة الشهرية للعادات — 31 يوماً | Tempo",
   description: "مخطط دائري لتتبع عاداتك طوال الشهر بالألوان: الأخضر للإنجاز والأحمر للإخفاق.",
 };
 

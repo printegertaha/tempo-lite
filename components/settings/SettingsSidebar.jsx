@@ -185,7 +185,7 @@ export default function SettingsSidebar({
 
                 <div className="min-w-0 flex-1">
                   <p className="text-xs font-bold text-zinc-100 truncate" suppressHydrationWarning>
-                    {profile?.name || "مستخدم أثـر"}
+                    {profile?.name || "مستخدم Tempo"}
                   </p>
                   <p className="text-[11px] text-zinc-400 truncate mt-0.5" suppressHydrationWarning>
                     {isCloudUser ? "حساب سحابي متزامن" : "وضع التفضيلات المحلية"}

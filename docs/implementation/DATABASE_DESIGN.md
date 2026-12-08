@@ -1,9 +1,9 @@
-# Athar (أثـر) — Database Design & Schema Specification
+# Tempo — Database Design & Schema Specification
 
 > **Status**: APPROVED DATABASE DESIGN  
 > **Phase**: PHASE 1 DELIVERABLE  
 > **ORM & Dialect**: Prisma 7.x · PostgreSQL (Supabase)  
-> **Auth Engine**: Better Auth 1.x (Google OAuth)  
+> **Auth Engine**: Better Auth 1.x (Google OAuth)
 
 ---
 
@@ -240,13 +240,13 @@ model UserSettings {
   id              String   @id @default(cuid())
   userId          String   @unique
   user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
+
   timezone        String   @default("Asia/Riyadh") // IANA Timezone identifier
   language        String   @default("ar")          // Primary language (Arabic default)
   weekStartDay    Int      @default(6)             // 6 = Saturday (السبت), 0 = Sunday
   themeAccent     String   @default("violet")      // Brand accent token
   dashboardConfig Json     @default("{}")          // Widget layout and visibility
-  
+
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
@@ -261,17 +261,17 @@ model LifeArea {
   id          String    @id @default(cuid())
   userId      String
   user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
+
   name        String
   slug        String
   description String?
   icon        String    @default("Sparkles") // Lucide icon name
   color       String    @default("violet")   // Tailwind color token
   sortOrder   Int       @default(0)
-  
+
   isArchived  Boolean   @default(false)
   archivedAt  DateTime?
-  
+
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
@@ -308,34 +308,34 @@ model Tracker {
   id                 String            @id @default(cuid())
   userId             String
   user               User              @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
+
   lifeAreaId         String?
   lifeArea           LifeArea?         @relation(fields: [lifeAreaId], references: [id], onDelete: SetNull)
-  
+
   name               String
   slug               String
   description        String?
   icon               String            @default("Flame") // Lucide icon identifier
   color              String            @default("emerald") // Tailwind token (e.g. cyan, orange)
   priority           Int               @default(1)       // Priority ranking
-  
+
   metricType         TrackerMetricType
   unit               String?                             // e.g. "كوب", "دقيقة", "صفحة", "كجم"
-  
+
   targetValue        Float?                              // Target goal per day/week
   targetFrequency    TargetFrequency   @default(DAILY)
-  
+
   scheduleConfig     Json              @default("{}")    // Active days, schedules
   trackerConfig      Json              @default("{}")    // Type-specific schema parameters
   displayPreferences Json              @default("{}")    // Card styling, visibility
-  
+
   sortOrder          Int               @default(0)
   version            Int               @default(1)       // Increments on config/target update
-  
+
   isPaused           Boolean           @default(false)
   isArchived         Boolean           @default(false)
   archivedAt         DateTime?
-  
+
   createdAt          DateTime          @default(now())
   updatedAt          DateTime          @updatedAt
 
@@ -359,7 +359,7 @@ model TrackerVersion {
   tracker         Tracker           @relation(fields: [trackerId], references: [id], onDelete: Cascade)
   userId          String
   user            User              @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
+
   versionNumber   Int
   name            String
   metricType      TrackerMetricType
@@ -368,10 +368,10 @@ model TrackerVersion {
   targetFrequency TargetFrequency
   trackerConfig   Json
   scheduleConfig  Json
-  
+
   validFrom       DateTime          @default(now())
   validTo         DateTime?         // Nullable: active until superseded
-  
+
   createdAt       DateTime          @default(now())
 
   @@unique([trackerId, versionNumber])
@@ -389,11 +389,11 @@ model TrackerEntry {
   tracker         Tracker   @relation(fields: [trackerId], references: [id], onDelete: Cascade)
   userId          String
   user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
+
   // Temporal dual-axis coordinates
   localDate       String    // Formatted "YYYY-MM-DD" representing user's calendar bucket
   occurredAt      DateTime  @default(now()) // Exact UTC timestamp of the physical event
-  
+
   // Polymorphic values (populated based on tracker.metricType)
   valueBoolean    Boolean?
   valueNumeric    Float?
@@ -401,10 +401,10 @@ model TrackerEntry {
   timeRangeStart  DateTime? // Range start (UTC)
   timeRangeEnd    DateTime? // Range end (UTC)
   entryPayload    Json?     // Detailed metadata (checklist state, sets, relapse mood)
-  
+
   notes           String?   @db.Text
   trackerVersion  Int       @default(1) // Snapshot version active at entry creation
-  
+
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
@@ -437,21 +437,21 @@ model Task {
   id          String       @id @default(cuid())
   userId      String
   user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
+
   lifeAreaId  String?
   lifeArea    LifeArea?    @relation(fields: [lifeAreaId], references: [id], onDelete: SetNull)
-  
+
   title       String
   description String?      @db.Text
   dueDate     String?      // Local calendar due date "YYYY-MM-DD"
-  
+
   priority    TaskPriority @default(MEDIUM)
   status      TaskStatus   @default(TODO)
   completedAt DateTime?
-  
+
   tags        Json         @default("[]") // String array of labels
   sortOrder   Int          @default(0)
-  
+
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
 
@@ -465,23 +465,24 @@ model Task {
 
 ## 3. Relationships & Foreign Key Actions
 
-| Parent Model | Child Model | Relation Field | `onDelete` Action | Justification |
-|---|---|---|---|---|
-| `User` | `UserSettings` | `userId` | `Cascade` | Deleting user removes user settings. |
-| `User` | `LifeArea` | `userId` | `Cascade` | Deleting user cleans user's categories. |
-| `User` | `Tracker` | `userId` | `Cascade` | Complete user data isolation and cleanup. |
-| `User` | `TrackerEntry`| `userId` | `Cascade` | Enforces tenant-level cleanup. |
-| `User` | `Task` | `userId` | `Cascade` | Deleting user cleans tasks. |
-| `LifeArea` | `Tracker` | `lifeAreaId` | `SetNull` | Archiving/deleting an area preserves all trackers and entries! |
-| `LifeArea` | `Task` | `lifeAreaId` | `SetNull` | Deleting an area preserves the task. |
-| `Tracker` | `TrackerVersion` | `trackerId` | `Cascade` | Versions belong to the tracker. |
-| `Tracker` | `TrackerEntry`| `trackerId` | `Cascade` | Entries belong to the tracker. |
+| Parent Model | Child Model      | Relation Field | `onDelete` Action | Justification                                                  |
+| ------------ | ---------------- | -------------- | ----------------- | -------------------------------------------------------------- |
+| `User`       | `UserSettings`   | `userId`       | `Cascade`         | Deleting user removes user settings.                           |
+| `User`       | `LifeArea`       | `userId`       | `Cascade`         | Deleting user cleans user's categories.                        |
+| `User`       | `Tracker`        | `userId`       | `Cascade`         | Complete user data isolation and cleanup.                      |
+| `User`       | `TrackerEntry`   | `userId`       | `Cascade`         | Enforces tenant-level cleanup.                                 |
+| `User`       | `Task`           | `userId`       | `Cascade`         | Deleting user cleans tasks.                                    |
+| `LifeArea`   | `Tracker`        | `lifeAreaId`   | `SetNull`         | Archiving/deleting an area preserves all trackers and entries! |
+| `LifeArea`   | `Task`           | `lifeAreaId`   | `SetNull`         | Deleting an area preserves the task.                           |
+| `Tracker`    | `TrackerVersion` | `trackerId`    | `Cascade`         | Versions belong to the tracker.                                |
+| `Tracker`    | `TrackerEntry`   | `trackerId`    | `Cascade`         | Entries belong to the tracker.                                 |
 
 ---
 
 ## 4. Unique Constraints & Indexing Strategy
 
 ### Critical Unique Constraints
+
 1. `User.email`: `@@unique([email])` (enforces single account per email).
 2. `LifeArea`: `@@unique([userId, slug])` (category slugs unique per tenant).
 3. `Tracker`: `@@unique([userId, slug])` (tracker slugs unique per tenant).
@@ -489,6 +490,7 @@ model Task {
 5. `Account`: `@@unique([providerId, accountId])` (Better Auth OAuth identity mapping).
 
 ### Query Indexing Strategy
+
 - **Daily Dashboard Queries**:
   - `TrackerEntry`: `@@index([userId, localDate])` allows retrieving all logs across all habits for any given day in a single index scan (`O(log N)`).
 - **Tracker Detail Page & Streak Calculations**:
@@ -505,14 +507,17 @@ model Task {
 Every `metricType` has a distinct JSON configuration contract validated via Zod:
 
 ### 1. `BOOLEAN` (Simple Daily Completion)
+
 - **Tracker Example**: Morning Adhkar (أذكار الصباح)
 - **`trackerConfig`**:
+
 ```json
 {
   "allowMultiplePerDay": false,
   "celebrationMessage": "تقبل الله طاعتك وأدام ذكرك ✨"
 }
 ```
+
 - **`TrackerEntry` Row**:
   - `valueBoolean`: `true`
   - `entryPayload`: `null`
@@ -520,8 +525,10 @@ Every `metricType` has a distinct JSON configuration contract validated via Zod:
 ---
 
 ### 2. `COUNTER` (Incremental Tallies)
+
 - **Tracker Example**: Water Hydration (شرب الماء)
 - **`trackerConfig`**:
+
 ```json
 {
   "step": 1,
@@ -531,6 +538,7 @@ Every `metricType` has a distinct JSON configuration contract validated via Zod:
   "defaultIncrement": 1
 }
 ```
+
 - **`targetValue`**: `14.0` (14 cups)
 - **`unit`**: `"كوب (250 مل)"`
 - **`TrackerEntry` Row** (Logged multiple times during the day):
@@ -540,8 +548,10 @@ Every `metricType` has a distinct JSON configuration contract validated via Zod:
 ---
 
 ### 3. `NUMBER` (Physical Measurements)
+
 - **Tracker Example**: Body Weight (الوزن والكتلة)
 - **`trackerConfig`**:
+
 ```json
 {
   "precision": 1,
@@ -551,6 +561,7 @@ Every `metricType` has a distinct JSON configuration contract validated via Zod:
   "targetTrend": "LOSS"
 }
 ```
+
 - **`targetValue`**: `78.5`
 - **`unit`**: `"كجم"`
 - **`TrackerEntry` Row**:
@@ -560,8 +571,10 @@ Every `metricType` has a distinct JSON configuration contract validated via Zod:
 ---
 
 ### 4. `DURATION` (Focused Deep Work / Study)
+
 - **Tracker Example**: Programming Sessions (البرمجة والعمل العميق)
 - **`trackerConfig`**:
+
 ```json
 {
   "timerMode": "STOPWATCH",
@@ -571,21 +584,24 @@ Every `metricType` has a distinct JSON configuration contract validated via Zod:
   "requireSessionNotes": false
 }
 ```
+
 - **`targetValue`**: `210.0` (210 minutes)
 - **`unit`**: `"دقيقة"`
 - **`TrackerEntry` Row**:
   - `valueDuration`: `5400` (90 minutes in seconds)
   - `entryPayload`: {
-      "sessionType": "deep_work",
-      "project": "Athar Platform",
-      "task": "Database Schema Design"
+    "sessionType": "deep_work",
+    "project": "Tempo Platform",
+    "task": "Database Schema Design"
     }
 
 ---
 
 ### 5. `TIME_RANGE` (Start & End Times)
+
 - **Tracker Example**: Sleep & Rest Tracking (تتبع النوم والاستيقاظ)
 - **`trackerConfig`**:
+
 ```json
 {
   "targetDailyDurationSeconds": 28800,
@@ -594,6 +610,7 @@ Every `metricType` has a distinct JSON configuration contract validated via Zod:
   "trackQualityRating": true
 }
 ```
+
 - **`TrackerEntry` Row**:
   - `timeRangeStart`: `"2026-11-05T21:15:00.000Z"` (23:15 Local)
   - `timeRangeEnd`: `"2026-11-06T05:00:00.000Z"` (07:00 Local)
@@ -603,36 +620,71 @@ Every `metricType` has a distinct JSON configuration contract validated via Zod:
 ---
 
 ### 6. `CHECKLIST` (Multi-Sub-Item Checklists)
+
 - **Tracker Example**: The 5 Daily Prayers (الصلوات الخمس)
 - **`trackerConfig`**:
+
 ```json
 {
   "items": [
-    { "key": "fajr", "name": "الفجر", "scheduledTime": "04:52", "hasSunnah": true, "hasJamaah": true },
-    { "key": "dhuhr", "name": "الظهر", "scheduledTime": "11:48", "hasSunnah": true, "hasJamaah": true },
-    { "key": "asr", "name": "العصر", "scheduledTime": "14:52", "hasSunnah": true, "hasJamaah": true },
-    { "key": "maghrib", "name": "المغرب", "scheduledTime": "17:10", "hasSunnah": true, "hasJamaah": true },
-    { "key": "isha", "name": "العشاء", "scheduledTime": "18:28", "hasSunnah": true, "hasJamaah": true }
+    {
+      "key": "fajr",
+      "name": "الفجر",
+      "scheduledTime": "04:52",
+      "hasSunnah": true,
+      "hasJamaah": true
+    },
+    {
+      "key": "dhuhr",
+      "name": "الظهر",
+      "scheduledTime": "11:48",
+      "hasSunnah": true,
+      "hasJamaah": true
+    },
+    {
+      "key": "asr",
+      "name": "العصر",
+      "scheduledTime": "14:52",
+      "hasSunnah": true,
+      "hasJamaah": true
+    },
+    {
+      "key": "maghrib",
+      "name": "المغرب",
+      "scheduledTime": "17:10",
+      "hasSunnah": true,
+      "hasJamaah": true
+    },
+    {
+      "key": "isha",
+      "name": "العشاء",
+      "scheduledTime": "18:28",
+      "hasSunnah": true,
+      "hasJamaah": true
+    }
   ],
   "completionThreshold": 5
 }
 ```
+
 - **`targetValue`**: `5.0`
 - **`TrackerEntry` Row**:
   - `valueNumeric`: `5.0` (all 5 completed)
   - `entryPayload`: {
-      "fajr": { "done": true, "inJamaah": true, "sunnah": true, "time": "05:05" },
-      "dhuhr": { "done": true, "inJamaah": true, "sunnah": true, "time": "12:00" },
-      "asr": { "done": true, "inJamaah": false, "sunnah": false, "time": "15:30", "delayReason": "اجتماع عمل" },
-      "maghrib": { "done": true, "inJamaah": true, "sunnah": true, "time": "17:15" },
-      "isha": { "done": true, "inJamaah": true, "sunnah": true, "time": "18:45" }
+    "fajr": { "done": true, "inJamaah": true, "sunnah": true, "time": "05:05" },
+    "dhuhr": { "done": true, "inJamaah": true, "sunnah": true, "time": "12:00" },
+    "asr": { "done": true, "inJamaah": false, "sunnah": false, "time": "15:30", "delayReason": "اجتماع عمل" },
+    "maghrib": { "done": true, "inJamaah": true, "sunnah": true, "time": "17:15" },
+    "isha": { "done": true, "inJamaah": true, "sunnah": true, "time": "18:45" }
     }
 
 ---
 
 ### 7. `AVOIDANCE` (Abstinence & Relapse Tracking)
+
 - **Tracker Example**: Smoking Cessation / Screen Time Limit (التعافي من التدخين)
 - **`trackerConfig`**:
+
 ```json
 {
   "avoidanceType": "ZERO_TOLERANCE",
@@ -642,14 +694,15 @@ Every `metricType` has a distinct JSON configuration contract validated via Zod:
   "urgeTriggersList": ["توتر وضغط عمل", "مع القهوة", "بعد الوجبة", "فراغ وملل"]
 }
 ```
+
 - **`TrackerEntry` Row (Relapse or Urge Log)**:
   - `valueNumeric`: `1.0` (relapse count)
   - `entryPayload`: {
-      "isUrgeOnly": false,
-      "trigger": "توتر وضغط عمل",
-      "intensity": 4,
-      "resistedSeconds": 180,
-      "notes": "شعرت بضغط قبل موعد التسليم"
+    "isUrgeOnly": false,
+    "trigger": "توتر وضغط عمل",
+    "intensity": 4,
+    "resistedSeconds": 180,
+    "notes": "شعرت بضغط قبل موعد التسليم"
     }
 
 ---
@@ -689,7 +742,9 @@ export const CreateTrackerSchema = z.object({
 // Generic Tracker Entry Logging Schema
 export const CreateTrackerEntrySchema = z.object({
   trackerId: z.string().cuid(),
-  localDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Invalid date format (YYYY-MM-DD)"),
+  localDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Invalid date format (YYYY-MM-DD)"),
   occurredAt: z.string().datetime().optional(), // ISO-8601 UTC
   valueBoolean: z.boolean().optional(),
   valueNumeric: z.number().optional(),
@@ -758,4 +813,3 @@ Streaks and historical integrity remain 100% mathematically correct!
    ```
 4. **No Destructive Cascades to Logs**:
    - Life Areas have `onDelete: SetNull` for Trackers, ensuring a user deleting an area never wipes out their trackers or years of logged entries.
-

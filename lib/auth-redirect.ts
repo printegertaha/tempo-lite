@@ -1,5 +1,5 @@
 /**
- * Athar (أثـر) — Safe Return URL Validator
+ * Tempo — Safe Return URL Validator
  *
  * Enforces strict validation of post-authentication redirects:
  * - Only internal relative URLs are allowed.
@@ -11,7 +11,7 @@
  */
 export function getSafeReturnUrl(
   url?: string | null,
-  fallback: string = "/"
+  fallback: string = "/",
 ): string {
   if (!url || typeof url !== "string") {
     return fallback;
@@ -35,7 +35,7 @@ export function getSafeReturnUrl(
   }
 
   try {
-    const dummyOrigin = "http://athar.internal";
+    const dummyOrigin = "http://tempo.internal";
     const parsed = new URL(trimmed, dummyOrigin);
 
     // Verify origin remained strictly within internal scope
@@ -63,21 +63,29 @@ export function getSafeReturnUrl(
  */
 export function getSafeErrorCallbackUrl(
   url?: string | null,
-  fallback: string = "/login"
+  fallback: string = "/login",
 ): string {
   if (!url || typeof url !== "string") return fallback;
   const trimmed = url.trim();
-  if (trimmed.includes("\\") || !trimmed.startsWith("/") || trimmed.startsWith("//") || /[\r\n\t\0]/.test(trimmed)) {
+  if (
+    trimmed.includes("\\") ||
+    !trimmed.startsWith("/") ||
+    trimmed.startsWith("//") ||
+    /[\r\n\t\0]/.test(trimmed)
+  ) {
     return fallback;
   }
   try {
-    const dummyOrigin = "http://athar.internal";
+    const dummyOrigin = "http://tempo.internal";
     const parsed = new URL(trimmed, dummyOrigin);
     if (parsed.origin !== dummyOrigin) return fallback;
     if (parsed.pathname !== "/login" && parsed.pathname !== "/register") {
       return fallback;
     }
-    const safeReturnTo = getSafeReturnUrl(parsed.searchParams.get("returnTo"), "");
+    const safeReturnTo = getSafeReturnUrl(
+      parsed.searchParams.get("returnTo"),
+      "",
+    );
     if (safeReturnTo) {
       return `${parsed.pathname}?returnTo=${encodeURIComponent(safeReturnTo)}`;
     }

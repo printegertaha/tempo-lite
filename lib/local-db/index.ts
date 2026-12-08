@@ -141,7 +141,7 @@ export interface LocalPrayerRecord {
   clientUpdatedAt: number;
 }
 
-interface AtharDBSchema extends DBSchema {
+interface TempoDBSchema extends DBSchema {
   tasks: {
     key: string;
     value: LocalTask;
@@ -269,7 +269,7 @@ interface AtharDBSchema extends DBSchema {
   };
 }
 
-const DB_NAME = "athar_local_v2";
+const DB_NAME = "tempo_local_v2";
 const DB_VERSION = 6;
 export const MAX_OUTBOX_RETRIES = 5;
 
@@ -277,23 +277,25 @@ function handleStorageWriteError(err: unknown) {
   const errName = (err as any)?.name || "";
   if (errName === "QuotaExceededError" && typeof window !== "undefined") {
     window.dispatchEvent(
-      new CustomEvent("athar_storage_quota_warning", {
+      new CustomEvent("tempo_storage_quota_warning", {
         detail: { message: "مساحة التخزين المحلية في المتصفح ممتلئة تقريباً." },
-      })
+      }),
     );
   }
   throw err;
 }
 
-let dbPromise: Promise<IDBPDatabase<AtharDBSchema>> | null = null;
+let dbPromise: Promise<IDBPDatabase<TempoDBSchema>> | null = null;
 
-export function getLocalDB(): Promise<IDBPDatabase<AtharDBSchema>> {
+export function getLocalDB(): Promise<IDBPDatabase<TempoDBSchema>> {
   if (typeof window === "undefined") {
-    return Promise.reject(new Error("IndexedDB is only accessible on the client."));
+    return Promise.reject(
+      new Error("IndexedDB is only accessible on the client."),
+    );
   }
 
   if (!dbPromise) {
-    dbPromise = openDB<AtharDBSchema>(DB_NAME, DB_VERSION, {
+    dbPromise = openDB<TempoDBSchema>(DB_NAME, DB_VERSION, {
       upgrade(db, _oldVersion, _newVersion, transaction) {
         if (!db.objectStoreNames.contains("tasks")) {
           const taskStore = db.createObjectStore("tasks", { keyPath: "id" });
@@ -303,17 +305,23 @@ export function getLocalDB(): Promise<IDBPDatabase<AtharDBSchema>> {
         }
 
         if (!db.objectStoreNames.contains("trackers")) {
-          const trackerStore = db.createObjectStore("trackers", { keyPath: "id" });
+          const trackerStore = db.createObjectStore("trackers", {
+            keyPath: "id",
+          });
           trackerStore.createIndex("by-user", "userId");
         }
 
         if (!db.objectStoreNames.contains("life_areas")) {
-          const lifeAreaStore = db.createObjectStore("life_areas", { keyPath: "id" });
+          const lifeAreaStore = db.createObjectStore("life_areas", {
+            keyPath: "id",
+          });
           lifeAreaStore.createIndex("by-user", "userId");
         }
 
         if (!db.objectStoreNames.contains("tracker_entries")) {
-          const entryStore = db.createObjectStore("tracker_entries", { keyPath: "id" });
+          const entryStore = db.createObjectStore("tracker_entries", {
+            keyPath: "id",
+          });
           entryStore.createIndex("by-user-date", ["userId", "localDate"]);
           entryStore.createIndex("by-tracker", "trackerId");
           entryStore.createIndex("by-user", "userId");
@@ -325,7 +333,9 @@ export function getLocalDB(): Promise<IDBPDatabase<AtharDBSchema>> {
         }
 
         if (!db.objectStoreNames.contains("daily_notes")) {
-          const noteStore = db.createObjectStore("daily_notes", { keyPath: "id" });
+          const noteStore = db.createObjectStore("daily_notes", {
+            keyPath: "id",
+          });
           noteStore.createIndex("by-user-date", ["userId", "localDate"]);
           noteStore.createIndex("by-user" as any, "userId");
         } else {
@@ -336,7 +346,9 @@ export function getLocalDB(): Promise<IDBPDatabase<AtharDBSchema>> {
         }
 
         if (!db.objectStoreNames.contains("outbox")) {
-          const outboxStore = db.createObjectStore("outbox", { keyPath: "mutationId" });
+          const outboxStore = db.createObjectStore("outbox", {
+            keyPath: "mutationId",
+          });
           outboxStore.createIndex("by-user-status", ["userId", "status"]);
           outboxStore.createIndex("by-user", "userId");
         }
@@ -346,7 +358,9 @@ export function getLocalDB(): Promise<IDBPDatabase<AtharDBSchema>> {
         }
 
         if (!db.objectStoreNames.contains("gym_workouts")) {
-          const gymStore = db.createObjectStore("gym_workouts", { keyPath: "id" });
+          const gymStore = db.createObjectStore("gym_workouts", {
+            keyPath: "id",
+          });
           gymStore.createIndex("by-user-date", ["userId", "date"]);
           gymStore.createIndex("by-user" as any, "userId");
         } else {
@@ -356,7 +370,9 @@ export function getLocalDB(): Promise<IDBPDatabase<AtharDBSchema>> {
           }
         }
         if (!db.objectStoreNames.contains("meal_entries")) {
-          const mealStore = db.createObjectStore("meal_entries", { keyPath: "id" });
+          const mealStore = db.createObjectStore("meal_entries", {
+            keyPath: "id",
+          });
           mealStore.createIndex("by-user-date", ["userId", "date"]);
           mealStore.createIndex("by-user" as any, "userId");
         } else {
@@ -366,7 +382,9 @@ export function getLocalDB(): Promise<IDBPDatabase<AtharDBSchema>> {
           }
         }
         if (!db.objectStoreNames.contains("water_entries")) {
-          const waterStore = db.createObjectStore("water_entries", { keyPath: "id" });
+          const waterStore = db.createObjectStore("water_entries", {
+            keyPath: "id",
+          });
           waterStore.createIndex("by-user-date", ["userId", "date"]);
           waterStore.createIndex("by-user", "userId");
         } else {
@@ -376,7 +394,9 @@ export function getLocalDB(): Promise<IDBPDatabase<AtharDBSchema>> {
           }
         }
         if (!db.objectStoreNames.contains("expense_entries")) {
-          const expenseStore = db.createObjectStore("expense_entries", { keyPath: "id" });
+          const expenseStore = db.createObjectStore("expense_entries", {
+            keyPath: "id",
+          });
           expenseStore.createIndex("by-user-date", ["userId", "date"]);
           expenseStore.createIndex("by-user", "userId");
         } else {
@@ -387,32 +407,46 @@ export function getLocalDB(): Promise<IDBPDatabase<AtharDBSchema>> {
         }
 
         if (!db.objectStoreNames.contains("abstinence_trackers")) {
-          const absStore = db.createObjectStore("abstinence_trackers", { keyPath: "id" });
+          const absStore = db.createObjectStore("abstinence_trackers", {
+            keyPath: "id",
+          });
           absStore.createIndex("by-user", "userId");
         }
         if (!db.objectStoreNames.contains("abstinence_sessions")) {
-          const sessStore = db.createObjectStore("abstinence_sessions", { keyPath: "id" });
+          const sessStore = db.createObjectStore("abstinence_sessions", {
+            keyPath: "id",
+          });
           sessStore.createIndex("by-user", "userId");
           sessStore.createIndex("by-user-tracker", ["userId", "trackerId"]);
         }
 
         if (!db.objectStoreNames.contains("prayer_records")) {
-          const prayerStore = db.createObjectStore("prayer_records", { keyPath: "id" });
+          const prayerStore = db.createObjectStore("prayer_records", {
+            keyPath: "id",
+          });
           prayerStore.createIndex("by-user", "userId");
           prayerStore.createIndex("by-user-date", ["userId", "date"]);
         }
 
         if (!db.objectStoreNames.contains("task_sessions")) {
-          const tsStore = db.createObjectStore("task_sessions", { keyPath: "id" });
+          const tsStore = db.createObjectStore("task_sessions", {
+            keyPath: "id",
+          });
           tsStore.createIndex("by-user", "userId");
           tsStore.createIndex("by-user-date", ["userId", "localDate"]);
           tsStore.createIndex("by-task", "taskId");
         }
 
         if (!db.objectStoreNames.contains("entity_revisions")) {
-          const revStore = db.createObjectStore("entity_revisions", { keyPath: "id" });
+          const revStore = db.createObjectStore("entity_revisions", {
+            keyPath: "id",
+          });
           revStore.createIndex("by-user", "userId");
-          revStore.createIndex("by-user-entity", ["userId", "entityType", "entityId"]);
+          revStore.createIndex("by-user-entity", [
+            "userId",
+            "entityType",
+            "entityId",
+          ]);
           revStore.createIndex("by-user-date", ["userId", "localDate"]);
         }
       },
@@ -432,7 +466,10 @@ export const localTaskRepo = {
     return db.get("tasks", id);
   },
 
-  async getAllForUser(userId: string, includeArchived = false): Promise<LocalTask[]> {
+  async getAllForUser(
+    userId: string,
+    includeArchived = false,
+  ): Promise<LocalTask[]> {
     const db = await getLocalDB();
     const all = await db.getAllFromIndex("tasks", "by-user", userId);
     const filtered = includeArchived ? all : all.filter((t) => !t.isArchived);
@@ -441,8 +478,13 @@ export const localTaskRepo = {
 
   async getByDueDate(userId: string, dueDate: string): Promise<LocalTask[]> {
     const db = await getLocalDB();
-    const tasks = await db.getAllFromIndex("tasks", "by-user-date", [userId, dueDate]);
-    return tasks.filter((t) => !t.isArchived).sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+    const tasks = await db.getAllFromIndex("tasks", "by-user-date", [
+      userId,
+      dueDate,
+    ]);
+    return tasks
+      .filter((t) => !t.isArchived)
+      .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
   },
 
   async save(task: LocalTask): Promise<void> {
@@ -597,29 +639,50 @@ export const localEntryRepo = {
 
   async getByDate(userId: string, localDate: string): Promise<any[]> {
     const db = await getLocalDB();
-    const rows = await db.getAllFromIndex("tracker_entries", "by-user-date", [userId, localDate]);
+    const rows = await db.getAllFromIndex("tracker_entries", "by-user-date", [
+      userId,
+      localDate,
+    ]);
     return rows.sort(
-      (a, b) => new Date(a.occurredAt || 0).getTime() - new Date(b.occurredAt || 0).getTime()
+      (a, b) =>
+        new Date(a.occurredAt || 0).getTime() -
+        new Date(b.occurredAt || 0).getTime(),
     );
   },
 
-  async getByTrackerAndDate(userId: string, trackerId: string, localDate: string): Promise<any[]> {
+  async getByTrackerAndDate(
+    userId: string,
+    trackerId: string,
+    localDate: string,
+  ): Promise<any[]> {
     const dayEntries = await this.getByDate(userId, localDate);
     return dayEntries.filter((e) => e.trackerId === trackerId);
   },
 
   async getByTracker(userId: string, trackerId: string): Promise<any[]> {
     const db = await getLocalDB();
-    const rows = await db.getAllFromIndex("tracker_entries", "by-tracker", trackerId);
+    const rows = await db.getAllFromIndex(
+      "tracker_entries",
+      "by-tracker",
+      trackerId,
+    );
     return rows
       .filter((e) => e.userId === userId)
-      .sort((a, b) => new Date(a.occurredAt || 0).getTime() - new Date(b.occurredAt || 0).getTime());
+      .sort(
+        (a, b) =>
+          new Date(a.occurredAt || 0).getTime() -
+          new Date(b.occurredAt || 0).getTime(),
+      );
   },
 
   async getAllForUser(userId: string): Promise<any[]> {
     const db = await getLocalDB();
     try {
-      return await db.getAllFromIndex("tracker_entries", "by-user" as any, userId);
+      return await db.getAllFromIndex(
+        "tracker_entries",
+        "by-user" as any,
+        userId,
+      );
     } catch {
       const all = await db.getAll("tracker_entries");
       return all.filter((e) => e.userId === userId);
@@ -669,7 +732,11 @@ export const localEntryRepo = {
 export const localAbstinenceRepo = {
   async getAllTrackers(userId: string): Promise<any[]> {
     const db = await getLocalDB();
-    const all = await db.getAllFromIndex("abstinence_trackers", "by-user", userId);
+    const all = await db.getAllFromIndex(
+      "abstinence_trackers",
+      "by-user",
+      userId,
+    );
     return all.filter((t) => !t.isArchived);
   },
 
@@ -688,11 +755,20 @@ export const localAbstinenceRepo = {
     await db.delete("abstinence_trackers", id);
   },
 
-  async getSessionsForTracker(userId: string, trackerId: string): Promise<any[]> {
+  async getSessionsForTracker(
+    userId: string,
+    trackerId: string,
+  ): Promise<any[]> {
     const db = await getLocalDB();
-    const rows = await db.getAllFromIndex("abstinence_sessions", "by-user-tracker", [userId, trackerId]);
+    const rows = await db.getAllFromIndex(
+      "abstinence_sessions",
+      "by-user-tracker",
+      [userId, trackerId],
+    );
     return rows.sort(
-      (a, b) => new Date(b.startedAt || 0).getTime() - new Date(a.startedAt || 0).getTime()
+      (a, b) =>
+        new Date(b.startedAt || 0).getTime() -
+        new Date(a.startedAt || 0).getTime(),
     );
   },
 
@@ -706,7 +782,10 @@ export const localAbstinenceRepo = {
     await db.put("abstinence_sessions", session);
   },
 
-  async deleteSessionsForTracker(userId: string, trackerId: string): Promise<void> {
+  async deleteSessionsForTracker(
+    userId: string,
+    trackerId: string,
+  ): Promise<void> {
     const rows = await this.getSessionsForTracker(userId, trackerId);
     if (rows.length === 0) return;
     const db = await getLocalDB();
@@ -721,7 +800,10 @@ export const localAbstinenceRepo = {
 export const localNoteRepo = {
   async getByDate(userId: string, localDate: string): Promise<any | undefined> {
     const db = await getLocalDB();
-    const matches = await db.getAllFromIndex("daily_notes", "by-user-date", [userId, localDate]);
+    const matches = await db.getAllFromIndex("daily_notes", "by-user-date", [
+      userId,
+      localDate,
+    ]);
     return matches[0];
   },
 
@@ -772,7 +854,10 @@ export const localOutboxRepo = {
     }
   },
 
-  async getPending(userId: string, respectBackoff = false): Promise<LocalMutation[]> {
+  async getPending(
+    userId: string,
+    respectBackoff = false,
+  ): Promise<LocalMutation[]> {
     const db = await getLocalDB();
     const mutations = await db.getAllFromIndex("outbox", "by-user", userId);
     const now = Date.now();
@@ -809,7 +894,7 @@ export const localOutboxRepo = {
     return mutations.filter(
       (m) =>
         m.status === "permanent_error" ||
-        (m.status === "failed" && (m.retryCount || 0) >= MAX_OUTBOX_RETRIES)
+        (m.status === "failed" && (m.retryCount || 0) >= MAX_OUTBOX_RETRIES),
     );
   },
 
@@ -817,7 +902,7 @@ export const localOutboxRepo = {
     mutationId: string,
     status: "pending" | "syncing" | "failed" | "permanent_error",
     error?: string,
-    nextRetryAt?: number
+    nextRetryAt?: number,
   ): Promise<void> {
     const db = await getLocalDB();
     const m = await db.get("outbox", mutationId);
@@ -877,7 +962,7 @@ export const localOutboxRepo = {
       (m) =>
         m.status === "pending" ||
         m.status === "syncing" ||
-        (m.status === "failed" && (m.retryCount || 0) < MAX_OUTBOX_RETRIES)
+        (m.status === "failed" && (m.retryCount || 0) < MAX_OUTBOX_RETRIES),
     ).length;
   },
 
@@ -887,7 +972,7 @@ export const localOutboxRepo = {
     return all.filter(
       (m) =>
         m.status === "permanent_error" ||
-        (m.status === "failed" && (m.retryCount || 0) >= MAX_OUTBOX_RETRIES)
+        (m.status === "failed" && (m.retryCount || 0) >= MAX_OUTBOX_RETRIES),
     ).length;
   },
 };
@@ -932,7 +1017,8 @@ export const localSyncMetaRepo = {
   async addConflict(record: LocalConflictRecord): Promise<void> {
     const existing = await this.getConflicts(record.userId);
     const filtered = existing.filter(
-      (c) => !(c.entityType === record.entityType && c.entityId === record.entityId)
+      (c) =>
+        !(c.entityType === record.entityType && c.entityId === record.entityId),
     );
     filtered.push(record);
     await localMetadataRepo.set(`conflicts:${record.userId}`, filtered);
@@ -942,7 +1028,7 @@ export const localSyncMetaRepo = {
     const existing = await this.getConflicts(userId);
     await localMetadataRepo.set(
       `conflicts:${userId}`,
-      existing.filter((c) => c.id !== conflictId)
+      existing.filter((c) => c.id !== conflictId),
     );
   },
 
@@ -956,12 +1042,14 @@ export const localSyncMetaRepo = {
     return val && typeof val === "object" && val.id ? val : null;
   },
 
-  async setLastAuthAccount(account: {
-    id: string;
-    name?: string | null;
-    email?: string | null;
-    image?: string | null;
-  } | null): Promise<void> {
+  async setLastAuthAccount(
+    account: {
+      id: string;
+      name?: string | null;
+      email?: string | null;
+      image?: string | null;
+    } | null,
+  ): Promise<void> {
     if (!account) {
       await localMetadataRepo.delete("last_authenticated_account");
       return;
@@ -1013,24 +1101,83 @@ export const localSyncMetaRepo = {
   },
 };
 
-function pickNewerPrayerRecord(a: LocalPrayerRecord, b: LocalPrayerRecord): LocalPrayerRecord {
-  const aTime = Number((a as any).clientUpdatedAt || 0) || (a.completedAt ? new Date(a.completedAt).getTime() : 0);
-  const bTime = Number((b as any).clientUpdatedAt || 0) || (b.completedAt ? new Date(b.completedAt).getTime() : 0);
+const sleepWriteQueues = new Map<string, Promise<any>>();
+
+function serializeSleepOp<T>(userId: string, op: () => Promise<T>): Promise<T> {
+  const prev = sleepWriteQueues.get(userId) || Promise.resolve();
+  const next = prev.then(op, op);
+  sleepWriteQueues.set(
+    userId,
+    next.catch(() => {}),
+  );
+  return next;
+}
+
+export const localSleepRepo = {
+  async getAllForUser(userId: string): Promise<any[]> {
+    const key = `sleep_sessions:${userId || "guest"}`;
+    const val = await localMetadataRepo.get(key);
+    if (!Array.isArray(val)) return [];
+    return [...val].sort(
+      (a, b) =>
+        new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime(),
+    );
+  },
+
+  async saveAllForUser(userId: string, sessions: any[]): Promise<void> {
+    const uid = userId || "guest";
+    await serializeSleepOp(uid, async () => {
+      await localMetadataRepo.set(`sleep_sessions:${uid}`, sessions);
+    });
+  },
+
+  async updateAtomic(
+    userId: string,
+    updater: (current: any[]) => any[],
+  ): Promise<any[]> {
+    const uid = userId || "guest";
+    return serializeSleepOp(uid, async () => {
+      const val = await localMetadataRepo.get(`sleep_sessions:${uid}`);
+      const current = Array.isArray(val) ? val : [];
+      const next = updater(current);
+      await localMetadataRepo.set(`sleep_sessions:${uid}`, next);
+      return next;
+    });
+  },
+};
+
+function pickNewerPrayerRecord(
+  a: LocalPrayerRecord,
+  b: LocalPrayerRecord,
+): LocalPrayerRecord {
+  const aTime =
+    Number((a as any).clientUpdatedAt || 0) ||
+    (a.completedAt ? new Date(a.completedAt).getTime() : 0);
+  const bTime =
+    Number((b as any).clientUpdatedAt || 0) ||
+    (b.completedAt ? new Date(b.completedAt).getTime() : 0);
   if (bTime !== aTime) return bTime > aTime ? b : a;
-  if (Boolean(b.isCompleted) !== Boolean(a.isCompleted)) return b.isCompleted ? b : a;
+  if (Boolean(b.isCompleted) !== Boolean(a.isCompleted))
+    return b.isCompleted ? b : a;
   return b;
 }
 
 export const localPrayerRepo = {
   async getByDate(userId: string, date: string): Promise<LocalPrayerRecord[]> {
     const db = await getLocalDB();
-    const all = await db.getAllFromIndex("prayer_records", "by-user-date", [userId, date]);
+    const all = await db.getAllFromIndex("prayer_records", "by-user-date", [
+      userId,
+      date,
+    ]);
     if (all.length <= 1) return all;
 
     const byKey = new Map<string, LocalPrayerRecord>();
     for (const rec of all) {
       const existing = byKey.get(rec.prayerKey);
-      byKey.set(rec.prayerKey, existing ? pickNewerPrayerRecord(existing, rec) : rec);
+      byKey.set(
+        rec.prayerKey,
+        existing ? pickNewerPrayerRecord(existing, rec) : rec,
+      );
     }
 
     const deduped = Array.from(byKey.values());
@@ -1061,9 +1208,14 @@ export const localPrayerRepo = {
   async save(record: LocalPrayerRecord): Promise<void> {
     const db = await getLocalDB();
     const tx = db.transaction("prayer_records", "readwrite");
-    const sameDay = await tx.store.index("by-user-date").getAll([record.userId, record.date]);
+    const sameDay = await tx.store
+      .index("by-user-date")
+      .getAll([record.userId, record.date]);
     for (const existing of sameDay) {
-      if (existing.prayerKey === record.prayerKey && existing.id !== record.id) {
+      if (
+        existing.prayerKey === record.prayerKey &&
+        existing.id !== record.id
+      ) {
         await tx.store.delete(existing.id);
       }
     }
@@ -1244,9 +1396,15 @@ export const localTaskSessionRepo = {
     });
   },
 
-  async getByDate(userId: string, localDate: string): Promise<LocalTaskSession[]> {
+  async getByDate(
+    userId: string,
+    localDate: string,
+  ): Promise<LocalTaskSession[]> {
     const db = await getLocalDB();
-    const rows = await db.getAllFromIndex("task_sessions", "by-user-date", [userId, localDate]);
+    const rows = await db.getAllFromIndex("task_sessions", "by-user-date", [
+      userId,
+      localDate,
+    ]);
     return rows.sort((a, b) => {
       const aTime = new Date(a.endedAt || a.startedAt || a.createdAt).getTime();
       const bTime = new Date(b.endedAt || b.startedAt || b.createdAt).getTime();
@@ -1312,27 +1470,39 @@ export const localRevisionRepo = {
 
   async getAllForUser(userId: string): Promise<LocalEntityRevision[]> {
     const db = await getLocalDB();
-    const rows = await db.getAllFromIndex("entity_revisions", "by-user", userId);
-    return rows.sort((a, b) => new Date(b.editedAt).getTime() - new Date(a.editedAt).getTime());
+    const rows = await db.getAllFromIndex(
+      "entity_revisions",
+      "by-user",
+      userId,
+    );
+    return rows.sort(
+      (a, b) => new Date(b.editedAt).getTime() - new Date(a.editedAt).getTime(),
+    );
   },
 
   async getByEntity(
     userId: string,
     entityType: string,
-    entityId: string
+    entityId: string,
   ): Promise<LocalEntityRevision[]> {
     const db = await getLocalDB();
-    const rows = await db.getAllFromIndex("entity_revisions", "by-user-entity", [
-      userId,
-      entityType,
-      entityId,
-    ]);
+    const rows = await db.getAllFromIndex(
+      "entity_revisions",
+      "by-user-entity",
+      [userId, entityType, entityId],
+    );
     return rows.sort((a, b) => a.revisionNumber - b.revisionNumber);
   },
 
-  async getByDate(userId: string, localDate: string): Promise<LocalEntityRevision[]> {
+  async getByDate(
+    userId: string,
+    localDate: string,
+  ): Promise<LocalEntityRevision[]> {
     const db = await getLocalDB();
-    return db.getAllFromIndex("entity_revisions", "by-user-date", [userId, localDate]);
+    return db.getAllFromIndex("entity_revisions", "by-user-date", [
+      userId,
+      localDate,
+    ]);
   },
 
   async save(revision: LocalEntityRevision): Promise<void> {
@@ -1361,7 +1531,11 @@ export const localRevisionRepo = {
     await db.delete("entity_revisions", id);
   },
 
-  async deleteByEntity(userId: string, entityType: string, entityId: string): Promise<string[]> {
+  async deleteByEntity(
+    userId: string,
+    entityType: string,
+    entityId: string,
+  ): Promise<string[]> {
     const rows = await this.getByEntity(userId, entityType, entityId);
     const ids = rows.map((r) => r.id);
     if (ids.length > 0) {
@@ -1390,10 +1564,12 @@ export const localOnboardingRepo = {
     }
     if (typeof window !== "undefined") {
       try {
-        const ls = localStorage.getItem(`athar_onboarding_state:${ownerKey}`);
+        const ls = localStorage.getItem(`tempo_onboarding_state:${ownerKey}`);
         if (ls) {
           const parsed = JSON.parse(ls) as OnboardingState;
-          await localMetadataRepo.set(`onboarding_state:${ownerKey}`, parsed).catch(() => {});
+          await localMetadataRepo
+            .set(`onboarding_state:${ownerKey}`, parsed)
+            .catch(() => {});
           return parsed;
         }
       } catch {}
@@ -1411,7 +1587,10 @@ export const localOnboardingRepo = {
     await localMetadataRepo.set(`onboarding_state:${key}`, nextState);
     if (typeof window !== "undefined") {
       try {
-        localStorage.setItem(`athar_onboarding_state:${key}`, JSON.stringify(nextState));
+        localStorage.setItem(
+          `tempo_onboarding_state:${key}`,
+          JSON.stringify(nextState),
+        );
       } catch {}
     }
   },
@@ -1421,12 +1600,14 @@ export const localOnboardingRepo = {
       const summary = await localGuestManager.getSummary();
       if (summary.hasData) return true;
       if (typeof window !== "undefined") {
-        const legacyTimerRaw = localStorage.getItem("athar_timer_session_history_v1");
+        const legacyTimerRaw = localStorage.getItem(
+          "tempo_timer_session_history_v1",
+        );
         if (legacyTimerRaw) {
           const arr = JSON.parse(legacyTimerRaw);
           if (Array.isArray(arr) && arr.length > 0) return true;
         }
-        const quranRaw = localStorage.getItem("athar_quran_memorization_v1");
+        const quranRaw = localStorage.getItem("tempo_quran_memorization_v1");
         if (quranRaw) {
           const arr = JSON.parse(quranRaw);
           if (Array.isArray(arr) && arr.length > 0) return true;
@@ -1458,7 +1639,12 @@ export async function clearAllLocalIndexedDB(): Promise<void> {
  */
 function readLegacyLocalStorageGuestData() {
   if (typeof window === "undefined") {
-    return { gymWorkouts: [], mealEntries: [], expenseEntries: [], quranSurahs: [] };
+    return {
+      gymWorkouts: [],
+      mealEntries: [],
+      expenseEntries: [],
+      quranSurahs: [],
+    };
   }
 
   const gymWorkouts: any[] = [];
@@ -1467,16 +1653,20 @@ function readLegacyLocalStorageGuestData() {
   let quranSurahs: number[] = [];
 
   try {
-    const rawExpenses = localStorage.getItem("athar_expenses");
+    const rawExpenses = localStorage.getItem("tempo_expenses");
     if (rawExpenses) {
       const parsed = JSON.parse(rawExpenses);
       if (Array.isArray(parsed?.transactions)) {
         for (const tx of parsed.transactions) {
           const numericId = Number(tx?.id);
-          const isLegacySeed = Number.isInteger(numericId) && numericId >= 101 && numericId <= 106;
+          const isLegacySeed =
+            Number.isInteger(numericId) && numericId >= 101 && numericId <= 106;
           if (!isLegacySeed && tx && tx.title && Number(tx.amount) > 0) {
             expenseEntries.push({
-              id: typeof tx.id === "string" && tx.id.length > 0 ? tx.id : `ls_exp_${tx.id}`,
+              id:
+                typeof tx.id === "string" && tx.id.length > 0
+                  ? tx.id
+                  : `ls_exp_${tx.id}`,
               userId: "guest",
               date: tx.date || new Date().toISOString().split("T")[0],
               title: tx.title,
@@ -1493,13 +1683,18 @@ function readLegacyLocalStorageGuestData() {
   } catch {}
 
   try {
-    const rawNutrition = localStorage.getItem("athar_nutrition");
+    const rawNutrition = localStorage.getItem("tempo_nutrition");
     if (rawNutrition) {
       const parsed = JSON.parse(rawNutrition);
       if (Array.isArray(parsed?.meals)) {
         const DEMO_IDS = new Set(["m1", "m2", "m3", "m4"]);
         for (const m of parsed.meals) {
-          if (m && (m.title || m.name) && !DEMO_IDS.has(String(m.id || "")) && String(m.id || "").startsWith("m_")) {
+          if (
+            m &&
+            (m.title || m.name) &&
+            !DEMO_IDS.has(String(m.id || "")) &&
+            String(m.id || "").startsWith("m_")
+          ) {
             mealEntries.push({
               id: `ls_meal_${m.id}`,
               userId: "guest",
@@ -1522,11 +1717,13 @@ function readLegacyLocalStorageGuestData() {
   } catch {}
 
   try {
-    const rawState = localStorage.getItem("athar_state_v1");
+    const rawState = localStorage.getItem("tempo_state_v1");
     if (rawState) {
       const parsed = JSON.parse(rawState);
       if (parsed?.recordsByDate && typeof parsed.recordsByDate === "object") {
-        for (const [dateKey, dayData] of Object.entries<any>(parsed.recordsByDate)) {
+        for (const [dateKey, dayData] of Object.entries<any>(
+          parsed.recordsByDate,
+        )) {
           if (Array.isArray(dayData?.gymSessions)) {
             for (const g of dayData.gymSessions) {
               gymWorkouts.push({
@@ -1547,7 +1744,7 @@ function readLegacyLocalStorageGuestData() {
   } catch {}
 
   try {
-    const rawQuran = localStorage.getItem("athar_quran_memorization_v1");
+    const rawQuran = localStorage.getItem("tempo_quran_memorization_v1");
     if (rawQuran) {
       const parsed = JSON.parse(rawQuran);
       if (Array.isArray(parsed)) quranSurahs = parsed;
@@ -1556,7 +1753,7 @@ function readLegacyLocalStorageGuestData() {
 
   let preferences: any = null;
   try {
-    const rawSettings = localStorage.getItem("athar_user_settings");
+    const rawSettings = localStorage.getItem("tempo_user_settings");
     if (rawSettings) {
       preferences = JSON.parse(rawSettings);
     }
@@ -1586,21 +1783,39 @@ export const localGuestManager = {
   async getSummary(): Promise<GuestDataSummary> {
     try {
       const db = await getLocalDB();
-      const [tasks, taskSessions, revisions, prayers, trackers, entries, abstinence, notes, gym, meals, waters, expenses] =
-        await Promise.all([
-          db.getAllFromIndex("tasks", "by-user", "guest"),
-          db.getAllFromIndex("task_sessions", "by-user", "guest").catch(() => []),
-          db.getAllFromIndex("entity_revisions", "by-user", "guest").catch(() => []),
-          db.getAllFromIndex("prayer_records", "by-user", "guest").catch(() => []),
-          db.getAllFromIndex("trackers", "by-user", "guest"),
-          db.getAll("tracker_entries").catch(() => []),
-          db.getAllFromIndex("abstinence_trackers", "by-user", "guest").catch(() => []),
-          db.getAll("daily_notes"),
-          db.getAll("gym_workouts"),
-          db.getAll("meal_entries"),
-          db.getAll("water_entries").catch(() => []),
-          db.getAll("expense_entries"),
-        ]);
+      const [
+        tasks,
+        taskSessions,
+        revisions,
+        prayers,
+        trackers,
+        entries,
+        abstinence,
+        notes,
+        gym,
+        meals,
+        waters,
+        expenses,
+      ] = await Promise.all([
+        db.getAllFromIndex("tasks", "by-user", "guest"),
+        db.getAllFromIndex("task_sessions", "by-user", "guest").catch(() => []),
+        db
+          .getAllFromIndex("entity_revisions", "by-user", "guest")
+          .catch(() => []),
+        db
+          .getAllFromIndex("prayer_records", "by-user", "guest")
+          .catch(() => []),
+        db.getAllFromIndex("trackers", "by-user", "guest"),
+        db.getAll("tracker_entries").catch(() => []),
+        db
+          .getAllFromIndex("abstinence_trackers", "by-user", "guest")
+          .catch(() => []),
+        db.getAll("daily_notes"),
+        db.getAll("gym_workouts"),
+        db.getAll("meal_entries"),
+        db.getAll("water_entries").catch(() => []),
+        db.getAll("expense_entries"),
+      ]);
 
       const guestEntries = entries.filter((e: any) => e.userId === "guest");
       const guestNotes = notes.filter((n: any) => n.userId === "guest");
@@ -1683,23 +1898,43 @@ export const localGuestManager = {
     onboarding?: OnboardingState | null;
   }> {
     const db = await getLocalDB();
-    const [tasks, taskSessions, entityRevisions, prayers, trackers, entries, abstinence, absSessions, notes, gym, meals, waters, expenses, onboarding] =
-      await Promise.all([
-        db.getAllFromIndex("tasks", "by-user", "guest"),
-        db.getAllFromIndex("task_sessions", "by-user", "guest").catch(() => []),
-        db.getAllFromIndex("entity_revisions", "by-user", "guest").catch(() => []),
-        db.getAllFromIndex("prayer_records", "by-user", "guest").catch(() => []),
-        db.getAllFromIndex("trackers", "by-user", "guest"),
-        db.getAll("tracker_entries").catch(() => []),
-        db.getAllFromIndex("abstinence_trackers", "by-user", "guest").catch(() => []),
-        db.getAllFromIndex("abstinence_sessions", "by-user", "guest").catch(() => []),
-        db.getAll("daily_notes"),
-        db.getAll("gym_workouts"),
-        db.getAll("meal_entries"),
-        db.getAll("water_entries").catch(() => []),
-        db.getAll("expense_entries"),
-        localOnboardingRepo.get("guest").catch(() => null),
-      ]);
+    const [
+      tasks,
+      taskSessions,
+      entityRevisions,
+      prayers,
+      trackers,
+      entries,
+      abstinence,
+      absSessions,
+      notes,
+      gym,
+      meals,
+      waters,
+      expenses,
+      onboarding,
+    ] = await Promise.all([
+      db.getAllFromIndex("tasks", "by-user", "guest"),
+      db.getAllFromIndex("task_sessions", "by-user", "guest").catch(() => []),
+      db
+        .getAllFromIndex("entity_revisions", "by-user", "guest")
+        .catch(() => []),
+      db.getAllFromIndex("prayer_records", "by-user", "guest").catch(() => []),
+      db.getAllFromIndex("trackers", "by-user", "guest"),
+      db.getAll("tracker_entries").catch(() => []),
+      db
+        .getAllFromIndex("abstinence_trackers", "by-user", "guest")
+        .catch(() => []),
+      db
+        .getAllFromIndex("abstinence_sessions", "by-user", "guest")
+        .catch(() => []),
+      db.getAll("daily_notes"),
+      db.getAll("gym_workouts"),
+      db.getAll("meal_entries"),
+      db.getAll("water_entries").catch(() => []),
+      db.getAll("expense_entries"),
+      localOnboardingRepo.get("guest").catch(() => null),
+    ]);
 
     const legacy = readLegacyLocalStorageGuestData();
 
@@ -1724,16 +1959,16 @@ export const localGuestManager = {
       dailyNotes: notes.filter((n: any) => n.userId === "guest"),
       gymWorkouts: mergeById(
         gym.filter((g: any) => g.userId === "guest"),
-        legacy.gymWorkouts
+        legacy.gymWorkouts,
       ),
       mealEntries: mergeById(
         meals.filter((m: any) => m.userId === "guest"),
-        legacy.mealEntries
+        legacy.mealEntries,
       ),
       waterEntries: waters.filter((w: any) => w.userId === "guest"),
       expenseEntries: mergeById(
         expenses.filter((e: any) => e.userId === "guest"),
-        legacy.expenseEntries
+        legacy.expenseEntries,
       ),
       preferences: legacy.preferences || null,
       onboarding: onboarding || null,
@@ -1750,7 +1985,11 @@ export const localGuestManager = {
     await taskTx.done;
 
     try {
-      const guestPrayers = await db.getAllFromIndex("prayer_records", "by-user", "guest");
+      const guestPrayers = await db.getAllFromIndex(
+        "prayer_records",
+        "by-user",
+        "guest",
+      );
       const prayerTx = db.transaction("prayer_records", "readwrite");
       for (const p of guestPrayers) {
         await prayerTx.store.delete(p.id);
@@ -1758,7 +1997,11 @@ export const localGuestManager = {
       await prayerTx.done;
     } catch {}
 
-    const guestTrackers = await db.getAllFromIndex("trackers", "by-user", "guest");
+    const guestTrackers = await db.getAllFromIndex(
+      "trackers",
+      "by-user",
+      "guest",
+    );
     const trackerTx = db.transaction("trackers", "readwrite");
     for (const t of guestTrackers) {
       await trackerTx.store.delete(t.id);
@@ -1777,14 +2020,22 @@ export const localGuestManager = {
     } catch {}
 
     try {
-      const guestAbs = await db.getAllFromIndex("abstinence_trackers", "by-user", "guest");
+      const guestAbs = await db.getAllFromIndex(
+        "abstinence_trackers",
+        "by-user",
+        "guest",
+      );
       const absTx = db.transaction("abstinence_trackers", "readwrite");
       for (const a of guestAbs) {
         await absTx.store.delete(a.id);
       }
       await absTx.done;
 
-      const guestSessions = await db.getAllFromIndex("abstinence_sessions", "by-user", "guest");
+      const guestSessions = await db.getAllFromIndex(
+        "abstinence_sessions",
+        "by-user",
+        "guest",
+      );
       const sessTx = db.transaction("abstinence_sessions", "readwrite");
       for (const s of guestSessions) {
         await sessTx.store.delete(s.id);
@@ -1840,7 +2091,11 @@ export const localGuestManager = {
     await expTx.done;
 
     try {
-      const guestTaskSessions = await db.getAllFromIndex("task_sessions", "by-user", "guest");
+      const guestTaskSessions = await db.getAllFromIndex(
+        "task_sessions",
+        "by-user",
+        "guest",
+      );
       const tsTx = db.transaction("task_sessions", "readwrite");
       for (const s of guestTaskSessions) {
         await tsTx.store.delete(s.id);
@@ -1849,7 +2104,11 @@ export const localGuestManager = {
     } catch {}
 
     try {
-      const guestRevs = await db.getAllFromIndex("entity_revisions", "by-user", "guest");
+      const guestRevs = await db.getAllFromIndex(
+        "entity_revisions",
+        "by-user",
+        "guest",
+      );
       const revTx = db.transaction("entity_revisions", "readwrite");
       for (const r of guestRevs) {
         await revTx.store.delete(r.id);

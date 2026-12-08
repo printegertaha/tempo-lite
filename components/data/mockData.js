@@ -1,4 +1,4 @@
-// Mock data and state definitions for Athar Life Tracking Platform
+// Mock data and state definitions for tempo Life Tracking Platform
 
 export const INITIAL_HABITS = [
   {
@@ -20,20 +20,90 @@ export const INITIAL_HABITS = [
     todayValue: 5,
     isCompletedToday: true,
     todayDetails: [
-      { id: "fajr", name: "الفجر", time: "04:52", done: true, inJamaah: true, sunnah: true },
-      { id: "dhuhr", name: "الظهر", time: "11:48", done: true, inJamaah: true, sunnah: true },
-      { id: "asr", name: "العصر", time: "14:52", done: true, inJamaah: true, sunnah: false },
-      { id: "maghrib", name: "المغرب", time: "17:10", done: true, inJamaah: true, sunnah: true },
-      { id: "isha", name: "العشاء", time: "18:28", done: true, inJamaah: false, sunnah: true },
+      {
+        id: "fajr",
+        name: "الفجر",
+        time: "04:52",
+        done: true,
+        inJamaah: true,
+        sunnah: true,
+      },
+      {
+        id: "dhuhr",
+        name: "الظهر",
+        time: "11:48",
+        done: true,
+        inJamaah: true,
+        sunnah: true,
+      },
+      {
+        id: "asr",
+        name: "العصر",
+        time: "14:52",
+        done: true,
+        inJamaah: true,
+        sunnah: false,
+      },
+      {
+        id: "maghrib",
+        name: "المغرب",
+        time: "17:10",
+        done: true,
+        inJamaah: true,
+        sunnah: true,
+      },
+      {
+        id: "isha",
+        name: "العشاء",
+        time: "18:28",
+        done: true,
+        inJamaah: false,
+        sunnah: true,
+      },
     ],
     history: [
-      { date: "2026-11-05", value: "5/5", score: 100, note: "جميع الفروض في وقتها وسنن الرواتب كاملة بفضل الله" },
-      { date: "2026-11-04", value: "5/5", score: 100, note: "حضور تكبيرة الإحرام في الفجر والظهر" },
-      { date: "2026-11-03", value: "5/5", score: 95, note: "العصر منفرداً لانشغال طارئ" },
-      { date: "2026-11-02", value: "5/5", score: 100, note: "قيام ركعتين قبل الفجر" },
-      { date: "2026-11-01", value: "5/5", score: 100, note: "بداية شهر مباركة" },
-      { date: "2026-10-31", value: "4/5", score: 80, note: "فاتتني جماعة العشاء" },
-      { date: "2026-10-30", value: "5/5", score: 100, note: "يوم الجمعة وقراءة الكهف" },
+      {
+        date: "2026-11-05",
+        value: "5/5",
+        score: 100,
+        note: "جميع الفروض في وقتها وسنن الرواتب كاملة بفضل الله",
+      },
+      {
+        date: "2026-11-04",
+        value: "5/5",
+        score: 100,
+        note: "حضور تكبيرة الإحرام في الفجر والظهر",
+      },
+      {
+        date: "2026-11-03",
+        value: "5/5",
+        score: 95,
+        note: "العصر منفرداً لانشغال طارئ",
+      },
+      {
+        date: "2026-11-02",
+        value: "5/5",
+        score: 100,
+        note: "قيام ركعتين قبل الفجر",
+      },
+      {
+        date: "2026-11-01",
+        value: "5/5",
+        score: 100,
+        note: "بداية شهر مباركة",
+      },
+      {
+        date: "2026-10-31",
+        value: "4/5",
+        score: 80,
+        note: "فاتتني جماعة العشاء",
+      },
+      {
+        date: "2026-10-30",
+        value: "5/5",
+        score: 100,
+        note: "يوم الجمعة وقراءة الكهف",
+      },
     ],
     chartData: [
       { day: "السبت", val: 100 },
@@ -50,7 +120,7 @@ export const INITIAL_HABITS = [
       calcMethod: "أم القرى - مكة المكرمة",
       trackSunnah: true,
       trackJamaah: true,
-    }
+    },
   },
   {
     slug: "gym",
@@ -73,16 +143,39 @@ export const INITIAL_HABITS = [
     routineToday: "دفع (Push Day) - صدر وأكتاف وترايسبس",
     exercises: [
       { name: "Bench Press (بار مستوي)", sets: "4 جولات × 8-10 عدات (85 كجم)" },
-      { name: "Incline Dumbbell Press (تجميع علوي)", sets: "3 جولات × 10 عدات (28 كجم)" },
+      {
+        name: "Incline Dumbbell Press (تجميع علوي)",
+        sets: "3 جولات × 10 عدات (28 كجم)",
+      },
       { name: "Overhead Military Press", sets: "3 جولات × 8 عدات (50 كجم)" },
       { name: "Cable Lateral Raises", sets: "4 جولات × 15 عدة" },
       { name: "Dips / Triceps Pushdown", sets: "3 جولات × 12 عدة" },
     ],
     history: [
-      { date: "2026-11-05", value: "Push Day", score: 90, note: "كسرت رقم شخصي في البنش برس 85 كجم × 9 عدات" },
-      { date: "2026-11-04", value: "Pull Day", score: 85, note: "تركيز على عضلات الظهر العريضة والعقلة" },
-      { date: "2026-11-02", value: "Leg Day", score: 95, note: "سكوات عميق 110 كجم مع استشفاء ممتاز" },
-      { date: "2026-10-31", value: "Push Day", score: 80, note: "جلسة مسائية متوسطة الكثافة" },
+      {
+        date: "2026-11-05",
+        value: "Push Day",
+        score: 90,
+        note: "كسرت رقم شخصي في البنش برس 85 كجم × 9 عدات",
+      },
+      {
+        date: "2026-11-04",
+        value: "Pull Day",
+        score: 85,
+        note: "تركيز على عضلات الظهر العريضة والعقلة",
+      },
+      {
+        date: "2026-11-02",
+        value: "Leg Day",
+        score: 95,
+        note: "سكوات عميق 110 كجم مع استشفاء ممتاز",
+      },
+      {
+        date: "2026-10-31",
+        value: "Push Day",
+        score: 80,
+        note: "جلسة مسائية متوسطة الكثافة",
+      },
     ],
     chartData: [
       { day: "السبت", val: 80 },
@@ -98,7 +191,7 @@ export const INITIAL_HABITS = [
       split: "Push / Pull / Legs",
       weeklyTargetDays: 5,
       restTimerSec: 90,
-    }
+    },
   },
   {
     slug: "running",
@@ -126,10 +219,30 @@ export const INITIAL_HABITS = [
       heartRateAvg: "152 نبضة/د",
     },
     history: [
-      { date: "2026-11-05", value: "5.2 كم", score: 100, note: "جري صباحي مع شروق الشمس، رتم ثابت مريح" },
-      { date: "2026-11-03", value: "7.0 كم", score: 100, note: "تمرين مسافة طويلة في حديقة الحي" },
-      { date: "2026-11-01", value: "4.5 كم", score: 90, note: "تسخين وسبرنتات قصيرة" },
-      { date: "2026-10-29", value: "5.0 كم", score: 100, note: "تحسن في وتيرة التنفس" },
+      {
+        date: "2026-11-05",
+        value: "5.2 كم",
+        score: 100,
+        note: "جري صباحي مع شروق الشمس، رتم ثابت مريح",
+      },
+      {
+        date: "2026-11-03",
+        value: "7.0 كم",
+        score: 100,
+        note: "تمرين مسافة طويلة في حديقة الحي",
+      },
+      {
+        date: "2026-11-01",
+        value: "4.5 كم",
+        score: 90,
+        note: "تسخين وسبرنتات قصيرة",
+      },
+      {
+        date: "2026-10-29",
+        value: "5.0 كم",
+        score: 100,
+        note: "تحسن في وتيرة التنفس",
+      },
     ],
     chartData: [
       { day: "السبت", val: 5.0 },
@@ -144,7 +257,7 @@ export const INITIAL_HABITS = [
     settings: {
       weeklyDistanceGoalKm: 20,
       targetPaceMin: "5:30",
-    }
+    },
   },
   {
     slug: "programming",
@@ -166,15 +279,40 @@ export const INITIAL_HABITS = [
     isCompletedToday: true,
     activeSession: {
       inProgress: false,
-      projectName: "منصة أثـر v2 (Next.js)",
+      projectName: "منصة Tempo v2 (Next.js)",
       currentSprintMins: 45,
     },
     history: [
-      { date: "2026-11-05", value: "4.2 ساعات", score: 100, note: "إتمام معمارية واجهة اليوميات ونظام التتبع المتخصص" },
-      { date: "2026-11-04", value: "3.5 ساعات", score: 100, note: "برمجة مكونات البطاقات التفاعلية وإحصائيات العادات" },
-      { date: "2026-11-03", value: "4.0 ساعات", score: 100, note: "تصميم واجهة لوحة التحكم وهيكل البيانات" },
-      { date: "2026-11-02", value: "2.5 ساعات", score: 80, note: "حل أخطاء في الـ SSR والـ hydration" },
-      { date: "2026-11-01", value: "3.5 ساعات", score: 100, note: "تطوير مسار التقويم الشهري" },
+      {
+        date: "2026-11-05",
+        value: "4.2 ساعات",
+        score: 100,
+        note: "إتمام معمارية واجهة اليوميات ونظام التتبع المتخصص",
+      },
+      {
+        date: "2026-11-04",
+        value: "3.5 ساعات",
+        score: 100,
+        note: "برمجة مكونات البطاقات التفاعلية وإحصائيات العادات",
+      },
+      {
+        date: "2026-11-03",
+        value: "4.0 ساعات",
+        score: 100,
+        note: "تصميم واجهة لوحة التحكم وهيكل البيانات",
+      },
+      {
+        date: "2026-11-02",
+        value: "2.5 ساعات",
+        score: 80,
+        note: "حل أخطاء في الـ SSR والـ hydration",
+      },
+      {
+        date: "2026-11-01",
+        value: "3.5 ساعات",
+        score: 100,
+        note: "تطوير مسار التقويم الشهري",
+      },
     ],
     chartData: [
       { day: "السبت", val: 3.5 },
@@ -190,7 +328,7 @@ export const INITIAL_HABITS = [
       pomodoroWorkMin: 50,
       pomodoroBreakMin: 10,
       dailyGoalHours: 3.5,
-    }
+    },
   },
   {
     slug: "reading",
@@ -217,10 +355,30 @@ export const INITIAL_HABITS = [
       totalPages: 320,
     },
     history: [
-      { date: "2026-11-05", value: "35 صفحة", score: 100, note: "فصل: كيف تجعل العادة جذابة وسهلة التنفيذ" },
-      { date: "2026-11-04", value: "30 صفحة", score: 100, note: "أهمية البيئة المحيطة في توجيه السلوكيات التلقائية" },
-      { date: "2026-11-03", value: "32 صفحة", score: 100, note: "قاعدة الدقيقتين لبدء أي عادة جديدة" },
-      { date: "2026-11-02", value: "25 صفحة", score: 85, note: "قراءة ليلية هادئة قبل النوم" },
+      {
+        date: "2026-11-05",
+        value: "35 صفحة",
+        score: 100,
+        note: "فصل: كيف تجعل العادة جذابة وسهلة التنفيذ",
+      },
+      {
+        date: "2026-11-04",
+        value: "30 صفحة",
+        score: 100,
+        note: "أهمية البيئة المحيطة في توجيه السلوكيات التلقائية",
+      },
+      {
+        date: "2026-11-03",
+        value: "32 صفحة",
+        score: 100,
+        note: "قاعدة الدقيقتين لبدء أي عادة جديدة",
+      },
+      {
+        date: "2026-11-02",
+        value: "25 صفحة",
+        score: 85,
+        note: "قراءة ليلية هادئة قبل النوم",
+      },
     ],
     chartData: [
       { day: "السبت", val: 30 },
@@ -235,7 +393,7 @@ export const INITIAL_HABITS = [
     settings: {
       dailyPageTarget: 30,
       preferredTime: "بعد صلاة الفجر أو قبل النوم",
-    }
+    },
   },
   {
     slug: "social-media",
@@ -262,10 +420,30 @@ export const INITIAL_HABITS = [
       { app: "تيك توك", mins: 0, limit: 0, note: "محذوف تماماً" },
     ],
     history: [
-      { date: "2026-11-05", value: "42 دقيقة", score: 100, note: "أقل من الحد الأقصى بـ 18 دقيقة، نجاح ممتاز" },
-      { date: "2026-11-04", value: "55 دقيقة", score: 90, note: "تصفح سريع للأخبار التقنية فقط" },
-      { date: "2026-11-03", value: "48 دقيقة", score: 100, note: "إيقاف الإشعارات أثناء جلسات العمل" },
-      { date: "2026-11-02", value: "72 دقيقة", score: 60, note: "تجاوز طفيف في المساء بسبب متابعة حدث بث مباشر" },
+      {
+        date: "2026-11-05",
+        value: "42 دقيقة",
+        score: 100,
+        note: "أقل من الحد الأقصى بـ 18 دقيقة، نجاح ممتاز",
+      },
+      {
+        date: "2026-11-04",
+        value: "55 دقيقة",
+        score: 90,
+        note: "تصفح سريع للأخبار التقنية فقط",
+      },
+      {
+        date: "2026-11-03",
+        value: "48 دقيقة",
+        score: 100,
+        note: "إيقاف الإشعارات أثناء جلسات العمل",
+      },
+      {
+        date: "2026-11-02",
+        value: "72 دقيقة",
+        score: 60,
+        note: "تجاوز طفيف في المساء بسبب متابعة حدث بث مباشر",
+      },
     ],
     chartData: [
       { day: "السبت", val: 50 },
@@ -281,7 +459,7 @@ export const INITIAL_HABITS = [
       dailyLimitMins: 60,
       downtimeStart: "22:00",
       downtimeEnd: "08:00",
-    }
+    },
   },
   {
     slug: "smoking",
@@ -309,10 +487,30 @@ export const INITIAL_HABITS = [
       lungCapacityImprovement: "30%",
     },
     history: [
-      { date: "2026-11-05", value: "0 سجائر", score: 100, note: "إكمال 90 يوماً من النقاء! شعور بالفخر العظيم والتنفس العميق" },
-      { date: "2026-11-04", value: "0 سجائر", score: 100, note: "شعور برغبة طفيفة بعد القهوة، استبدلتها بالمشي وشرب الماء" },
-      { date: "2026-11-03", value: "0 سجائر", score: 100, note: "يوم هادئ ومريح دون أي ضغوط" },
-      { date: "2026-11-02", value: "0 سجائر", score: 100, note: "مقاومة رغبة التدخين مع الزملاء" },
+      {
+        date: "2026-11-05",
+        value: "0 سجائر",
+        score: 100,
+        note: "إكمال 90 يوماً من النقاء! شعور بالفخر العظيم والتنفس العميق",
+      },
+      {
+        date: "2026-11-04",
+        value: "0 سجائر",
+        score: 100,
+        note: "شعور برغبة طفيفة بعد القهوة، استبدلتها بالمشي وشرب الماء",
+      },
+      {
+        date: "2026-11-03",
+        value: "0 سجائر",
+        score: 100,
+        note: "يوم هادئ ومريح دون أي ضغوط",
+      },
+      {
+        date: "2026-11-02",
+        value: "0 سجائر",
+        score: 100,
+        note: "مقاومة رغبة التدخين مع الزملاء",
+      },
     ],
     chartData: [
       { day: "السبت", val: 0 },
@@ -329,7 +527,7 @@ export const INITIAL_HABITS = [
       cigarettesPerPack: 20,
       packCostSAR: 30,
       formerDailyPacks: 1,
-    }
+    },
   },
   {
     slug: "expenses",
@@ -357,15 +555,53 @@ export const INITIAL_HABITS = [
       monthlyBudget: 5500,
     },
     todayTransactions: [
-      { id: 1, title: "قهوة الصباح المختصة وتمرة", amount: 18, category: "طعام وقهوة", time: "07:30" },
-      { id: 2, title: "غداء صحي بروتيني", amount: 45, category: "طعام وقهوة", time: "14:15" },
-      { id: 3, title: "بنزين السيارة", amount: 32, category: "مواصلات", time: "18:00" },
+      {
+        id: 1,
+        title: "قهوة الصباح المختصة وتمرة",
+        amount: 18,
+        category: "طعام وقهوة",
+        time: "07:30",
+      },
+      {
+        id: 2,
+        title: "غداء صحي بروتيني",
+        amount: 45,
+        category: "طعام وقهوة",
+        time: "14:15",
+      },
+      {
+        id: 3,
+        title: "بنزين السيارة",
+        amount: 32,
+        category: "مواصلات",
+        time: "18:00",
+      },
     ],
     history: [
-      { date: "2026-11-05", value: "95 ر.س", score: 100, note: "ضمن الميزانية تماماً، توفير 85 ريالاً" },
-      { date: "2026-11-04", value: "140 ر.س", score: 100, note: "شراء مكمل غذائي بروتيني" },
-      { date: "2026-11-03", value: "85 ر.س", score: 100, note: "يوم اقتصادي ممتاز" },
-      { date: "2026-11-02", value: "210 ر.س", score: 80, note: "تجاوز بسيط بسبب فاتورة صيانة دورية" },
+      {
+        date: "2026-11-05",
+        value: "95 ر.س",
+        score: 100,
+        note: "ضمن الميزانية تماماً، توفير 85 ريالاً",
+      },
+      {
+        date: "2026-11-04",
+        value: "140 ر.س",
+        score: 100,
+        note: "شراء مكمل غذائي بروتيني",
+      },
+      {
+        date: "2026-11-03",
+        value: "85 ر.س",
+        score: 100,
+        note: "يوم اقتصادي ممتاز",
+      },
+      {
+        date: "2026-11-02",
+        value: "210 ر.س",
+        score: 80,
+        note: "تجاوز بسيط بسبب فاتورة صيانة دورية",
+      },
     ],
     chartData: [
       { day: "السبت", val: 120 },
@@ -381,7 +617,7 @@ export const INITIAL_HABITS = [
       currency: "ر.س",
       monthlyBudget: 5500,
       dailyTargetLimit: 180,
-    }
+    },
   },
   {
     slug: "sleep",
@@ -409,9 +645,24 @@ export const INITIAL_HABITS = [
       efficiencyScore: 89,
     },
     history: [
-      { date: "2026-11-05", value: "7.0 ساعات", score: 92, note: "نوم هادئ واستيقاظ تلقائي بنشاط قبل المنبه" },
-      { date: "2026-11-04", value: "6.8 ساعات", score: 85, note: "تأخرت 20 دقيقة في القراءة قبل النوم" },
-      { date: "2026-11-03", value: "7.2 ساعات", score: 95, note: "نوم عميق بعد تمرين السكوات" },
+      {
+        date: "2026-11-05",
+        value: "7.0 ساعات",
+        score: 92,
+        note: "نوم هادئ واستيقاظ تلقائي بنشاط قبل المنبه",
+      },
+      {
+        date: "2026-11-04",
+        value: "6.8 ساعات",
+        score: 85,
+        note: "تأخرت 20 دقيقة في القراءة قبل النوم",
+      },
+      {
+        date: "2026-11-03",
+        value: "7.2 ساعات",
+        score: 95,
+        note: "نوم عميق بعد تمرين السكوات",
+      },
     ],
     chartData: [
       { day: "السبت", val: 7.5 },
@@ -427,7 +678,7 @@ export const INITIAL_HABITS = [
       targetBedtime: "22:00",
       targetWakeTime: "05:00",
       idealHours: 7.5,
-    }
+    },
   },
   {
     slug: "nutrition",
@@ -460,9 +711,24 @@ export const INITIAL_HABITS = [
       waterConsumedL: 3.0,
     },
     history: [
-      { date: "2026-11-05", value: "2150 سعرة", score: 95, note: "148 جم بروتين + 3 لتر ماء" },
-      { date: "2026-11-04", value: "2350 سعرة", score: 98, note: "تغذية متكاملة قبل وبعد التمرين" },
-      { date: "2026-11-03", value: "2200 سعرة", score: 90, note: "شرب 3.5 لتر ماء بالكامل" },
+      {
+        date: "2026-11-05",
+        value: "2150 سعرة",
+        score: 95,
+        note: "148 جم بروتين + 3 لتر ماء",
+      },
+      {
+        date: "2026-11-04",
+        value: "2350 سعرة",
+        score: 98,
+        note: "تغذية متكاملة قبل وبعد التمرين",
+      },
+      {
+        date: "2026-11-03",
+        value: "2200 سعرة",
+        score: 90,
+        note: "شرب 3.5 لتر ماء بالكامل",
+      },
     ],
     chartData: [
       { day: "السبت", val: 2300 },
@@ -478,8 +744,8 @@ export const INITIAL_HABITS = [
       targetCalories: 2400,
       targetProtein: 160,
       targetWaterLiters: 3.5,
-    }
-  }
+    },
+  },
 ];
 
 // Rich Journal Database with chronological entries across dates
@@ -493,32 +759,114 @@ export const INITIAL_JOURNAL_DATABASE = {
     mood: "great",
     moodLabel: "منجز ومطمئن النفس",
     moodEmoji: "🔥",
-    summary: "يوم استثنائي في الإنتاجية والصفاء الذهني. أتممت 90 يوماً في التعافي من التدخين، وحققت تقدماً هندسياً كبيراً في تطبيق أثر.",
+    summary:
+      "يوم استثنائي في الإنتاجية والصفاء الذهني. أتممت 90 يوماً في التعافي من التدخين، وحققت تقدماً هندسياً كبيراً في تطبيق Tempo.",
     sections: {
       spiritual: [
-        { id: "s1", time: "05:00", title: "صلاة الفجر جماعة في المسجد", note: "جلسة ذكر وقراءة سورة يس حتى الشروق، مع ركعتي الضحى.", verified: true },
-        { id: "s2", time: "11:55", title: "صلاة الظهر وركعات السنة القبلية والبعدية", note: "حضور القلب وسكون بعد الصلاة.", verified: true },
-        { id: "s3", time: "17:15", title: "صلاة المغرب وأذكار المساء", note: "قراءة ورد القرآن اليومي (حزب كامل).", verified: true },
+        {
+          id: "s1",
+          time: "05:00",
+          title: "صلاة الفجر جماعة في المسجد",
+          note: "جلسة ذكر وقراءة سورة يس حتى الشروق، مع ركعتي الضحى.",
+          verified: true,
+        },
+        {
+          id: "s2",
+          time: "11:55",
+          title: "صلاة الظهر وركعات السنة القبلية والبعدية",
+          note: "حضور القلب وسكون بعد الصلاة.",
+          verified: true,
+        },
+        {
+          id: "s3",
+          time: "17:15",
+          title: "صلاة المغرب وأذكار المساء",
+          note: "قراءة ورد القرآن اليومي (حزب كامل).",
+          verified: true,
+        },
       ],
       deepWork: [
-        { id: "w1", time: "06:30 - 08:30", title: "جلسة العمل العميق الأولى (البرمجة)", note: "إتمام مكونات التتبع المتخصصة ومعمارية الـ State في تطبيق أثر v2 بدون أي مشتتات.", duration: "ساعتان", tag: "Frontend" },
-        { id: "w2", time: "10:00 - 11:30", title: "جلسة العمل المعرفي الثانية", note: "مراجعة كود التوثيق وتنسيق تصاميم الهواتف الذكية.", duration: "ساعة ونصف", tag: "Design" },
-        { id: "w3", time: "19:30 - 20:15", title: "القراءة التخصصية", note: "قراءة 35 صفحة من كتاب العادات الذرية وكتابة ملخص في الملاحظات.", duration: "45 دقيقة", tag: "Learning" },
+        {
+          id: "w1",
+          time: "06:30 - 08:30",
+          title: "جلسة العمل العميق الأولى (البرمجة)",
+          note: "إتمام مكونات التتبع المتخصصة ومعمارية الـ State في تطبيق Tempo v2 بدون أي مشتتات.",
+          duration: "ساعتان",
+          tag: "Frontend",
+        },
+        {
+          id: "w2",
+          time: "10:00 - 11:30",
+          title: "جلسة العمل المعرفي الثانية",
+          note: "مراجعة كود التوثيق وتنسيق تصاميم الهواتف الذكية.",
+          duration: "ساعة ونصف",
+          tag: "Design",
+        },
+        {
+          id: "w3",
+          time: "19:30 - 20:15",
+          title: "القراءة التخصصية",
+          note: "قراءة 35 صفحة من كتاب العادات الذرية وكتابة ملخص في الملاحظات.",
+          duration: "45 دقيقة",
+          tag: "Learning",
+        },
       ],
       healthFitness: [
-        { id: "h1", time: "05:45", title: "تمرين الجري الصباحي (Cardio)", note: "مسافة 5.2 كم بوتيرة 5'19\" مع طقس عليل.", metric: "5.2 كم" },
-        { id: "h2", time: "16:00", title: "جلسة الجيم - تمرين الدفع (Push Day)", note: "بنش برس 85 كجم × 9 عدات، مع تركيز عالي على التحكم في النزول السلبي.", metric: "65 دقيقة" },
-        { id: "h3", time: "طوال اليوم", title: "الترطيب وشرب الماء", note: "3.0 لتر ماء موزع على 6 قوارير زجاجية.", metric: "3.0 لتر" },
+        {
+          id: "h1",
+          time: "05:45",
+          title: "تمرين الجري الصباحي (Cardio)",
+          note: "مسافة 5.2 كم بوتيرة 5'19\" مع طقس عليل.",
+          metric: "5.2 كم",
+        },
+        {
+          id: "h2",
+          time: "16:00",
+          title: "جلسة الجيم - تمرين الدفع (Push Day)",
+          note: "بنش برس 85 كجم × 9 عدات، مع تركيز عالي على التحكم في النزول السلبي.",
+          metric: "65 دقيقة",
+        },
+        {
+          id: "h3",
+          time: "طوال اليوم",
+          title: "الترطيب وشرب الماء",
+          note: "3.0 لتر ماء موزع على 6 قوارير زجاجية.",
+          metric: "3.0 لتر",
+        },
       ],
       expenses: [
-        { id: "e1", time: "07:30", title: "قهوة الصباح المختصة V60", amount: 18, category: "طعام وقهوة" },
-        { id: "e2", time: "14:15", title: "غداء دجاج مشوي مع أرز بني", amount: 45, category: "طعام وقهوة" },
-        { id: "e3", time: "18:00", title: "بنزين السيارة", amount: 32, category: "مواصلات" },
+        {
+          id: "e1",
+          time: "07:30",
+          title: "قهوة الصباح المختصة V60",
+          amount: 18,
+          category: "طعام وقهوة",
+        },
+        {
+          id: "e2",
+          time: "14:15",
+          title: "غداء دجاج مشوي مع أرز بني",
+          amount: 45,
+          category: "طعام وقهوة",
+        },
+        {
+          id: "e3",
+          time: "18:00",
+          title: "بنزين السيارة",
+          amount: 32,
+          category: "مواصلات",
+        },
       ],
       reflections: [
-        { id: "r1", time: "21:30", title: "تأمل المساء وأثر اليوم", content: "بلوغ 90 يوماً بدون تدخين ليس مجرد رقم؛ إنه استرداد للسيطرة على النفس وحرية الإرادة. عندما تلتزم بالفجر وبناء العادات الصغيرة، يصبح اليوم كله مباركاً ومنظماً بصورة تلقائية." }
-      ]
-    }
+        {
+          id: "r1",
+          time: "21:30",
+          title: "تأمل المساء وأثر اليوم",
+          content:
+            "بلوغ 90 يوماً بدون تدخين ليس مجرد رقم؛ إنه استرداد للسيطرة على النفس وحرية الإرادة. عندما تلتزم بالفجر وبناء العادات الصغيرة، يصبح اليوم كله مباركاً ومنظماً بصورة تلقائية.",
+        },
+      ],
+    },
   },
   "2026-11-04": {
     date: "2026-11-04",
@@ -529,27 +877,77 @@ export const INITIAL_JOURNAL_DATABASE = {
     mood: "focused",
     moodLabel: "تركيز عميق وعمل دؤوب",
     moodEmoji: "⚡",
-    summary: "يوم تدريبي قوي في الجيم مع جلسة سحب (Pull Day) ممتازة و3.5 ساعات كود متواصلة.",
+    summary:
+      "يوم تدريبي قوي في الجيم مع جلسة سحب (Pull Day) ممتازة و3.5 ساعات كود متواصلة.",
     sections: {
       spiritual: [
-        { id: "s1", time: "04:55", title: "صلاة الفجر في المسجد", note: "حضور تكبيرة الإحرام والجلوس للأذكار.", verified: true },
-        { id: "s2", time: "12:00", title: "صلاة الظهر وسنة الرواتب", note: "صلاة في مسجد الحي.", verified: true },
-        { id: "s3", time: "18:30", title: "صلاة العشاء جماعة", note: "حضور درس علمي قصير بعد الصلاة.", verified: true },
+        {
+          id: "s1",
+          time: "04:55",
+          title: "صلاة الفجر في المسجد",
+          note: "حضور تكبيرة الإحرام والجلوس للأذكار.",
+          verified: true,
+        },
+        {
+          id: "s2",
+          time: "12:00",
+          title: "صلاة الظهر وسنة الرواتب",
+          note: "صلاة في مسجد الحي.",
+          verified: true,
+        },
+        {
+          id: "s3",
+          time: "18:30",
+          title: "صلاة العشاء جماعة",
+          note: "حضور درس علمي قصير بعد الصلاة.",
+          verified: true,
+        },
       ],
       deepWork: [
-        { id: "w1", time: "09:00 - 12:30", title: "تطوير لوحة البيانات في أثر", note: "بناء الرسوم البيانية المتفاعلة وتنسيق الحالات الخالية.", duration: "3.5 ساعات", tag: "Code" },
+        {
+          id: "w1",
+          time: "09:00 - 12:30",
+          title: "تطوير لوحة البيانات في Tempo",
+          note: "بناء الرسوم البيانية المتفاعلة وتنسيق الحالات الخالية.",
+          duration: "3.5 ساعات",
+          tag: "Code",
+        },
       ],
       healthFitness: [
-        { id: "h1", time: "16:30", title: "جلسة الجيم - سحب (Pull Day)", note: "عقلة بأوزان إضافية + ديدليفت وسحب كابل.", metric: "75 دقيقة" },
+        {
+          id: "h1",
+          time: "16:30",
+          title: "جلسة الجيم - سحب (Pull Day)",
+          note: "عقلة بأوزان إضافية + ديدليفت وسحب كابل.",
+          metric: "75 دقيقة",
+        },
       ],
       expenses: [
-        { id: "e1", time: "12:45", title: "مكمل غذائي بروتيني وي أيزوليت", amount: 140, category: "صحة ولياقة" },
-        { id: "e2", time: "15:00", title: "وجبة خفيفة وموز", amount: 15, category: "طعام" },
+        {
+          id: "e1",
+          time: "12:45",
+          title: "مكمل غذائي بروتيني وي أيزوليت",
+          amount: 140,
+          category: "صحة ولياقة",
+        },
+        {
+          id: "e2",
+          time: "15:00",
+          title: "وجبة خفيفة وموز",
+          amount: 15,
+          category: "طعام",
+        },
       ],
       reflections: [
-        { id: "r1", time: "22:00", title: "خاطرة حول الانضباط", content: "الانضباط هو الجسر بين ما تريده اليوم وما تريده في نهاية حياتك. لا تنتظر الشغف ليحركك، بل ابدأ الحركة ليتبعك الشغف." }
-      ]
-    }
+        {
+          id: "r1",
+          time: "22:00",
+          title: "خاطرة حول الانضباط",
+          content:
+            "الانضباط هو الجسر بين ما تريده اليوم وما تريده في نهاية حياتك. لا تنتظر الشغف ليحركك، بل ابدأ الحركة ليتبعك الشغف.",
+        },
+      ],
+    },
   },
   "2026-11-03": {
     date: "2026-11-03",
@@ -560,27 +958,71 @@ export const INITIAL_JOURNAL_DATABASE = {
     mood: "peaceful",
     moodLabel: "هادئ ومتزن ومستقر",
     moodEmoji: "🌿",
-    summary: "جري 7 كم لمسافة طويلة مع طقس رائع، والتزام كامل بالصلوات والميزانية المالية.",
+    summary:
+      "جري 7 كم لمسافة طويلة مع طقس رائع، والتزام كامل بالصلوات والميزانية المالية.",
     sections: {
       spiritual: [
-        { id: "s1", time: "05:00", title: "صلاة الفجر في المسجد", note: "أذكار الصباح في هدوء السحر.", verified: true },
-        { id: "s2", time: "15:00", title: "صلاة العصر", note: "صلاة في مصلى المكتب.", verified: true },
+        {
+          id: "s1",
+          time: "05:00",
+          title: "صلاة الفجر في المسجد",
+          note: "أذكار الصباح في هدوء السحر.",
+          verified: true,
+        },
+        {
+          id: "s2",
+          time: "15:00",
+          title: "صلاة العصر",
+          note: "صلاة في مصلى المكتب.",
+          verified: true,
+        },
       ],
       deepWork: [
-        { id: "w1", time: "08:30 - 12:30", title: "جلسة العمل العميق الصباحية", note: "كتابة منطق إدارة المهام والمزامنة بدون خادم.", duration: "4.0 ساعات", tag: "Engineering" },
+        {
+          id: "w1",
+          time: "08:30 - 12:30",
+          title: "جلسة العمل العميق الصباحية",
+          note: "كتابة منطق إدارة المهام والمزامنة بدون خادم.",
+          duration: "4.0 ساعات",
+          tag: "Engineering",
+        },
       ],
       healthFitness: [
-        { id: "h1", time: "17:00", title: "جري المسافات الطويلة", note: "7 كم متواصلة بمعدل نبض 148.", metric: "7.0 كم" },
+        {
+          id: "h1",
+          time: "17:00",
+          title: "جري المسافات الطويلة",
+          note: "7 كم متواصلة بمعدل نبض 148.",
+          metric: "7.0 كم",
+        },
       ],
       expenses: [
-        { id: "e1", time: "13:30", title: "غداء عمل صحي", amount: 48, category: "طعام" },
-        { id: "e2", time: "18:30", title: "مستلزمات منزلية", amount: 37, category: "مستلزمات" },
+        {
+          id: "e1",
+          time: "13:30",
+          title: "غداء عمل صحي",
+          amount: 48,
+          category: "طعام",
+        },
+        {
+          id: "e2",
+          time: "18:30",
+          title: "مستلزمات منزلية",
+          amount: 37,
+          category: "مستلزمات",
+        },
       ],
       reflections: [
-        { id: "r1", time: "21:45", title: "راحة البال في القناعة", content: "تخفيف الالتزامات السطحية يعطي عمقاً استثنائياً لكل ما تفعله." }
-      ]
-    }
-  }
+        {
+          id: "r1",
+          time: "21:45",
+          title: "راحة البال في القناعة",
+          content:
+            "تخفيف الالتزامات السطحية يعطي عمقاً استثنائياً لكل ما تفعله.",
+        },
+      ],
+    },
+  },
 };
 
 // Gym Routines and Workout Exercises
@@ -607,7 +1049,7 @@ export const GYM_WORKOUTS_DATA = {
           { set: 2, weight: 75, reps: 10, completed: true, rpe: 8 },
           { set: 3, weight: 85, reps: 9, completed: true, rpe: 9, isPR: true },
           { set: 4, weight: 85, reps: 7, completed: true, rpe: 9.5 },
-        ]
+        ],
       },
       {
         id: "ex2",
@@ -617,7 +1059,7 @@ export const GYM_WORKOUTS_DATA = {
           { set: 1, weight: 24, reps: 10, completed: true, rpe: 8 },
           { set: 2, weight: 28, reps: 10, completed: true, rpe: 8.5 },
           { set: 3, weight: 28, reps: 8, completed: true, rpe: 9 },
-        ]
+        ],
       },
       {
         id: "ex3",
@@ -627,7 +1069,7 @@ export const GYM_WORKOUTS_DATA = {
           { set: 1, weight: 40, reps: 10, completed: true, rpe: 7.5 },
           { set: 2, weight: 50, reps: 8, completed: true, rpe: 8.5 },
           { set: 3, weight: 50, reps: 8, completed: true, rpe: 9 },
-        ]
+        ],
       },
       {
         id: "ex4",
@@ -637,7 +1079,7 @@ export const GYM_WORKOUTS_DATA = {
           { set: 1, weight: 7.5, reps: 15, completed: true, rpe: 8 },
           { set: 2, weight: 10, reps: 12, completed: true, rpe: 8.5 },
           { set: 3, weight: 10, reps: 12, completed: true, rpe: 9 },
-        ]
+        ],
       },
       {
         id: "ex5",
@@ -647,18 +1089,48 @@ export const GYM_WORKOUTS_DATA = {
           { set: 1, weight: 22.5, reps: 15, completed: true, rpe: 8 },
           { set: 2, weight: 25, reps: 12, completed: true, rpe: 8.5 },
           { set: 3, weight: 27.5, reps: 10, completed: true, rpe: 9 },
-        ]
-      }
-    ]
+        ],
+      },
+    ],
   },
   muscleRecovery: [
-    { muscle: "الصدر (Chest)", recoveryPercent: 35, status: "مجهد (تمرين اليوم)", color: "text-rose-400 bg-rose-500/10" },
-    { muscle: "الأكتاف (Shoulders)", recoveryPercent: 40, status: "مجهد (تمرين اليوم)", color: "text-rose-400 bg-rose-500/10" },
-    { muscle: "الترايسبس (Triceps)", recoveryPercent: 45, status: "مجهد (تمرين اليوم)", color: "text-amber-400 bg-amber-500/10" },
-    { muscle: "الظهر (Back & Lats)", recoveryPercent: 85, status: "مستشفى تماماً", color: "text-emerald-400 bg-emerald-500/10" },
-    { muscle: "البايسبس (Biceps)", recoveryPercent: 90, status: "مستشفى تماماً", color: "text-emerald-400 bg-emerald-500/10" },
-    { muscle: "الأرجل (Legs & Quads)", recoveryPercent: 95, status: "جاهز لتمرين الغد", color: "text-emerald-400 bg-emerald-500/10" },
-  ]
+    {
+      muscle: "الصدر (Chest)",
+      recoveryPercent: 35,
+      status: "مجهد (تمرين اليوم)",
+      color: "text-rose-400 bg-rose-500/10",
+    },
+    {
+      muscle: "الأكتاف (Shoulders)",
+      recoveryPercent: 40,
+      status: "مجهد (تمرين اليوم)",
+      color: "text-rose-400 bg-rose-500/10",
+    },
+    {
+      muscle: "الترايسبس (Triceps)",
+      recoveryPercent: 45,
+      status: "مجهد (تمرين اليوم)",
+      color: "text-amber-400 bg-amber-500/10",
+    },
+    {
+      muscle: "الظهر (Back & Lats)",
+      recoveryPercent: 85,
+      status: "مستشفى تماماً",
+      color: "text-emerald-400 bg-emerald-500/10",
+    },
+    {
+      muscle: "البايسبس (Biceps)",
+      recoveryPercent: 90,
+      status: "مستشفى تماماً",
+      color: "text-emerald-400 bg-emerald-500/10",
+    },
+    {
+      muscle: "الأرجل (Legs & Quads)",
+      recoveryPercent: 95,
+      status: "جاهز لتمرين الغد",
+      color: "text-emerald-400 bg-emerald-500/10",
+    },
+  ],
 };
 
 // Legacy Nutrition export — emptied so new/empty users never receive demo meals or fake consumption
@@ -682,57 +1154,158 @@ export const EXPENSES_DATA = {
   dailyAverageSpent: 114,
   todaySpent: 95,
   categories: [
-    { name: "طعام ومطاعم", spent: 1420, budget: 1800, color: "#f97316", percent: 78 },
-    { name: "صحة ومكملات وجيم", spent: 680, budget: 900, color: "#10b981", percent: 75 },
-    { name: "مواصلات ووقود", spent: 480, budget: 700, color: "#06b6d4", percent: 68 },
-    { name: "تطوير واشتراكات تقنية", spent: 390, budget: 500, color: "#8b5cf6", percent: 78 },
-    { name: "فواتير ومستلزمات", spent: 450, budget: 600, color: "#eab308", percent: 75 },
+    {
+      name: "طعام ومطاعم",
+      spent: 1420,
+      budget: 1800,
+      color: "#f97316",
+      percent: 78,
+    },
+    {
+      name: "صحة ومكملات وجيم",
+      spent: 680,
+      budget: 900,
+      color: "#10b981",
+      percent: 75,
+    },
+    {
+      name: "مواصلات ووقود",
+      spent: 480,
+      budget: 700,
+      color: "#06b6d4",
+      percent: 68,
+    },
+    {
+      name: "تطوير واشتراكات تقنية",
+      spent: 390,
+      budget: 500,
+      color: "#8b5cf6",
+      percent: 78,
+    },
+    {
+      name: "فواتير ومستلزمات",
+      spent: 450,
+      budget: 600,
+      color: "#eab308",
+      percent: 75,
+    },
   ],
   transactions: [
-    { id: 101, title: "قهوة الصباح المختصة V60 وتمرة", amount: 18, category: "طعام ومطاعم", date: "2026-11-05", time: "07:30" },
-    { id: 102, title: "وجبة غداء صحي بروتيني", amount: 45, category: "طعام ومطاعم", date: "2026-11-05", time: "14:15" },
-    { id: 103, title: "تعبئة وقود بنزين", amount: 32, category: "مواصلات ووقود", date: "2026-11-05", time: "18:00" },
-    { id: 104, title: "مكمل غذائي بروتيني وي أيزوليت", amount: 140, category: "صحة ومكملات وجيم", date: "2026-11-04", time: "12:45" },
-    { id: 105, title: "اشتراك سحابي GitHub Copilot / Cursor", amount: 75, category: "تطوير واشتراكات تقنية", date: "2026-11-03", time: "11:00" },
-    { id: 106, title: "مشتريات بقالة أسبوعية صحية", amount: 210, category: "طعام ومطاعم", date: "2026-11-02", time: "19:00" },
-  ]
+    {
+      id: 101,
+      title: "قهوة الصباح المختصة V60 وتمرة",
+      amount: 18,
+      category: "طعام ومطاعم",
+      date: "2026-11-05",
+      time: "07:30",
+    },
+    {
+      id: 102,
+      title: "وجبة غداء صحي بروتيني",
+      amount: 45,
+      category: "طعام ومطاعم",
+      date: "2026-11-05",
+      time: "14:15",
+    },
+    {
+      id: 103,
+      title: "تعبئة وقود بنزين",
+      amount: 32,
+      category: "مواصلات ووقود",
+      date: "2026-11-05",
+      time: "18:00",
+    },
+    {
+      id: 104,
+      title: "مكمل غذائي بروتيني وي أيزوليت",
+      amount: 140,
+      category: "صحة ومكملات وجيم",
+      date: "2026-11-04",
+      time: "12:45",
+    },
+    {
+      id: 105,
+      title: "اشتراك سحابي GitHub Copilot / Cursor",
+      amount: 75,
+      category: "تطوير واشتراكات تقنية",
+      date: "2026-11-03",
+      time: "11:00",
+    },
+    {
+      id: 106,
+      title: "مشتريات بقالة أسبوعية صحية",
+      amount: 210,
+      category: "طعام ومطاعم",
+      date: "2026-11-02",
+      time: "19:00",
+    },
+  ],
 };
 
 // Life Analytics Correlations and Metrics
 export const LIFE_ANALYTICS_DATA = {
   overallLifeScore: 92,
   pillars: [
-    { name: "الروحانية والعبادات", score: 98, status: "استثنائي", color: "emerald" },
-    { name: "اللياقة والصحة الجسدية", score: 91, status: "ممتاز", color: "orange" },
-    { name: "العمل العميق والإنتاجية", score: 89, status: "مرتفع جداً", color: "cyan" },
-    { name: "الانضباط ومقاومة العادات", score: 95, status: "مثالي", color: "rose" },
-    { name: "الوعي المالي والميزانية", score: 88, status: "منضبط", color: "amber" },
+    {
+      name: "الروحانية والعبادات",
+      score: 98,
+      status: "استثنائي",
+      color: "emerald",
+    },
+    {
+      name: "اللياقة والصحة الجسدية",
+      score: 91,
+      status: "ممتاز",
+      color: "orange",
+    },
+    {
+      name: "العمل العميق والإنتاجية",
+      score: 89,
+      status: "مرتفع جداً",
+      color: "cyan",
+    },
+    {
+      name: "الانضباط ومقاومة العادات",
+      score: 95,
+      status: "مثالي",
+      color: "rose",
+    },
+    {
+      name: "الوعي المالي والميزانية",
+      score: 88,
+      status: "منضبط",
+      color: "amber",
+    },
   ],
   correlations: [
     {
       title: "صلاة الفجر في المسجد ↔ ساعات العمل العميق",
       impact: "+42%",
-      description: "في الأيام التي تحضر فيها الفجر جماعة وتبدأ باكراً، يزيد متوسط ساعات برمجتك المركزة بنسبة 42% مع انعدام التسويف.",
+      description:
+        "في الأيام التي تحضر فيها الفجر جماعة وتبدأ باكراً، يزيد متوسط ساعات برمجتك المركزة بنسبة 42% مع انعدام التسويف.",
       positive: true,
     },
     {
       title: "جلسة تمرين الجيم قبل 4 عصراً ↔ جودة النوم الليلي",
       impact: "+35%",
-      description: "التمرين في وقت مبكر من اليوم يرفع نسبة النوم العميق بمقدار ساعة إضافية مقارنة بالتمارين الليلية المتأخرة.",
+      description:
+        "التمرين في وقت مبكر من اليوم يرفع نسبة النوم العميق بمقدار ساعة إضافية مقارنة بالتمارين الليلية المتأخرة.",
       positive: true,
     },
     {
       title: "التعافي من التدخين ↔ استقرار سرعة الجري وضربات القلب",
       impact: "+28%",
-      description: "بعد إتمام 90 يوماً من النقاء، تحسنت وتيرة الجري بمعدل 45 ثانية للكيلومتر مع انخفاض متوسط ضربات القلب بـ 12 نبضة/د.",
+      description:
+        "بعد إتمام 90 يوماً من النقاء، تحسنت وتيرة الجري بمعدل 45 ثانية للكيلومتر مع انخفاض متوسط ضربات القلب بـ 12 نبضة/د.",
       positive: true,
     },
     {
       title: "إغلاق السوشيال ميديا بعد 9 مساءً ↔ سهولة الاستيقاظ",
       impact: "+50%",
-      description: "الابتعاد عن شاشات الهاتف قبل النوم بساعة يقلل وقت الاستغراق في النوم إلى 8 دقائق فقط.",
+      description:
+        "الابتعاد عن شاشات الهاتف قبل النوم بساعة يقلل وقت الاستغراق في النوم إلى 8 دقائق فقط.",
       positive: true,
-    }
+    },
   ],
   weeklyTimeDistribution: [
     { category: "عمل وبرمجة عميقة", hours: 26, percent: 35, color: "#06b6d4" },
@@ -740,6 +1313,5 @@ export const LIFE_ANALYTICS_DATA = {
     { category: "عبادات وأذكار", hours: 9, percent: 12, color: "#10b981" },
     { category: "قراءة وتطوير ذاتي", hours: 6, percent: 8, color: "#8b5cf6" },
     { category: "نوم واستشفاء", hours: 50, percent: 67, color: "#0284c7" },
-  ]
+  ],
 };
-

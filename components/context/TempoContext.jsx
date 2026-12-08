@@ -1,6 +1,13 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect, useRef, useMemo } from "react";
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useRef,
+  useMemo,
+} from "react";
 import {
   STORAGE_KEY,
   STORAGE_VERSION,
@@ -13,9 +20,7 @@ import {
   DEFAULT_PRAYER_SCHEDULE,
   calculatePace,
 } from "../data/storage";
-import {
-  INITIAL_JOURNAL_DATABASE,
-} from "../data/mockData";
+import { INITIAL_JOURNAL_DATABASE } from "../data/mockData";
 import { getLocalDateString as getTzLocalDateString } from "@/lib/dates";
 import {
   calculateNutritionPlan,
@@ -49,11 +54,15 @@ import SmokingEventModal from "../smoking/SmokingEventModal";
 import RunningSessionModal from "../running/RunningSessionModal";
 import GymSessionModal from "../gym/GymSessionModal";
 import { useLocalSession } from "@/hooks/useLocalSession";
-import { localDomainRepo, localOutboxRepo, localSyncMetaRepo } from "@/lib/local-db";
+import {
+  localDomainRepo,
+  localOutboxRepo,
+  localSyncMetaRepo,
+} from "@/lib/local-db";
 import { syncEngine } from "@/lib/sync/sync-engine";
 import { activeTimerEngine } from "@/lib/timer/active-timer";
 
-const AtharContext = createContext(null);
+const TempoContext = createContext(null);
 
 const LEGACY_SEED_EXPENSE_IDS = new Set([101, 102, 103, 104, 105, 106]);
 
@@ -65,10 +74,34 @@ export const EMPTY_EXPENSES_DATA = {
   todaySpent: 0,
   categories: [
     { name: "طعام ومطاعم", budget: 0, spent: 0, percent: 0, color: "#f59e0b" },
-    { name: "صحة ومكملات وجيم", budget: 0, spent: 0, percent: 0, color: "#10b981" },
-    { name: "مواصلات ووقود", budget: 0, spent: 0, percent: 0, color: "#3b82f6" },
-    { name: "تطوير واشتراكات تقنية", budget: 0, spent: 0, percent: 0, color: "#8b5cf6" },
-    { name: "فواتير ومستلزمات", budget: 0, spent: 0, percent: 0, color: "#ec4899" },
+    {
+      name: "صحة ومكملات وجيم",
+      budget: 0,
+      spent: 0,
+      percent: 0,
+      color: "#10b981",
+    },
+    {
+      name: "مواصلات ووقود",
+      budget: 0,
+      spent: 0,
+      percent: 0,
+      color: "#3b82f6",
+    },
+    {
+      name: "تطوير واشتراكات تقنية",
+      budget: 0,
+      spent: 0,
+      percent: 0,
+      color: "#8b5cf6",
+    },
+    {
+      name: "فواتير ومستلزمات",
+      budget: 0,
+      spent: 0,
+      percent: 0,
+      color: "#ec4899",
+    },
   ],
   transactions: [],
 };
@@ -98,14 +131,21 @@ function sanitizeLegacyExpenses(raw) {
     return !(Number.isInteger(numId) && LEGACY_SEED_EXPENSE_IDS.has(numId));
   });
 
-  if (realTxs.length === 0 && Number(raw.monthlyBudget) === 5500 && Number(raw.monthlySpent) === 3420) {
+  if (
+    realTxs.length === 0 &&
+    Number(raw.monthlyBudget) === 5500 &&
+    Number(raw.monthlySpent) === 3420
+  ) {
     return EMPTY_EXPENSES_DATA;
   }
 
   return {
     ...EMPTY_EXPENSES_DATA,
     ...raw,
-    monthlyBudget: Number(raw.monthlyBudget) === 5500 && realTxs.length === 0 ? 0 : Number(raw.monthlyBudget || 0),
+    monthlyBudget:
+      Number(raw.monthlyBudget) === 5500 && realTxs.length === 0
+        ? 0
+        : Number(raw.monthlyBudget || 0),
     transactions: realTxs,
   };
 }
@@ -153,16 +193,24 @@ function normalizeUserPreferences(rawSettings) {
     };
   }
 
-  const cfg = rawSettings.dashboardConfig && typeof rawSettings.dashboardConfig === "object"
-    ? rawSettings.dashboardConfig
-    : rawSettings;
+  const cfg =
+    rawSettings.dashboardConfig &&
+    typeof rawSettings.dashboardConfig === "object"
+      ? rawSettings.dashboardConfig
+      : rawSettings;
 
   const countryDef =
-    getCountryByCodeOrName(rawSettings.countryCode || cfg.countryCode || cfg.country) ||
+    getCountryByCodeOrName(
+      rawSettings.countryCode || cfg.countryCode || cfg.country,
+    ) ||
     getCountryFromTimezone(rawSettings.timezone || cfg.timezone) ||
     getCountryByCodeOrName(defaults.countryCode);
 
-  const timezone = rawSettings.timezone || cfg.timezone || countryDef?.defaultTimezone || defaults.timezone;
+  const timezone =
+    rawSettings.timezone ||
+    cfg.timezone ||
+    countryDef?.defaultTimezone ||
+    defaults.timezone;
   const currencyAuto =
     rawSettings.currencyAuto !== undefined
       ? Boolean(rawSettings.currencyAuto)
@@ -196,7 +244,8 @@ function normalizeUserPreferences(rawSettings) {
     ...cfg,
     profileName: resolvedProfileName,
     profileImage: resolvedProfileImage,
-    monthlySalary: Number(cfg.monthlySalary ?? rawSettings.monthlySalary ?? 0) || 0,
+    monthlySalary:
+      Number(cfg.monthlySalary ?? rawSettings.monthlySalary ?? 0) || 0,
     countryCode: countryDef?.code || defaults.countryCode,
     country: countryDef?.nameAr || cfg.country || defaults.country,
     governorate:
@@ -205,12 +254,15 @@ function normalizeUserPreferences(rawSettings) {
       cfg.city ||
       countryDef?.defaultRegion ||
       defaults.governorate,
-    city: rawSettings.city !== undefined ? rawSettings.city || "" : cfg.city || "",
+    city:
+      rawSettings.city !== undefined ? rawSettings.city || "" : cfg.city || "",
     timezone,
-    timezoneAuto: cfg.timezoneAuto !== undefined ? Boolean(cfg.timezoneAuto) : true,
+    timezoneAuto:
+      cfg.timezoneAuto !== undefined ? Boolean(cfg.timezoneAuto) : true,
     currency: String(resolvedCurrency).toUpperCase(),
     currencyAuto,
-    prayerCalc: cfg.prayerCalc || countryDef?.defaultPrayerCalc || defaults.prayerCalc,
+    prayerCalc:
+      cfg.prayerCalc || countryDef?.defaultPrayerCalc || defaults.prayerCalc,
     prayerTrackingEnabled:
       rawSettings.prayerTrackingEnabled !== undefined
         ? Boolean(rawSettings.prayerTrackingEnabled)
@@ -236,12 +288,14 @@ function normalizeUserPreferences(rawSettings) {
   };
 }
 
-export function AtharProvider({ children }) {
+export function TempoProvider({ children }) {
   // Prevent hydration mismatch
   const [isMounted, setIsMounted] = useState(false);
 
   // Core App State (SSR safe static defaults)
-  const [appState, setAppState] = useState(() => getInitialAppState("2026-01-01"));
+  const [appState, setAppState] = useState(() =>
+    getInitialAppState("2026-01-01"),
+  );
   const [selectedDate, setSelectedDate] = useState("2026-01-01");
 
   // Live Timer tick state for smooth UI updates (rerenders active component each second)
@@ -276,7 +330,7 @@ export function AtharProvider({ children }) {
   const [expensesData, setExpensesData] = useState(EMPTY_EXPENSES_DATA);
   const [journalData, setJournalData] = useState(INITIAL_JOURNAL_DATABASE);
   const [userPreferences, setUserPreferences] = useState(() =>
-    normalizeUserPreferences(null)
+    normalizeUserPreferences(null),
   );
   const [domainsLoadedForUser, setDomainsLoadedForUser] = useState(null);
   const [domainsLoadError, setDomainsLoadError] = useState(false);
@@ -286,15 +340,19 @@ export function AtharProvider({ children }) {
     setDomainsLoadError(false);
     // 1. User-scoped settings (IDB -> scoped localStorage -> guest legacy fallback)
     let idbReadFailed = false;
-    let resolvedSettings = await localSyncMetaRepo.getUserSettings(uid).catch(() => {
-      idbReadFailed = true;
-      return null;
-    });
+    let resolvedSettings = await localSyncMetaRepo
+      .getUserSettings(uid)
+      .catch(() => {
+        idbReadFailed = true;
+        return null;
+      });
     if (!resolvedSettings && typeof window !== "undefined") {
       try {
         const scopedRaw =
-          localStorage.getItem(`athar_user_settings:${uid}`) ||
-          (uid === "guest" ? localStorage.getItem("athar_user_settings") : null);
+          localStorage.getItem(`tempo_user_settings:${uid}`) ||
+          (uid === "guest"
+            ? localStorage.getItem("tempo_user_settings")
+            : null);
         if (scopedRaw) resolvedSettings = JSON.parse(scopedRaw);
       } catch {}
     }
@@ -315,21 +373,36 @@ export function AtharProvider({ children }) {
       .catch(() => {});
     if (typeof window !== "undefined") {
       try {
-        localStorage.setItem(`athar_user_settings:${uid}`, JSON.stringify(activePrefs));
-        localStorage.setItem("athar_user_settings", JSON.stringify(activePrefs));
+        localStorage.setItem(
+          `tempo_user_settings:${uid}`,
+          JSON.stringify(activePrefs),
+        );
+        localStorage.setItem(
+          "tempo_user_settings",
+          JSON.stringify(activePrefs),
+        );
       } catch {}
     }
 
     // 2. Expenses (IndexedDB immediate source of truth per account)
-    const expRows = await localDomainRepo.getExpenseEntries(uid).catch(() => []);
+    const expRows = await localDomainRepo
+      .getExpenseEntries(uid)
+      .catch(() => []);
     const activeCurrency = activePrefs.currency || "EGP";
     let mergedExpenses = expRows;
-    if (mergedExpenses.length === 0 && uid === "guest" && typeof window !== "undefined") {
+    if (
+      mergedExpenses.length === 0 &&
+      uid === "guest" &&
+      typeof window !== "undefined"
+    ) {
       try {
-        const legacyExpRaw = localStorage.getItem("athar_expenses");
+        const legacyExpRaw = localStorage.getItem("tempo_expenses");
         if (legacyExpRaw) {
           const parsed = sanitizeLegacyExpenses(JSON.parse(legacyExpRaw));
-          if (Array.isArray(parsed.transactions) && parsed.transactions.length > 0) {
+          if (
+            Array.isArray(parsed.transactions) &&
+            parsed.transactions.length > 0
+          ) {
             mergedExpenses = parsed.transactions;
           }
         }
@@ -340,17 +413,20 @@ export function AtharProvider({ children }) {
       (r) =>
         (r.date || "").startsWith(currentMonthPrefix) &&
         (r.type || "expense") === "expense" &&
-        (r.currency || activeCurrency) === activeCurrency
+        (r.currency || activeCurrency) === activeCurrency,
     );
     const todaySpent = mergedExpenses
       .filter(
         (r) =>
           r.date === today &&
           (r.type || "expense") === "expense" &&
-          (r.currency || activeCurrency) === activeCurrency
+          (r.currency || activeCurrency) === activeCurrency,
       )
       .reduce((s, r) => s + Number(r.amount || 0), 0);
-    const monthlySpent = monthlyRows.reduce((s, r) => s + Number(r.amount || 0), 0);
+    const monthlySpent = monthlyRows.reduce(
+      (s, r) => s + Number(r.amount || 0),
+      0,
+    );
     const dayOfMonth = Math.max(1, Number(today.split("-")[2] || 1));
 
     setExpensesData({
@@ -375,11 +451,14 @@ export function AtharProvider({ children }) {
       })),
       todaySpent,
       monthlySpent,
-      dailyAverageSpent: monthlySpent > 0 ? Math.round(monthlySpent / dayOfMonth) : 0,
+      dailyAverageSpent:
+        monthlySpent > 0 ? Math.round(monthlySpent / dayOfMonth) : 0,
     });
 
     // 3. Meals (IndexedDB immediate source of truth per account — ZERO demo fallback)
-    const rawMealRows = await localDomainRepo.getMealEntries(uid).catch(() => []);
+    const rawMealRows = await localDomainRepo
+      .getMealEntries(uid)
+      .catch(() => []);
     for (const m of rawMealRows) {
       if (m?.id && DEMO_MEAL_IDS.has(String(m.id))) {
         void localDomainRepo.deleteMealEntry(m.id).catch(() => {});
@@ -391,24 +470,31 @@ export function AtharProvider({ children }) {
     if (uid === "guest" && typeof window !== "undefined") {
       try {
         const legacyRaw =
-          localStorage.getItem(`athar_nutrition:${uid}`) ||
-          localStorage.getItem("athar_nutrition");
+          localStorage.getItem(`tempo_nutrition:${uid}`) ||
+          localStorage.getItem("tempo_nutrition");
         if (legacyRaw) {
           const parsedLegacy = JSON.parse(legacyRaw);
-          const realLegacyMeals = filterRealMealsOnly(parsedLegacy?.meals || []).map((m) => ({
+          const realLegacyMeals = filterRealMealsOnly(
+            parsedLegacy?.meals || [],
+          ).map((m) => ({
             ...m,
             id: m.id || crypto.randomUUID(),
             userId: "guest",
             date: m.date || today,
           }));
           if (realLegacyMeals.length > 0 && cleanMeals.length === 0) {
-            await localDomainRepo.saveMealBatch(realLegacyMeals).catch(() => {});
+            await localDomainRepo
+              .saveMealBatch(realLegacyMeals)
+              .catch(() => {});
             cleanMeals = realLegacyMeals;
           }
           // Scrub legacy demo meals from localStorage so they never resurface
-          if (Array.isArray(parsedLegacy?.meals) && parsedLegacy.meals.some(isDemoMealRecord)) {
-            localStorage.removeItem("athar_nutrition");
-            localStorage.removeItem(`athar_nutrition:${uid}`);
+          if (
+            Array.isArray(parsedLegacy?.meals) &&
+            parsedLegacy.meals.some(isDemoMealRecord)
+          ) {
+            localStorage.removeItem("tempo_nutrition");
+            localStorage.removeItem(`tempo_nutrition:${uid}`);
           }
         }
       } catch {}
@@ -429,10 +515,14 @@ export function AtharProvider({ children }) {
       localSyncMetaRepo.getBodyWeights(uid).catch(() => []),
       localDomainRepo.getGymWorkouts(uid).catch(() => []),
     ]);
-    const syncedWeights = Array.isArray(activePrefs.bodyWeights) ? activePrefs.bodyWeights : [];
+    const syncedWeights = Array.isArray(activePrefs.bodyWeights)
+      ? activePrefs.bodyWeights
+      : [];
     const mergedWeights = mergeBodyWeights(idbWeights, syncedWeights);
     if (mergedWeights.length > 0) {
-      void localSyncMetaRepo.saveBodyWeights(uid, mergedWeights).catch(() => {});
+      void localSyncMetaRepo
+        .saveBodyWeights(uid, mergedWeights)
+        .catch(() => {});
     }
     setGymData({
       ...EMPTY_GYM_DATA,
@@ -490,7 +580,10 @@ export function AtharProvider({ children }) {
       };
       if (typeof window !== "undefined") {
         try {
-          localStorage.setItem(`${STORAGE_KEY}:${uid}`, JSON.stringify(baseAppState));
+          localStorage.setItem(
+            `${STORAGE_KEY}:${uid}`,
+            JSON.stringify(baseAppState),
+          );
           if (uid === "guest") persistState(baseAppState);
         } catch {}
       }
@@ -498,9 +591,9 @@ export function AtharProvider({ children }) {
     setAllWaterEntries(
       waterRows.sort((a, b) =>
         String(b.occurredAt || b.createdAt || "").localeCompare(
-          String(a.occurredAt || a.createdAt || "")
-        )
-      )
+          String(a.occurredAt || a.createdAt || ""),
+        ),
+      ),
     );
 
     if (gymRows.length > 0) {
@@ -508,7 +601,9 @@ export function AtharProvider({ children }) {
       for (const w of gymRows) {
         const dKey = w.date || today;
         const existingDay = nextRecords[dKey] || { gymSessions: [] };
-        const exists = (existingDay.gymSessions || []).some((s) => s.id === w.id);
+        const exists = (existingDay.gymSessions || []).some(
+          (s) => s.id === w.id,
+        );
         if (!exists) {
           nextRecords[dKey] = {
             ...existingDay,
@@ -543,20 +638,35 @@ export function AtharProvider({ children }) {
     if (typeof window !== "undefined") {
       const handlePrefsBroadcast = (ev) => {
         if (ev?.detail) {
-          setUserPreferences((prev) => normalizeUserPreferences({ ...prev, ...ev.detail }));
+          setUserPreferences((prev) =>
+            normalizeUserPreferences({ ...prev, ...ev.detail }),
+          );
         }
       };
       const handleQuotaWarning = (ev) => {
         showToast(
-          ev?.detail?.message || "مساحة التخزين المحلية في المتصفح ممتلئة تقريباً.",
-          "error"
+          ev?.detail?.message ||
+            "مساحة التخزين المحلية في المتصفح ممتلئة تقريباً.",
+          "error",
         );
       };
-      window.addEventListener("athar_preferences_updated", handlePrefsBroadcast);
-      window.addEventListener("athar_storage_quota_warning", handleQuotaWarning);
+      window.addEventListener(
+        "tempo_preferences_updated",
+        handlePrefsBroadcast,
+      );
+      window.addEventListener(
+        "tempo_storage_quota_warning",
+        handleQuotaWarning,
+      );
       return () => {
-        window.removeEventListener("athar_preferences_updated", handlePrefsBroadcast);
-        window.removeEventListener("athar_storage_quota_warning", handleQuotaWarning);
+        window.removeEventListener(
+          "tempo_preferences_updated",
+          handlePrefsBroadcast,
+        );
+        window.removeEventListener(
+          "tempo_storage_quota_warning",
+          handleQuotaWarning,
+        );
       };
     }
   }, []);
@@ -580,17 +690,24 @@ export function AtharProvider({ children }) {
       }
     };
 
-    window.addEventListener("athar_data_synced", handleSyncPullApplied);
+    window.addEventListener("tempo_data_synced", handleSyncPullApplied);
     return () => {
       cancelled = true;
-      window.removeEventListener("athar_data_synced", handleSyncPullApplied);
+      window.removeEventListener("tempo_data_synced", handleSyncPullApplied);
     };
   }, [isMounted, activeUserId]);
 
   useEffect(() => {
-    if (isMounted && typeof window !== "undefined" && loadedUserRef.current === activeUserId) {
+    if (
+      isMounted &&
+      typeof window !== "undefined" &&
+      loadedUserRef.current === activeUserId
+    ) {
       try {
-        localStorage.setItem(`athar_expenses:${activeUserId}`, JSON.stringify(expensesData));
+        localStorage.setItem(
+          `tempo_expenses:${activeUserId}`,
+          JSON.stringify(expensesData),
+        );
       } catch {}
     }
   }, [expensesData, isMounted, activeUserId]);
@@ -600,24 +717,38 @@ export function AtharProvider({ children }) {
     ? getTzLocalDateString(new Date(), activeTimezone)
     : "2026-01-01";
   const activeNutritionDate =
-    selectedDate && selectedDate !== "2026-01-01" ? selectedDate : todayLocalDate;
+    selectedDate && selectedDate !== "2026-01-01"
+      ? selectedDate
+      : todayLocalDate;
 
   const nutritionBreakdown = useMemo(
     () => calculateNutritionPlan(userPreferences?.nutritionProfile),
-    [userPreferences?.nutritionProfile]
+    [userPreferences?.nutritionProfile],
   );
 
   const nutritionData = useMemo(() => {
     const dateMeals = allMeals.filter((m) => m.date === activeNutritionDate);
-    const dateWater = allWaterEntries.filter((w) => w.date === activeNutritionDate);
+    const dateWater = allWaterEntries.filter(
+      (w) => w.date === activeNutritionDate,
+    );
     const waterMl = dateWater.reduce((s, w) => s + Number(w.amountMl || 0), 0);
     const waterLiters = Math.round((waterMl / 1000) * 100) / 100;
 
     const todayLogged = {
-      calories: Math.round(dateMeals.reduce((s, m) => s + Number(m.calories || 0), 0)),
-      protein: Math.round(dateMeals.reduce((s, m) => s + Number(m.protein || 0), 0) * 10) / 10,
-      carbs: Math.round(dateMeals.reduce((s, m) => s + Number(m.carbs || 0), 0) * 10) / 10,
-      fat: Math.round(dateMeals.reduce((s, m) => s + Number(m.fat || 0), 0) * 10) / 10,
+      calories: Math.round(
+        dateMeals.reduce((s, m) => s + Number(m.calories || 0), 0),
+      ),
+      protein:
+        Math.round(
+          dateMeals.reduce((s, m) => s + Number(m.protein || 0), 0) * 10,
+        ) / 10,
+      carbs:
+        Math.round(
+          dateMeals.reduce((s, m) => s + Number(m.carbs || 0), 0) * 10,
+        ) / 10,
+      fat:
+        Math.round(dateMeals.reduce((s, m) => s + Number(m.fat || 0), 0) * 10) /
+        10,
       waterMl,
       waterLiters,
     };
@@ -640,7 +771,8 @@ export function AtharProvider({ children }) {
       waterEntries: dateWater,
       allWaterEntries,
       breakdown: nutritionBreakdown,
-      profile: userPreferences?.nutritionProfile || createEmptyNutritionProfile(),
+      profile:
+        userPreferences?.nutritionProfile || createEmptyNutritionProfile(),
       nutritionPlans: Array.isArray(userPreferences?.nutritionPlans)
         ? userPreferences.nutritionPlans
         : [],
@@ -651,13 +783,19 @@ export function AtharProvider({ children }) {
         ? userPreferences.customFoods
         : [],
       nutritionDayStatus:
-        userPreferences?.nutritionDayStatus && typeof userPreferences.nutritionDayStatus === "object"
+        userPreferences?.nutritionDayStatus &&
+        typeof userPreferences.nutritionDayStatus === "object"
           ? userPreferences.nutritionDayStatus
           : {},
-      dayStatus: getDayStatusForDate(userPreferences?.nutritionDayStatus, activeNutritionDate),
+      dayStatus: getDayStatusForDate(
+        userPreferences?.nutritionDayStatus,
+        activeNutritionDate,
+      ),
       nutritionReady: isMounted && domainsLoadedForUser === activeUserId,
       nutritionLoadError: domainsLoadError,
-      isProfileCompleted: isNutritionProfileCompleted(userPreferences?.nutritionProfile),
+      isProfileCompleted: isNutritionProfileCompleted(
+        userPreferences?.nutritionProfile,
+      ),
       experienceMode: resolveNutritionExperienceMode({
         explicitMode: userPreferences?.nutritionExperienceMode,
         hasExistingMeals: allMeals.length > 0,
@@ -681,41 +819,72 @@ export function AtharProvider({ children }) {
   ]);
 
   useEffect(() => {
-    if (isMounted && typeof window !== "undefined" && loadedUserRef.current === activeUserId) {
+    if (
+      isMounted &&
+      typeof window !== "undefined" &&
+      loadedUserRef.current === activeUserId
+    ) {
       try {
         localStorage.setItem(
-          `athar_nutrition:${activeUserId}`,
+          `tempo_nutrition:${activeUserId}`,
           JSON.stringify({
             dailyTargets: nutritionData.dailyTargets,
             todayLogged: nutritionData.todayLogged,
             meals: allMeals,
-          })
+          }),
         );
       } catch {}
     }
-  }, [nutritionData.dailyTargets, nutritionData.todayLogged, allMeals, isMounted, activeUserId]);
+  }, [
+    nutritionData.dailyTargets,
+    nutritionData.todayLogged,
+    allMeals,
+    isMounted,
+    activeUserId,
+  ]);
 
   useEffect(() => {
-    if (isMounted && typeof window !== "undefined" && loadedUserRef.current === activeUserId) {
+    if (
+      isMounted &&
+      typeof window !== "undefined" &&
+      loadedUserRef.current === activeUserId
+    ) {
       try {
-        localStorage.setItem(`athar_journal:${activeUserId}`, JSON.stringify(journalData));
+        localStorage.setItem(
+          `tempo_journal:${activeUserId}`,
+          JSON.stringify(journalData),
+        );
       } catch {}
     }
   }, [journalData, isMounted, activeUserId]);
 
   useEffect(() => {
-    if (isMounted && typeof window !== "undefined" && loadedUserRef.current === activeUserId) {
+    if (
+      isMounted &&
+      typeof window !== "undefined" &&
+      loadedUserRef.current === activeUserId
+    ) {
       try {
-        localStorage.setItem(`athar_gym:${activeUserId}`, JSON.stringify(gymData));
+        localStorage.setItem(
+          `tempo_gym:${activeUserId}`,
+          JSON.stringify(gymData),
+        );
       } catch {}
     }
   }, [gymData, isMounted, activeUserId]);
 
   // Persist user-scoped appState on change
   useEffect(() => {
-    if (isMounted && typeof window !== "undefined" && loadedUserRef.current === activeUserId) {
+    if (
+      isMounted &&
+      typeof window !== "undefined" &&
+      loadedUserRef.current === activeUserId
+    ) {
       try {
-        localStorage.setItem(`${STORAGE_KEY}:${activeUserId}`, JSON.stringify(appState));
+        localStorage.setItem(
+          `${STORAGE_KEY}:${activeUserId}`,
+          JSON.stringify(appState),
+        );
         if (activeUserId === "guest") {
           persistState(appState);
         }
@@ -753,11 +922,36 @@ export function AtharProvider({ children }) {
     const schedule = appState.prayerSchedule || DEFAULT_PRAYER_SCHEDULE;
     return {
       prayers: {
-        fajr: { done: false, scheduledTime: schedule.fajr.scheduledTime, location: "mosque", onTime: true },
-        dhuhr: { done: false, scheduledTime: schedule.dhuhr.scheduledTime, location: "mosque", onTime: true },
-        asr: { done: false, scheduledTime: schedule.asr.scheduledTime, location: "work", onTime: true },
-        maghrib: { done: false, scheduledTime: schedule.maghrib.scheduledTime, location: "mosque", onTime: true },
-        isha: { done: false, scheduledTime: schedule.isha.scheduledTime, location: "home", onTime: true },
+        fajr: {
+          done: false,
+          scheduledTime: schedule.fajr.scheduledTime,
+          location: "mosque",
+          onTime: true,
+        },
+        dhuhr: {
+          done: false,
+          scheduledTime: schedule.dhuhr.scheduledTime,
+          location: "mosque",
+          onTime: true,
+        },
+        asr: {
+          done: false,
+          scheduledTime: schedule.asr.scheduledTime,
+          location: "work",
+          onTime: true,
+        },
+        maghrib: {
+          done: false,
+          scheduledTime: schedule.maghrib.scheduledTime,
+          location: "mosque",
+          onTime: true,
+        },
+        isha: {
+          done: false,
+          scheduledTime: schedule.isha.scheduledTime,
+          location: "home",
+          onTime: true,
+        },
       },
       sessions: [],
       gymSessions: [],
@@ -772,12 +966,19 @@ export function AtharProvider({ children }) {
   // ----------------------------------------------------
   // 1. UNIFIED TIMER SYSTEM (Timestamps as single source of truth)
   // ----------------------------------------------------
-  const startTimer = (type = "programming", title = "جلسة عمل عميق", metadata = {}) => {
+  const startTimer = (
+    type = "programming",
+    title = "جلسة عمل عميق",
+    metadata = {},
+  ) => {
     const taskTimer = activeTimerEngine.getSession();
-    if (taskTimer && (taskTimer.status === "running" || taskTimer.status === "paused")) {
+    if (
+      taskTimer &&
+      (taskTimer.status === "running" || taskTimer.status === "paused")
+    ) {
       showToast(
         `مؤقت المهمة "${taskTimer.taskTitle}" قيد التشغيل الآن — أوقفه أو أنهِه أولاً`,
-        "info"
+        "info",
       );
       return;
     }
@@ -790,7 +991,13 @@ export function AtharProvider({ children }) {
     const newTimer = {
       id: generateId("timer"),
       type,
-      title: title || (type === "gym" ? "جلسة تمرين" : type === "running" ? "تمرين جري" : "عمل عميق"),
+      title:
+        title ||
+        (type === "gym"
+          ? "جلسة تمرين"
+          : type === "running"
+            ? "تمرين جري"
+            : "عمل عميق"),
       startedAt: Date.now(),
       pausedAt: null,
       accumulatedMs: 0,
@@ -809,8 +1016,10 @@ export function AtharProvider({ children }) {
   const pauseTimer = () => {
     if (!appState.activeTimer || !appState.activeTimer.isRunning) return;
 
-    const currentSegment = Date.now() - (appState.activeTimer.startedAt || Date.now());
-    const totalAccumulated = (appState.activeTimer.accumulatedMs || 0) + Math.max(0, currentSegment);
+    const currentSegment =
+      Date.now() - (appState.activeTimer.startedAt || Date.now());
+    const totalAccumulated =
+      (appState.activeTimer.accumulatedMs || 0) + Math.max(0, currentSegment);
 
     setAppState((prev) => ({
       ...prev,
@@ -859,7 +1068,12 @@ export function AtharProvider({ children }) {
   };
 
   // Confirm finish and record to selected/today's date
-  const confirmFinishTimer = ({ durationSeconds, projectName, task, notes }) => {
+  const confirmFinishTimer = ({
+    durationSeconds,
+    projectName,
+    task,
+    notes,
+  }) => {
     const timer = appState.activeTimer;
     if (!timer) return;
 
@@ -871,8 +1085,13 @@ export function AtharProvider({ children }) {
         id: generateId("gym"),
         gymName: timer.metadata?.gymName || "النادي الرياضي",
         workoutType: projectName || "تمرين قوة",
-        startTime: new Date(Date.now() - durationSeconds * 1000).toLocaleTimeString("ar-SA", { hour: "2-digit", minute: "2-digit" }),
-        endTime: new Date().toLocaleTimeString("ar-SA", { hour: "2-digit", minute: "2-digit" }),
+        startTime: new Date(
+          Date.now() - durationSeconds * 1000,
+        ).toLocaleTimeString("ar-SA", { hour: "2-digit", minute: "2-digit" }),
+        endTime: new Date().toLocaleTimeString("ar-SA", {
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
         durationMinutes: Math.round(durationSeconds / 60),
         notes: notes || task,
       };
@@ -894,8 +1113,13 @@ export function AtharProvider({ children }) {
         distanceKm: Number(distance),
         durationSeconds,
         pace: calculatePace(distance, durationSeconds),
-        startTime: new Date(Date.now() - durationSeconds * 1000).toLocaleTimeString("ar-SA", { hour: "2-digit", minute: "2-digit" }),
-        endTime: new Date().toLocaleTimeString("ar-SA", { hour: "2-digit", minute: "2-digit" }),
+        startTime: new Date(
+          Date.now() - durationSeconds * 1000,
+        ).toLocaleTimeString("ar-SA", { hour: "2-digit", minute: "2-digit" }),
+        endTime: new Date().toLocaleTimeString("ar-SA", {
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
         location: timer.metadata?.location || "المضمار الرياضي",
         notes,
         calories: Math.round(Number(distance) * 72),
@@ -915,8 +1139,13 @@ export function AtharProvider({ children }) {
       const newSocial = {
         id: generateId("social"),
         platform: timer.metadata?.platform || "سوشيال ميديا",
-        startTime: new Date(Date.now() - durationSeconds * 1000).toLocaleTimeString("ar-SA", { hour: "2-digit", minute: "2-digit" }),
-        endTime: new Date().toLocaleTimeString("ar-SA", { hour: "2-digit", minute: "2-digit" }),
+        startTime: new Date(
+          Date.now() - durationSeconds * 1000,
+        ).toLocaleTimeString("ar-SA", { hour: "2-digit", minute: "2-digit" }),
+        endTime: new Date().toLocaleTimeString("ar-SA", {
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
         durationMinutes: Math.max(1, Math.round(durationSeconds / 60)),
         reason: task || "تصفح",
         notes,
@@ -928,7 +1157,10 @@ export function AtharProvider({ children }) {
           ...prev.recordsByDate,
           [todayStr]: {
             ...currentDay,
-            socialMediaSessions: [newSocial, ...(currentDay.socialMediaSessions || [])],
+            socialMediaSessions: [
+              newSocial,
+              ...(currentDay.socialMediaSessions || []),
+            ],
           },
         },
       }));
@@ -959,7 +1191,10 @@ export function AtharProvider({ children }) {
     }
 
     setFinishModalOpen(false);
-    showToast(`تم توثيق الجلسة بنجاح! المدة: ${Math.round(durationSeconds / 60)} دقيقة 🔥`, "success");
+    showToast(
+      `تم توثيق الجلسة بنجاح! المدة: ${Math.round(durationSeconds / 60)} دقيقة 🔥`,
+      "success",
+    );
   };
 
   // ----------------------------------------------------
@@ -979,9 +1214,10 @@ export function AtharProvider({ children }) {
     const updatedPrayer = {
       ...currentPrayer,
       name: schedule[prayerKey]?.name || prayerKey,
-      scheduledTime: schedule[prayerKey]?.scheduledTime || currentPrayer.scheduledTime,
+      scheduledTime:
+        schedule[prayerKey]?.scheduledTime || currentPrayer.scheduledTime,
       actualTime: isNowDone
-        ? (currentPrayer.actualTime || currentPrayer.scheduledTime)
+        ? currentPrayer.actualTime || currentPrayer.scheduledTime
         : currentPrayer.actualTime,
       done: isNowDone,
       onTime: true,
@@ -1002,7 +1238,12 @@ export function AtharProvider({ children }) {
       },
     }));
 
-    showToast(isNowDone ? `تم تحديد صلاة ${updatedPrayer.name || prayerKey} كمكتملة ✨` : `تم إلغاء تحديد الصلاة`, "success");
+    showToast(
+      isNowDone
+        ? `تم تحديد صلاة ${updatedPrayer.name || prayerKey} كمكتملة ✨`
+        : `تم إلغاء تحديد الصلاة`,
+      "success",
+    );
   };
 
   const openPrayerDetail = (prayerKey, dateStr = selectedDate) => {
@@ -1176,7 +1417,9 @@ export function AtharProvider({ children }) {
         ...prev.recordsByDate,
         [dateStr]: {
           ...day,
-          runningSessions: (day.runningSessions || []).filter((s) => s.id !== id),
+          runningSessions: (day.runningSessions || []).filter(
+            (s) => s.id !== id,
+          ),
         },
       },
     }));
@@ -1202,7 +1445,10 @@ export function AtharProvider({ children }) {
         },
       },
     }));
-    showToast(`تم توثيق جلسة ${session.platform} (${session.durationMinutes} د)`, "info");
+    showToast(
+      `تم توثيق جلسة ${session.platform} (${session.durationMinutes} د)`,
+      "info",
+    );
   };
 
   const deleteSocialMediaSession = (id, dateStr = selectedDate) => {
@@ -1213,7 +1459,9 @@ export function AtharProvider({ children }) {
         ...prev.recordsByDate,
         [dateStr]: {
           ...day,
-          socialMediaSessions: (day.socialMediaSessions || []).filter((s) => s.id !== id),
+          socialMediaSessions: (day.socialMediaSessions || []).filter(
+            (s) => s.id !== id,
+          ),
         },
       },
     }));
@@ -1240,7 +1488,10 @@ export function AtharProvider({ children }) {
         },
       },
     }));
-    showToast("تم توثيق الحدث بكل خصوصية. كل خطوة وعي تقربك من التمكين 🌿", "info");
+    showToast(
+      "تم توثيق الحدث بكل خصوصية. كل خطوة وعي تقربك من التمكين 🌿",
+      "info",
+    );
   };
 
   const deleteSmokingEvent = (id, dateStr = selectedDate) => {
@@ -1261,7 +1512,11 @@ export function AtharProvider({ children }) {
   // ----------------------------------------------------
   // 7. WATER / HYDRATION (Unified Canonical WaterEntry Store)
   // ----------------------------------------------------
-  const addWaterMl = (amountMlInput = 250, dateStr = activeNutritionDate, source = "nutrition") => {
+  const addWaterMl = (
+    amountMlInput = 250,
+    dateStr = activeNutritionDate,
+    source = "nutrition",
+  ) => {
     const amountMl = Math.round(Number(amountMlInput));
     if (!Number.isFinite(amountMl) || amountMl <= 0) return null;
 
@@ -1309,7 +1564,7 @@ export function AtharProvider({ children }) {
         .reduce((s, w) => s + Number(w.amountMl || 0), 0) + amountMl;
     showToast(
       `+${amountMl} مل ماء 💧 (إجمالي ${targetDate === todayLocalDate ? "اليوم" : targetDate}: ${(nextDayTotalMl / 1000).toFixed(2)} لتر)`,
-      "success"
+      "success",
     );
     return waterPayload;
   };
@@ -1415,7 +1670,11 @@ export function AtharProvider({ children }) {
   // 9. CUSTOM HABIT CREATION
   // ----------------------------------------------------
   const createCustomHabit = (habit) => {
-    const slug = habit.slug || habit.name.toLowerCase().replace(/\s+/g, "-") + "-" + Date.now().toString(36);
+    const slug =
+      habit.slug ||
+      habit.name.toLowerCase().replace(/\s+/g, "-") +
+        "-" +
+        Date.now().toString(36);
     const newHabit = {
       id: generateId("hab"),
       slug,
@@ -1450,12 +1709,19 @@ export function AtharProvider({ children }) {
       preferencesUpdatedAt: new Date().toISOString(),
     });
     setUserPreferences(nextPrefs);
-    await localSyncMetaRepo.saveUserSettings(activeUserId, nextPrefs).catch(() => {});
+    await localSyncMetaRepo
+      .saveUserSettings(activeUserId, nextPrefs)
+      .catch(() => {});
     if (typeof window !== "undefined") {
       try {
-        localStorage.setItem(`athar_user_settings:${activeUserId}`, JSON.stringify(nextPrefs));
-        localStorage.setItem("athar_user_settings", JSON.stringify(nextPrefs));
-        window.dispatchEvent(new CustomEvent("athar_preferences_updated", { detail: nextPrefs }));
+        localStorage.setItem(
+          `tempo_user_settings:${activeUserId}`,
+          JSON.stringify(nextPrefs),
+        );
+        localStorage.setItem("tempo_user_settings", JSON.stringify(nextPrefs));
+        window.dispatchEvent(
+          new CustomEvent("tempo_preferences_updated", { detail: nextPrefs }),
+        );
       } catch {}
     }
     if (!isGuestUser && sync) {
@@ -1504,7 +1770,9 @@ export function AtharProvider({ children }) {
     };
     setGymData((prev) => {
       const nextWeights = mergeBodyWeights([entry], prev.bodyWeights || []);
-      void localSyncMetaRepo.saveBodyWeights(activeUserId, nextWeights).catch(() => {});
+      void localSyncMetaRepo
+        .saveBodyWeights(activeUserId, nextWeights)
+        .catch(() => {});
       void updatePreferences({ bodyWeights: nextWeights }).catch(() => {});
       return {
         ...prev,
@@ -1517,7 +1785,9 @@ export function AtharProvider({ children }) {
   const deleteBodyWeight = (id) => {
     setGymData((prev) => {
       const nextWeights = (prev.bodyWeights || []).filter((w) => w.id !== id);
-      void localSyncMetaRepo.saveBodyWeights(activeUserId, nextWeights).catch(() => {});
+      void localSyncMetaRepo
+        .saveBodyWeights(activeUserId, nextWeights)
+        .catch(() => {});
       void updatePreferences({ bodyWeights: nextWeights }).catch(() => {});
       return {
         ...prev,
@@ -1531,7 +1801,7 @@ export function AtharProvider({ children }) {
     const expenseId = crypto.randomUUID();
     const txDate = expense.date || selectedDate || getLocalDateString();
     const txCurrency = String(
-      expense.currency || userPreferences.currency || "EGP"
+      expense.currency || userPreferences.currency || "EGP",
     ).toUpperCase();
     const txType = expense.type === "income" ? "income" : "expense";
     const newTx = {
@@ -1542,13 +1812,17 @@ export function AtharProvider({ children }) {
       type: txType,
       category: expense.category,
       date: txDate,
-      time: new Date().toLocaleTimeString("ar-u-nu-latn", { hour: "2-digit", minute: "2-digit" }),
+      time: new Date().toLocaleTimeString("ar-u-nu-latn", {
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
     };
 
     setExpensesData((prev) => {
       const updatedTxs = [newTx, ...prev.transactions];
       const countsTowardPrimarySpend =
-        txType === "expense" && txCurrency === (userPreferences.currency || "EGP");
+        txType === "expense" &&
+        txCurrency === (userPreferences.currency || "EGP");
       const newTodaySpent = countsTowardPrimarySpend
         ? prev.todaySpent + newTx.amount
         : prev.todaySpent;
@@ -1601,7 +1875,7 @@ export function AtharProvider({ children }) {
       txType === "income"
         ? `تم تسجيل دخل بقيمة ${formattedAmount}`
         : `تم تسجيل مصروف بقيمة ${formattedAmount} 💳`,
-      "success"
+      "success",
     );
   };
 
@@ -1617,13 +1891,17 @@ export function AtharProvider({ children }) {
       const updatedCats = prev.categories.map((c) => {
         if (
           removed &&
-          (c.name.includes(removed.category) || (removed.category || "").includes(c.name))
+          (c.name.includes(removed.category) ||
+            (removed.category || "").includes(c.name))
         ) {
           const newSpent = Math.max(0, c.spent - removedAmount);
           return {
             ...c,
             spent: newSpent,
-            percent: Math.min(100, Math.round((newSpent / (c.budget || 1)) * 100)),
+            percent: Math.min(
+              100,
+              Math.round((newSpent / (c.budget || 1)) * 100),
+            ),
           };
         }
         return c;
@@ -1631,8 +1909,12 @@ export function AtharProvider({ children }) {
 
       return {
         ...prev,
-        transactions: prev.transactions.filter((t) => String(t.id) !== targetId),
-        todaySpent: isToday ? Math.max(0, prev.todaySpent - removedAmount) : prev.todaySpent,
+        transactions: prev.transactions.filter(
+          (t) => String(t.id) !== targetId,
+        ),
+        todaySpent: isToday
+          ? Math.max(0, prev.todaySpent - removedAmount)
+          : prev.todaySpent,
         monthlySpent: Math.max(0, prev.monthlySpent - removedAmount),
         categories: updatedCats,
       };
@@ -1668,7 +1950,8 @@ export function AtharProvider({ children }) {
   };
 
   const saveNutritionProfileDraft = async (profilePatch) => {
-    const currentProfile = userPreferences?.nutritionProfile || createEmptyNutritionProfile();
+    const currentProfile =
+      userPreferences?.nutritionProfile || createEmptyNutritionProfile();
     const nextProfile = {
       ...currentProfile,
       ...profilePatch,
@@ -1681,13 +1964,14 @@ export function AtharProvider({ children }) {
       {
         nutritionProfile: nextProfile,
       },
-      { sync: false }
+      { sync: false },
     );
     return nextProfile;
   };
 
   const saveNutritionProfile = async (profilePatch, options = {}) => {
-    const currentProfile = userPreferences?.nutritionProfile || createEmptyNutritionProfile();
+    const currentProfile =
+      userPreferences?.nutritionProfile || createEmptyNutritionProfile();
     const nowIso = new Date().toISOString();
     const candidateProfile = {
       ...currentProfile,
@@ -1705,7 +1989,9 @@ export function AtharProvider({ children }) {
       ...candidateProfile,
       setupCompleted: completedFlag,
       setupCompletedAt: completedFlag
-        ? profilePatch?.setupCompletedAt || currentProfile?.setupCompletedAt || nowIso
+        ? profilePatch?.setupCompletedAt ||
+          currentProfile?.setupCompletedAt ||
+          nowIso
         : null,
     };
     const nextSnapshots = {
@@ -1720,16 +2006,25 @@ export function AtharProvider({ children }) {
 
     if (options.syncWeightToGym && Number(nextProfile.weightKg) > 0) {
       const latestGym = gymData?.bodyWeights?.[0];
-      if (!latestGym || Math.abs(Number(latestGym.weightKg) - Number(nextProfile.weightKg)) >= 0.05) {
+      if (
+        !latestGym ||
+        Math.abs(Number(latestGym.weightKg) - Number(nextProfile.weightKg)) >=
+          0.05
+      ) {
         const entry = {
           id: generateId("bw"),
           weightKg: Number(nextProfile.weightKg),
           date: todayLocalDate,
           createdAt: new Date().toISOString(),
         };
-        const nextWeights = mergeBodyWeights([entry], gymData?.bodyWeights || []);
+        const nextWeights = mergeBodyWeights(
+          [entry],
+          gymData?.bodyWeights || [],
+        );
         setGymData((prev) => ({ ...prev, bodyWeights: nextWeights }));
-        void localSyncMetaRepo.saveBodyWeights(activeUserId, nextWeights).catch(() => {});
+        void localSyncMetaRepo
+          .saveBodyWeights(activeUserId, nextWeights)
+          .catch(() => {});
         void updatePreferences({
           nutritionProfile: nextProfile,
           nutritionTargetSnapshots: nextSnapshots,
@@ -1743,7 +2038,12 @@ export function AtharProvider({ children }) {
   };
 
   const saveNutritionExperienceMode = async (mode) => {
-    if (mode !== "calculator_only" && mode !== "diet_builder" && mode !== "full_tracking") return;
+    if (
+      mode !== "calculator_only" &&
+      mode !== "diet_builder" &&
+      mode !== "full_tracking"
+    )
+      return;
     await updatePreferences({ nutritionExperienceMode: mode });
     showToast(
       mode === "calculator_only"
@@ -1751,7 +2051,7 @@ export function AtharProvider({ children }) {
         : mode === "diet_builder"
           ? "تم فتح باني النظام الغذائي"
           : "تم تفعيل نظام المتابعة الكامل",
-      "success"
+      "success",
     );
   };
 
@@ -1771,19 +2071,25 @@ export function AtharProvider({ children }) {
 
   const saveCustomFoods = async (nextCustomFoods) => {
     await updatePreferences({ customFoods: nextCustomFoods });
-    void localSyncMetaRepo.saveCustomFoods(activeUserId, nextCustomFoods).catch(() => {});
+    void localSyncMetaRepo
+      .saveCustomFoods(activeUserId, nextCustomFoods)
+      .catch(() => {});
     showToast("تم حفظ الطعام المخصص (مُعرّف كمُدخل يدوي)", "success");
   };
 
   const saveNutritionDayStatus = async (dateStr, statusPatch) => {
     const targetDate = dateStr || activeNutritionDate || todayLocalDate;
     const currentMap =
-      userPreferences?.nutritionDayStatus && typeof userPreferences.nutritionDayStatus === "object"
+      userPreferences?.nutritionDayStatus &&
+      typeof userPreferences.nutritionDayStatus === "object"
         ? userPreferences.nutritionDayStatus
         : {};
     const nextEntry = {
       offPlan: Boolean(statusPatch?.offPlan),
-      reason: typeof statusPatch?.reason === "string" ? statusPatch.reason.trim() : "",
+      reason:
+        typeof statusPatch?.reason === "string"
+          ? statusPatch.reason.trim()
+          : "",
       updatedAt: new Date().toISOString(),
     };
     const nextMap = { ...currentMap };
@@ -1797,7 +2103,7 @@ export function AtharProvider({ children }) {
       nextEntry.offPlan
         ? "تم تسجيل اليوم كـ «خارج خطتي» — خطتك محفوظة كما هي"
         : "تمت إعادة اليوم للوضع المعتاد",
-      "info"
+      "info",
     );
   };
 
@@ -1872,9 +2178,18 @@ export function AtharProvider({ children }) {
     if (!existing) return null;
 
     const nowIso = new Date().toISOString();
-    const nextSourcePlanId = updates.sourcePlanId !== undefined ? updates.sourcePlanId : existing.sourcePlanId;
-    const nextIsEstimated = updates.isEstimated !== undefined ? Boolean(updates.isEstimated) : existing.isEstimated;
-    const nextEntrySource = updates.entrySource !== undefined ? updates.entrySource : existing.entrySource;
+    const nextSourcePlanId =
+      updates.sourcePlanId !== undefined
+        ? updates.sourcePlanId
+        : existing.sourcePlanId;
+    const nextIsEstimated =
+      updates.isEstimated !== undefined
+        ? Boolean(updates.isEstimated)
+        : existing.isEstimated;
+    const nextEntrySource =
+      updates.entrySource !== undefined
+        ? updates.entrySource
+        : existing.entrySource;
     const updatedMeal = normalizeMealRecord({
       ...existing,
       ...updates,
@@ -1982,7 +2297,7 @@ export function AtharProvider({ children }) {
       const updatedExercises = plan.exercises.map((ex) => {
         if (ex.id === exerciseId) {
           const updatedSets = ex.sets.map((s) =>
-            s.set === setNumber ? { ...s, completed: !s.completed } : s
+            s.set === setNumber ? { ...s, completed: !s.completed } : s,
           );
           return { ...ex, sets: updatedSets };
         }
@@ -1993,7 +2308,7 @@ export function AtharProvider({ children }) {
         todayWorkoutPlan: {
           ...plan,
           exercises: updatedExercises,
-        }
+        },
       };
     });
     showToast("تم تحديث حالة الجولة! 💪", "success");
@@ -2016,8 +2331,8 @@ export function AtharProvider({ children }) {
           deepWork: [],
           healthFitness: [],
           expenses: [],
-          reflections: []
-        }
+          reflections: [],
+        },
       };
 
       const sectionItems = currentDay.sections[sectionKey] || [];
@@ -2033,8 +2348,8 @@ export function AtharProvider({ children }) {
           sections: {
             ...currentDay.sections,
             [sectionKey]: updatedSection,
-          }
-        }
+          },
+        },
       };
     });
     showToast("تمت إضافة التدوينة إلى اليومية بنجاح ✍️", "success");
@@ -2054,8 +2369,8 @@ export function AtharProvider({ children }) {
           sections: {
             ...currentDay.sections,
             [sectionKey]: updatedSection,
-          }
-        }
+          },
+        },
       };
     });
     showToast("تم حذف التدوينة", "info");
@@ -2075,14 +2390,14 @@ export function AtharProvider({ children }) {
   const elapsedSeconds = calculateElapsedSeconds(appState.activeTimer);
 
   return (
-    <AtharContext.Provider
+    <TempoContext.Provider
       value={{
         isMounted,
         appState,
         selectedDate,
         setSelectedDate,
         getDayRecords,
-        
+
         // Unified Timer
         activeTimer: appState.activeTimer,
         elapsedSeconds,
@@ -2091,7 +2406,7 @@ export function AtharProvider({ children }) {
         resumeTimer,
         requestFinishTimer,
         cancelTimer,
-        
+
         // Prayers
         prayerSchedule: appState.prayerSchedule || DEFAULT_PRAYER_SCHEDULE,
         togglePrayerQuick,
@@ -2099,33 +2414,33 @@ export function AtharProvider({ children }) {
         savePrayerRecord,
         updatePrayerSchedule,
         openPrayerScheduleModal: () => setPrayerScheduleModalOpen(true),
-        
+
         // Gym
         addGymSession,
         deleteGymSession,
         openGymModal: () => setGymModalOpen(true),
-        
+
         // Running
         addRunningSession,
         deleteRunningSession,
         openRunningModal: () => setRunningModalOpen(true),
-        
+
         // Social Media
         addSocialMediaSession,
         deleteSocialMediaSession,
         openSocialModal: () => setSocialModalOpen(true),
-        
+
         // Smoking
         addSmokingEvent,
         deleteSmokingEvent,
         openSmokingModal: () => setSmokingModalOpen(true),
-        
+
         // Water
         addWaterCup,
-        
+
         // General Sessions
         deleteSession,
-        
+
         // Habits
         habits: appState.habits,
         createCustomHabit,
@@ -2171,13 +2486,13 @@ export function AtharProvider({ children }) {
         // Gym Sets
         gymData,
         toggleGymSet,
-        
+
         // Quick Log
         quickLogModalOpen,
         quickLogInitialTab,
         openQuickLog,
         closeQuickLog,
-        
+
         // Feedback Toast
         toast,
         showToast,
@@ -2206,7 +2521,9 @@ export function AtharProvider({ children }) {
           isOpen={Boolean(prayerDetailModalData)}
           prayerKey={prayerDetailModalData.prayerKey}
           prayerData={prayerDetailModalData.data}
-          onSave={(key, rec) => savePrayerRecord(key, rec, prayerDetailModalData.dateStr)}
+          onSave={(key, rec) =>
+            savePrayerRecord(key, rec, prayerDetailModalData.dateStr)
+          }
           onClose={() => setPrayerDetailModalData(null)}
         />
       )}
@@ -2246,14 +2563,14 @@ export function AtharProvider({ children }) {
         onSaveSession={(sess) => addGymSession(sess)}
         onClose={() => setGymModalOpen(false)}
       />
-    </AtharContext.Provider>
+    </TempoContext.Provider>
   );
 }
 
-export function useAthar() {
-  const context = useContext(AtharContext);
+export function useTempo() {
+  const context = useContext(TempoContext);
   if (!context) {
-    throw new Error("useAthar must be used within an AtharProvider");
+    throw new Error("useTempo must be used within a TempoProvider");
   }
   return context;
 }

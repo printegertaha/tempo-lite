@@ -58,7 +58,7 @@ export interface SnapStepResult extends PhysicsState {
   settled: boolean;
 }
 
-export const BUBBLE_PREFS_KEY = "athar_task_bubble_prefs_v1";
+export const BUBBLE_PREFS_KEY = "tempo_task_bubble_prefs_v1";
 
 /** Movement threshold (px) distinguishing a tap/click from a real drag */
 export const DRAG_THRESHOLD_PX = 6;
@@ -101,7 +101,7 @@ export function computeViewportBounds(
   viewportHeight: number,
   bubbleWidth: number,
   bubbleHeight: number,
-  safeInsets: SafeInsets = { top: 0, right: 0, bottom: 0, left: 0 }
+  safeInsets: SafeInsets = { top: 0, right: 0, bottom: 0, left: 0 },
 ): ViewportBounds {
   const w = Math.max(1, viewportWidth);
   const h = Math.max(1, viewportHeight);
@@ -110,9 +110,15 @@ export function computeViewportBounds(
   const edgeMargin = w < 640 ? 10 : 14;
 
   const minX = edgeMargin + Math.max(0, safeInsets.left);
-  const maxX = Math.max(minX, w - bw - edgeMargin - Math.max(0, safeInsets.right));
+  const maxX = Math.max(
+    minX,
+    w - bw - edgeMargin - Math.max(0, safeInsets.right),
+  );
   const minY = edgeMargin + Math.max(0, safeInsets.top);
-  const maxY = Math.max(minY, h - bh - edgeMargin - Math.max(0, safeInsets.bottom));
+  const maxY = Math.max(
+    minY,
+    h - bh - edgeMargin - Math.max(0, safeInsets.bottom),
+  );
 
   return {
     minX,
@@ -129,7 +135,7 @@ export function computeViewportBounds(
 export function clampPosition(
   x: number,
   y: number,
-  bounds: ViewportBounds
+  bounds: ViewportBounds,
 ): { x: number; y: number } {
   return {
     x: clamp(x, bounds.minX, bounds.maxX),
@@ -148,7 +154,7 @@ export function getDefaultAnchor(viewportWidth: number): RestingAnchor {
 
 export function anchorToPosition(
   anchor: RestingAnchor,
-  bounds: ViewportBounds
+  bounds: ViewportBounds,
 ): { x: number; y: number } {
   const r = clamp(Number.isFinite(anchor.ratio) ? anchor.ratio : 0.5, 0, 1);
   const spanX = bounds.maxX - bounds.minX;
@@ -170,7 +176,7 @@ export function anchorToPosition(
 export function findNearestEdgeTarget(
   x: number,
   y: number,
-  bounds: ViewportBounds
+  bounds: ViewportBounds,
 ): { edge: Edge; x: number; y: number } {
   const cx = clamp(x, bounds.minX, bounds.maxX);
   const cy = clamp(y, bounds.minY, bounds.maxY);
@@ -210,14 +216,15 @@ export function findNearestEdgeTarget(
 export function positionToAnchor(
   x: number,
   y: number,
-  bounds: ViewportBounds
+  bounds: ViewportBounds,
 ): RestingAnchor {
   const target = findNearestEdgeTarget(x, y, bounds);
   const spanX = bounds.maxX - bounds.minX;
   const spanY = bounds.maxY - bounds.minY;
 
   if (target.edge === "top" || target.edge === "bottom") {
-    const ratio = spanX > 0 ? clamp((target.x - bounds.minX) / spanX, 0, 1) : 0.5;
+    const ratio =
+      spanX > 0 ? clamp((target.x - bounds.minX) / spanX, 0, 1) : 0.5;
     return { edge: target.edge, ratio };
   }
 
@@ -232,7 +239,7 @@ export function positionToAnchor(
  */
 export function estimateReleaseVelocity(
   samples: readonly PointerSample[],
-  nowMs: number
+  nowMs: number,
 ): { vx: number; vy: number } {
   if (samples.length < 2) {
     return { vx: 0, vy: 0 };
@@ -278,12 +285,16 @@ export function estimateReleaseVelocity(
 export function stepGlidePhysics(
   state: PhysicsState,
   dtSeconds: number,
-  bounds: ViewportBounds
+  bounds: ViewportBounds,
 ): GlideStepResult {
   const dt = Math.min(Math.max(dtSeconds, 0), 0.05);
   if (dt <= 0) {
     const speed = Math.hypot(state.vx, state.vy);
-    return { ...state, bounced: false, shouldSnap: speed < SNAP_SPEED_THRESHOLD };
+    return {
+      ...state,
+      bounced: false,
+      shouldSnap: speed < SNAP_SPEED_THRESHOLD,
+    };
   }
 
   const decay = Math.exp(-FRICTION_RATE * dt);
@@ -297,13 +308,21 @@ export function stepGlidePhysics(
 
   if (x < bounds.minX) {
     const overshoot = bounds.minX - x;
-    x = clamp(bounds.minX + overshoot * WALL_RESTITUTION, bounds.minX, bounds.maxX);
+    x = clamp(
+      bounds.minX + overshoot * WALL_RESTITUTION,
+      bounds.minX,
+      bounds.maxX,
+    );
     vx = Math.abs(vx) * WALL_RESTITUTION;
     vy *= WALL_TANGENTIAL_DAMPING;
     bounced = true;
   } else if (x > bounds.maxX) {
     const overshoot = x - bounds.maxX;
-    x = clamp(bounds.maxX - overshoot * WALL_RESTITUTION, bounds.minX, bounds.maxX);
+    x = clamp(
+      bounds.maxX - overshoot * WALL_RESTITUTION,
+      bounds.minX,
+      bounds.maxX,
+    );
     vx = -Math.abs(vx) * WALL_RESTITUTION;
     vy *= WALL_TANGENTIAL_DAMPING;
     bounced = true;
@@ -311,13 +330,21 @@ export function stepGlidePhysics(
 
   if (y < bounds.minY) {
     const overshoot = bounds.minY - y;
-    y = clamp(bounds.minY + overshoot * WALL_RESTITUTION, bounds.minY, bounds.maxY);
+    y = clamp(
+      bounds.minY + overshoot * WALL_RESTITUTION,
+      bounds.minY,
+      bounds.maxY,
+    );
     vy = Math.abs(vy) * WALL_RESTITUTION;
     vx *= WALL_TANGENTIAL_DAMPING;
     bounced = true;
   } else if (y > bounds.maxY) {
     const overshoot = y - bounds.maxY;
-    y = clamp(bounds.maxY - overshoot * WALL_RESTITUTION, bounds.minY, bounds.maxY);
+    y = clamp(
+      bounds.maxY - overshoot * WALL_RESTITUTION,
+      bounds.minY,
+      bounds.maxY,
+    );
     vy = -Math.abs(vy) * WALL_RESTITUTION;
     vx *= WALL_TANGENTIAL_DAMPING;
     bounced = true;
@@ -342,7 +369,7 @@ export function stepSpringSnap(
   state: PhysicsState,
   target: { x: number; y: number },
   dtSeconds: number,
-  bounds: ViewportBounds
+  bounds: ViewportBounds,
 ): SnapStepResult {
   const totalDt = Math.min(Math.max(dtSeconds, 0), 0.05);
   if (totalDt <= 0) {
@@ -397,7 +424,10 @@ export function loadBubblePrefs(): BubblePrefs {
     const edge = parsed?.anchor?.edge;
     const ratio = parsed?.anchor?.ratio;
     const validEdge =
-      edge === "top" || edge === "right" || edge === "bottom" || edge === "left";
+      edge === "top" ||
+      edge === "right" ||
+      edge === "bottom" ||
+      edge === "left";
     const anchor: RestingAnchor | null =
       validEdge && typeof ratio === "number" && Number.isFinite(ratio)
         ? { edge, ratio: clamp(ratio, 0, 1) }

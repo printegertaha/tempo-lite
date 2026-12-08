@@ -8,11 +8,20 @@ function extractYouTubeVideoId(rawUrl: string): string | null {
       const id = parsed.pathname.split("/").filter(Boolean)[0];
       return id && /^[a-zA-Z0-9_-]{6,15}$/.test(id) ? id : null;
     }
-    if (host === "youtube.com" || host === "m.youtube.com" || host === "music.youtube.com") {
+    if (
+      host === "youtube.com" ||
+      host === "m.youtube.com" ||
+      host === "music.youtube.com"
+    ) {
       const v = parsed.searchParams.get("v");
       if (v && /^[a-zA-Z0-9_-]{6,15}$/.test(v)) return v;
       const parts = parsed.pathname.split("/").filter(Boolean);
-      if ((parts[0] === "shorts" || parts[0] === "live" || parts[0] === "embed") && parts[1]) {
+      if (
+        (parts[0] === "shorts" ||
+          parts[0] === "live" ||
+          parts[0] === "embed") &&
+        parts[1]
+      ) {
         return /^[a-zA-Z0-9_-]{6,15}$/.test(parts[1]) ? parts[1] : null;
       }
     }
@@ -22,20 +31,24 @@ function extractYouTubeVideoId(rawUrl: string): string | null {
   return null;
 }
 
-async function fetchChannelAvatar(channelUrl?: string | null): Promise<string | null> {
+async function fetchChannelAvatar(
+  channelUrl?: string | null,
+): Promise<string | null> {
   if (!channelUrl) return null;
   try {
     const res = await fetch(channelUrl, {
       headers: {
-        "User-Agent": "Mozilla/5.0 (compatible; AtharBot/1.0)",
+        "User-Agent": "Mozilla/5.0 (compatible; TempoBot/1.0)",
         "Accept-Language": "ar,en;q=0.9",
       },
       signal: AbortSignal.timeout(2500),
     });
     if (!res.ok) return null;
     const html = await res.text();
-    const ogMatch = html.match(/<meta\s+property=["']og:image["']\s+content=["']([^"']+)["']/i)
-      || html.match(/<link\s+rel=["']image_src["']\s+href=["']([^"']+)["']/i);
+    const ogMatch =
+      html.match(
+        /<meta\s+property=["']og:image["']\s+content=["']([^"']+)["']/i,
+      ) || html.match(/<link\s+rel=["']image_src["']\s+href=["']([^"']+)["']/i);
     return ogMatch?.[1] || null;
   } catch {
     return null;
@@ -49,7 +62,7 @@ export async function GET(req: NextRequest) {
   if (!videoId) {
     return NextResponse.json(
       { success: false, error: "يرجى إدخال رابط يوتيوب صحيح" },
-      { status: 400 }
+      { status: 400 },
     );
   }
 
@@ -64,7 +77,7 @@ export async function GET(req: NextRequest) {
     if (!res.ok) {
       return NextResponse.json(
         { success: false, error: "تعذر جلب بيانات الفيديو من يوتيوب" },
-        { status: 404 }
+        { status: 404 },
       );
     }
 
@@ -83,15 +96,16 @@ export async function GET(req: NextRequest) {
           channelUrl,
           channelAvatar,
           thumbnailUrl:
-            data?.thumbnail_url || `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+            data?.thumbnail_url ||
+            `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
         },
       },
-      { headers: { "Cache-Control": "private, max-age=3600" } }
+      { headers: { "Cache-Control": "private, max-age=3600" } },
     );
   } catch {
     return NextResponse.json(
       { success: false, error: "تعذر الاتصال بخدمة يوتيوب حالياً" },
-      { status: 502 }
+      { status: 502 },
     );
   }
 }

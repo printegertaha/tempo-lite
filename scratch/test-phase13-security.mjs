@@ -13,7 +13,7 @@ import { getSafeReturnUrl } from "../lib/auth-redirect.ts";
 
 function runSecurityAudit() {
   console.log("=================================================");
-  console.log("🛡️ ATHAR PHASE 13: END-TO-END SECURITY AUDIT SUITE");
+  console.log("🛡️ tempo PHASE 13: END-TO-END SECURITY AUDIT SUITE");
   console.log("=================================================\n");
 
   let passed = 0;
@@ -39,42 +39,84 @@ function runSecurityAudit() {
 
   // Mock Database Records
   const dbTrackers = [
-    { id: "trk_alpha_1", userId: tenantAlpha, name: "Alpha Study", isArchived: false },
-    { id: "trk_beta_1", userId: tenantBeta, name: "Beta Private Diary", isArchived: false },
+    {
+      id: "trk_alpha_1",
+      userId: tenantAlpha,
+      name: "Alpha Study",
+      isArchived: false,
+    },
+    {
+      id: "trk_beta_1",
+      userId: tenantBeta,
+      name: "Beta Private Diary",
+      isArchived: false,
+    },
   ];
 
   const dbEntries = [
-    { id: "entry_alpha_1", trackerId: "trk_alpha_1", userId: tenantAlpha, valueDuration: 1800 },
-    { id: "entry_beta_1", trackerId: "trk_beta_1", userId: tenantBeta, valueDuration: 3600 },
+    {
+      id: "entry_alpha_1",
+      trackerId: "trk_alpha_1",
+      userId: tenantAlpha,
+      valueDuration: 1800,
+    },
+    {
+      id: "entry_beta_1",
+      trackerId: "trk_beta_1",
+      userId: tenantBeta,
+      valueDuration: 3600,
+    },
   ];
 
   const dbTasks = [
-    { id: "task_alpha_1", userId: tenantAlpha, title: "Alpha Task", status: "TODO" },
-    { id: "task_beta_1", userId: tenantBeta, title: "Beta Confidential Task", status: "TODO" },
+    {
+      id: "task_alpha_1",
+      userId: tenantAlpha,
+      title: "Alpha Task",
+      status: "TODO",
+    },
+    {
+      id: "task_beta_1",
+      userId: tenantBeta,
+      title: "Beta Confidential Task",
+      status: "TODO",
+    },
   ];
 
   // Simulated IDOR Attempt 1: Alpha tries to read Beta's tracker
   const alphaReadBetaTracker = dbTrackers.find(
-    (t) => t.id === "trk_beta_1" && t.userId === tenantAlpha
+    (t) => t.id === "trk_beta_1" && t.userId === tenantAlpha,
   );
-  assert("IDOR: Block cross-tenant tracker read", alphaReadBetaTracker === undefined);
+  assert(
+    "IDOR: Block cross-tenant tracker read",
+    alphaReadBetaTracker === undefined,
+  );
 
   // Simulated IDOR Attempt 2: Alpha tries to update Beta's tracker
   const alphaUpdateBetaTracker = dbTrackers.find(
-    (t) => t.id === "trk_beta_1" && t.userId === tenantAlpha
+    (t) => t.id === "trk_beta_1" && t.userId === tenantAlpha,
   );
-  assert("IDOR: Block cross-tenant tracker mutation", alphaUpdateBetaTracker === undefined);
+  assert(
+    "IDOR: Block cross-tenant tracker mutation",
+    alphaUpdateBetaTracker === undefined,
+  );
 
   // Simulated IDOR Attempt 3: Alpha tries to delete Beta's entry
   const alphaDeleteBetaEntry = dbEntries.find(
-    (e) => e.id === "entry_beta_1" && e.userId === tenantAlpha
+    (e) => e.id === "entry_beta_1" && e.userId === tenantAlpha,
   );
-  assert("IDOR: Block cross-tenant entry deletion", alphaDeleteBetaEntry === undefined);
+  assert(
+    "IDOR: Block cross-tenant entry deletion",
+    alphaDeleteBetaEntry === undefined,
+  );
 
   // Simulated IDOR Attempt 4: Alpha tries to access Beta's tasks
   const alphaReadBetaTasks = dbTasks.filter((t) => t.userId === tenantAlpha);
   const betaTaskLeaked = alphaReadBetaTasks.some((t) => t.id === "task_beta_1");
-  assert("IDOR: Block cross-tenant task visibility", !betaTaskLeaked && alphaReadBetaTasks.length === 1);
+  assert(
+    "IDOR: Block cross-tenant task visibility",
+    !betaTaskLeaked && alphaReadBetaTasks.length === 1,
+  );
 
   // ---------------------------------------------------------------------------
   // 2. OAuth Return URL Validation & Open Redirect Prevention
@@ -113,7 +155,10 @@ function runSecurityAudit() {
 
   for (const internalUrl of validInternalUrls) {
     const safeUrl = getSafeReturnUrl(internalUrl, "/");
-    assert(`Valid Internal URL Preserved: "${internalUrl}"`, safeUrl === internalUrl);
+    assert(
+      `Valid Internal URL Preserved: "${internalUrl}"`,
+      safeUrl === internalUrl,
+    );
   }
 
   // ---------------------------------------------------------------------------
@@ -122,7 +167,8 @@ function runSecurityAudit() {
   console.log("\n--- 3. Input Validation & Schema Integrity ---");
 
   // Date format validator: YYYY-MM-DD
-  const isValidLocalDate = (str) => /^\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/.test(str);
+  const isValidLocalDate = (str) =>
+    /^\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/.test(str);
 
   const maliciousDates = [
     "2026-13-01", // Invalid month
@@ -136,10 +182,16 @@ function runSecurityAudit() {
   ];
 
   for (const badDate of maliciousDates) {
-    assert(`Reject Malformed/Malicious Date: "${badDate}"`, !isValidLocalDate(badDate));
+    assert(
+      `Reject Malformed/Malicious Date: "${badDate}"`,
+      !isValidLocalDate(badDate),
+    );
   }
 
-  assert("Accept Valid Calendar Date: 2026-11-05", isValidLocalDate("2026-11-05"));
+  assert(
+    "Accept Valid Calendar Date: 2026-11-05",
+    isValidLocalDate("2026-11-05"),
+  );
 
   // Metric type validation
   const ALLOWED_METRIC_TYPES = [
@@ -154,7 +206,10 @@ function runSecurityAudit() {
 
   const invalidMetricTypes = ["STRING", "ARBITRARY", "UNKNOWN", "ADMIN", ""];
   for (const inv of invalidMetricTypes) {
-    assert(`Reject Invalid Metric Type: "${inv}"`, !ALLOWED_METRIC_TYPES.includes(inv));
+    assert(
+      `Reject Invalid Metric Type: "${inv}"`,
+      !ALLOWED_METRIC_TYPES.includes(inv),
+    );
   }
 
   // ---------------------------------------------------------------------------
@@ -168,10 +223,13 @@ function runSecurityAudit() {
     { id: "trk_paused_1", isArchived: false, isPaused: true },
   ];
 
-  const activeDashboardList = mixedTrackers.filter((t) => !t.isArchived && !t.isPaused);
+  const activeDashboardList = mixedTrackers.filter(
+    (t) => !t.isArchived && !t.isPaused,
+  );
   assert(
     "Archived trackers excluded from active dashboard",
-    activeDashboardList.length === 1 && activeDashboardList[0].id === "trk_active_1"
+    activeDashboardList.length === 1 &&
+      activeDashboardList[0].id === "trk_active_1",
   );
 
   // ---------------------------------------------------------------------------
@@ -180,10 +238,16 @@ function runSecurityAudit() {
   console.log("\n--- 5. Error Sanitization & Secret Privacy ---");
 
   function sanitizeError(err) {
-    const sensitiveTokens = ["postgresql://", "password", "secret", "token", "DATABASE_URL"];
+    const sensitiveTokens = [
+      "postgresql://",
+      "password",
+      "secret",
+      "token",
+      "DATABASE_URL",
+    ];
     const message = err?.message || String(err);
     const containsSecrets = sensitiveTokens.some((tok) =>
-      message.toLowerCase().includes(tok.toLowerCase())
+      message.toLowerCase().includes(tok.toLowerCase()),
     );
     if (containsSecrets) {
       return "حدث خطأ غير متوقع في معالجة الطلب";
@@ -191,16 +255,20 @@ function runSecurityAudit() {
     return message;
   }
 
-  const rawDbError = new Error("FATAL: password authentication failed for user postgresql://admin:secret123@db");
+  const rawDbError = new Error(
+    "FATAL: password authentication failed for user postgresql://admin:secret123@db",
+  );
   const sanitized = sanitizeError(rawDbError);
 
   assert(
     "Database credentials stripped from client error",
-    !sanitized.includes("secret123") && !sanitized.includes("postgresql://")
+    !sanitized.includes("secret123") && !sanitized.includes("postgresql://"),
   );
 
   console.log(`\n=================================================`);
-  console.log(`Results: ${passed} / ${total} Tests Passed (${((passed / total) * 100).toFixed(0)}%)`);
+  console.log(
+    `Results: ${passed} / ${total} Tests Passed (${((passed / total) * 100).toFixed(0)}%)`,
+  );
   console.log(`=================================================`);
 
   if (passed !== total) {
@@ -209,4 +277,3 @@ function runSecurityAudit() {
 }
 
 runSecurityAudit();
-

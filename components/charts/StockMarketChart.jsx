@@ -1,11 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { TrendingUp, TrendingDown, Activity, Sparkles, Flame, ShieldAlert } from "lucide-react";
+import {
+  TrendingUp,
+  TrendingDown,
+  Activity,
+  Sparkles,
+  Flame,
+  ShieldAlert,
+} from "lucide-react";
 
 export default function StockMarketChart({
-  symbol = "ATHAR.COMPOSITE",
-  title = "مؤشر أثر العام للحياة والإنتاجية",
+  symbol = "tempo.COMPOSITE",
+  title = "مؤشر Tempo العام للحياة والإنتاجية",
   metricLabel = "معدل الإنجاز التراكمي",
   currentValue = "94.2",
   unit = "نقطة",
@@ -32,10 +39,10 @@ export default function StockMarketChart({
   const displayData = onRangeDaysChange
     ? data
     : uncontrolledRange === "7D"
-    ? data.slice(-7)
-    : uncontrolledRange === "14D"
-    ? data.slice(-14)
-    : data;
+      ? data.slice(-7)
+      : uncontrolledRange === "14D"
+        ? data.slice(-14)
+        : data;
 
   const values = displayData.map((d) => Number(d.val) || 0);
   const minVal = Math.min(...values, 0);
@@ -62,15 +69,17 @@ export default function StockMarketChart({
     return i === 0 ? `M ${p.x} ${p.y}` : `${acc} L ${p.x} ${p.y}`;
   }, "");
 
-  const areaPath = points.length > 0
-    ? `${linePath} L ${points[points.length - 1].x} ${height - paddingBottom} L ${points[0].x} ${height - paddingBottom} Z`
-    : "";
+  const areaPath =
+    points.length > 0
+      ? `${linePath} L ${points[points.length - 1].x} ${height - paddingBottom} L ${points[0].x} ${height - paddingBottom} Z`
+      : "";
 
   // Moving average (simple 3-day window)
   const maPoints = points.map((p, idx) => {
     const start = Math.max(0, idx - 2);
     const windowVals = points.slice(start, idx + 1);
-    const avgY = windowVals.reduce((acc, item) => acc + item.y, 0) / windowVals.length;
+    const avgY =
+      windowVals.reduce((acc, item) => acc + item.y, 0) / windowVals.length;
     return { x: p.x, y: avgY };
   });
 
@@ -82,7 +91,6 @@ export default function StockMarketChart({
 
   return (
     <div className="p-6 rounded-3xl bg-gradient-to-br from-[#0c0f1a] via-[#101424] to-[#0c0f1a] border border-zinc-800/80 shadow-2xl overflow-hidden relative group">
-      
       {/* 1. Market Ticker Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-zinc-800/80">
         <div>
@@ -90,9 +98,7 @@ export default function StockMarketChart({
             <span className="font-mono text-[11px] font-black tracking-widest text-violet-400 bg-violet-500/10 px-2 py-0.5 rounded border border-violet-500/20">
               {symbol}
             </span>
-            <span className="text-xs font-semibold text-zinc-400">
-              {title}
-            </span>
+            <span className="text-xs font-semibold text-zinc-400">{title}</span>
           </div>
 
           <div className="flex items-baseline gap-3 mt-1.5">
@@ -100,13 +106,19 @@ export default function StockMarketChart({
               {activePoint ? activePoint.val : currentValue}
             </span>
             <span className="text-xs font-mono text-zinc-400">{unit}</span>
-            
-            <div className={`flex items-center gap-1 text-xs font-mono font-bold px-2 py-0.5 rounded-lg border ${
-              isPositive 
-                ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20" 
-                : "bg-rose-500/10 text-rose-400 border-rose-500/20"
-            }`}>
-              {isPositive ? <TrendingUp className="w-3.5 h-3.5" /> : <TrendingDown className="w-3.5 h-3.5" />}
+
+            <div
+              className={`flex items-center gap-1 text-xs font-mono font-bold px-2 py-0.5 rounded-lg border ${
+                isPositive
+                  ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
+                  : "bg-rose-500/10 text-rose-400 border-rose-500/20"
+              }`}
+            >
+              {isPositive ? (
+                <TrendingUp className="w-3.5 h-3.5" />
+              ) : (
+                <TrendingDown className="w-3.5 h-3.5" />
+              )}
               <span>{change}</span>
             </div>
           </div>
@@ -152,17 +164,31 @@ export default function StockMarketChart({
 
       {/* 2. Interactive SVG Stock Chart */}
       <div className="relative mt-4">
-        <svg 
-          viewBox={`0 0 ${width} ${height}`} 
+        <svg
+          viewBox={`0 0 ${width} ${height}`}
           className="w-full h-44 sm:h-52 overflow-visible select-none"
         >
           <defs>
             <linearGradient id={`grad-${symbol}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={isPositive ? "#10b981" : "#f43f5e"} stopOpacity="0.3" />
-              <stop offset="85%" stopColor={isPositive ? "#10b981" : "#f43f5e"} stopOpacity="0.0" />
+              <stop
+                offset="0%"
+                stopColor={isPositive ? "#10b981" : "#f43f5e"}
+                stopOpacity="0.3"
+              />
+              <stop
+                offset="85%"
+                stopColor={isPositive ? "#10b981" : "#f43f5e"}
+                stopOpacity="0.0"
+              />
             </linearGradient>
 
-            <linearGradient id={`bar-grad-${symbol}`} x1="0" y1="0" x2="0" y2="1">
+            <linearGradient
+              id={`bar-grad-${symbol}`}
+              x1="0"
+              y1="0"
+              x2="0"
+              y2="1"
+            >
               <stop offset="0%" stopColor="#8b5cf6" stopOpacity="0.5" />
               <stop offset="100%" stopColor="#8b5cf6" stopOpacity="0.1" />
             </linearGradient>
@@ -174,20 +200,20 @@ export default function StockMarketChart({
             const levelVal = Math.round(maxVal - ratio * range);
             return (
               <g key={idx}>
-                <line 
-                  x1="20" 
-                  y1={y} 
-                  x2={width - 20} 
-                  y2={y} 
-                  stroke="#27272a" 
-                  strokeDasharray="4 4" 
+                <line
+                  x1="20"
+                  y1={y}
+                  x2={width - 20}
+                  y2={y}
+                  stroke="#27272a"
+                  strokeDasharray="4 4"
                   strokeWidth="1"
                 />
-                <text 
-                  x={width - 15} 
-                  y={y + 3} 
-                  fill="#71717a" 
-                  fontSize="9" 
+                <text
+                  x={width - 15}
+                  y={y + 3}
+                  fill="#71717a"
+                  fontSize="9"
                   fontFamily="monospace"
                   textAnchor="start"
                 >
@@ -241,7 +267,7 @@ export default function StockMarketChart({
           {points.map((p, idx) => {
             const isHovered = activePoint?.x === p.x;
             return (
-              <g 
+              <g
                 key={idx}
                 onMouseEnter={() => setHoveredPoint(p)}
                 onMouseLeave={() => setHoveredPoint(null)}
@@ -265,7 +291,9 @@ export default function StockMarketChart({
                   cx={p.x}
                   cy={p.y}
                   r={isHovered ? 5 : 3}
-                  fill={isHovered ? "#ffffff" : isPositive ? "#10b981" : "#f43f5e"}
+                  fill={
+                    isHovered ? "#ffffff" : isPositive ? "#10b981" : "#f43f5e"
+                  }
                   stroke="#090b11"
                   strokeWidth="2"
                 />
@@ -291,7 +319,9 @@ export default function StockMarketChart({
         <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-zinc-800/80 text-[11px] text-zinc-400">
           <div className="flex items-center gap-4">
             <span className="flex items-center gap-1.5">
-              <span className={`w-2.5 h-2.5 rounded-full ${isPositive ? "bg-emerald-400" : "bg-rose-400"}`} />
+              <span
+                className={`w-2.5 h-2.5 rounded-full ${isPositive ? "bg-emerald-400" : "bg-rose-400"}`}
+              />
               <span>منحنى الأداء الفعلي</span>
             </span>
             <span className="flex items-center gap-1.5">
@@ -305,9 +335,13 @@ export default function StockMarketChart({
           </div>
 
           <div className="flex items-center gap-2 font-mono">
-            <span>مستوى الدعم: <b className="text-zinc-200">{supportLevel}</b></span>
+            <span>
+              مستوى الدعم: <b className="text-zinc-200">{supportLevel}</b>
+            </span>
             <span>•</span>
-            <span>المقاومة: <b className="text-zinc-200">{resistanceLevel}</b></span>
+            <span>
+              المقاومة: <b className="text-zinc-200">{resistanceLevel}</b>
+            </span>
           </div>
         </div>
 
@@ -316,13 +350,15 @@ export default function StockMarketChart({
           <span className="flex items-center gap-1.5 text-zinc-300">
             <Activity className="w-3.5 h-3.5 text-cyan-400" />
             <span>الحالة الفنية للمسار:</span>
-            <b className={isPositive ? "text-emerald-400" : "text-rose-400"}>{trendStatus}</b>
+            <b className={isPositive ? "text-emerald-400" : "text-rose-400"}>
+              {trendStatus}
+            </b>
           </span>
-          <span className="text-[10px] font-mono text-zinc-500">محدث وفق سجلاتك المحلية</span>
+          <span className="text-[10px] font-mono text-zinc-500">
+            محدث وفق سجلاتك المحلية
+          </span>
         </div>
       </div>
-
     </div>
   );
 }
-

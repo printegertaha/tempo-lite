@@ -23,7 +23,7 @@ import EditStartTimeModal from "./EditStartTimeModal";
 import AbstinenceHistoryList from "./AbstinenceHistoryList";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { useLocalSession } from "@/hooks/useLocalSession";
-import { useAthar } from "@/components/context/AtharContext";
+import { useTempo } from "@/components/context/TempoContext";
 import { calculateAbstinenceDuration, getDefaultTimezone } from "@/lib/dates";
 import { localAbstinenceRepo, localOutboxRepo } from "@/lib/local-db";
 import { enrichLocalAbstinenceTracker } from "@/lib/local-db/habit-ops";
@@ -34,13 +34,13 @@ export default function AbstinenceHub({
   initialTrackers = [],
   initialTimezone,
 }) {
-  const { userPreferences } = useAthar();
+  const { userPreferences } = useTempo();
   const { userId: sessionUserId, isGuest: sessionIsGuest } = useLocalSession();
   const effectiveUserId = propUserId || sessionUserId || "guest";
   const isGuest = propUserId ? effectiveUserId === "guest" : sessionIsGuest;
   const [trackers, setTrackers] = useState(initialTrackers);
   const [selectedTrackerId, setSelectedTrackerId] = useState(
-    initialTrackers[0]?.id || ""
+    initialTrackers[0]?.id || "",
   );
   const timezone =
     userPreferences?.timezone ||
@@ -61,7 +61,10 @@ export default function AbstinenceHub({
     const localAbs = await localAbstinenceRepo.getAllTrackers(effectiveUserId);
     const enriched = await Promise.all(
       localAbs.map(async (t) => {
-        const sessions = await localAbstinenceRepo.getSessionsForTracker(effectiveUserId, t.id);
+        const sessions = await localAbstinenceRepo.getSessionsForTracker(
+          effectiveUserId,
+          t.id,
+        );
         // Backwards compat for earlier guest trackers that embedded activeSession
         if (sessions.length === 0 && t.activeSession) {
           sessions.push({
@@ -74,11 +77,13 @@ export default function AbstinenceHub({
           });
         }
         return enrichLocalAbstinenceTracker(t, sessions);
-      })
+      }),
     );
     setTrackers(enriched);
     setSelectedTrackerId((prev) =>
-      prev && enriched.some((t) => t.id === prev) ? prev : enriched[0]?.id || ""
+      prev && enriched.some((t) => t.id === prev)
+        ? prev
+        : enriched[0]?.id || "",
     );
   }, [effectiveUserId]);
 
@@ -91,12 +96,15 @@ export default function AbstinenceHub({
     void refreshData();
     const onSynced = (ev) => {
       const types = ev?.detail?.changedTypes || [];
-      if (types.includes("abstinence") || types.includes("abstinence_session")) {
+      if (
+        types.includes("abstinence") ||
+        types.includes("abstinence_session")
+      ) {
         void refreshData();
       }
     };
-    window.addEventListener("athar_data_synced", onSynced);
-    return () => window.removeEventListener("athar_data_synced", onSynced);
+    window.addEventListener("tempo_data_synced", onSynced);
+    return () => window.removeEventListener("tempo_data_synced", onSynced);
   }, [refreshData]);
 
   const handleCreated = (newTracker) => {
@@ -113,7 +121,9 @@ export default function AbstinenceHub({
       const targetId = selectedTracker.id;
 
       await localAbstinenceRepo.deleteTracker(targetId).catch(() => {});
-      await localAbstinenceRepo.deleteSessionsForTracker(effectiveUserId, targetId).catch(() => {});
+      await localAbstinenceRepo
+        .deleteSessionsForTracker(effectiveUserId, targetId)
+        .catch(() => {});
 
       const next = trackers.filter((t) => t.id !== targetId);
       setTrackers(next);
@@ -144,7 +154,7 @@ export default function AbstinenceHub({
   const longestDur = selectedTracker
     ? calculateAbstinenceDuration(
         new Date(0),
-        new Date((selectedTracker.longestStreakSeconds || 0) * 1000)
+        new Date((selectedTracker.longestStreakSeconds || 0) * 1000),
       )
     : null;
 
@@ -152,14 +162,14 @@ export default function AbstinenceHub({
   const totalDur = selectedTracker
     ? calculateAbstinenceDuration(
         new Date(0),
-        new Date((selectedTracker.totalAbstinentSeconds || 0) * 1000)
+        new Date((selectedTracker.totalAbstinentSeconds || 0) * 1000),
       )
     : null;
 
   const hasPastRelapses = Boolean(
     selectedTracker &&
-      ((selectedTracker.relapseCount || 0) > 0 ||
-        (selectedTracker.pastSessions?.length || 0) > 0)
+    ((selectedTracker.relapseCount || 0) > 0 ||
+      (selectedTracker.pastSessions?.length || 0) > 0),
   );
 
   return (
@@ -194,10 +204,11 @@ export default function AbstinenceHub({
               ابدأ أول هدف امتناع دقيق الآن
             </h2>
             <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">
-              حدد سلوكاً ترغب في التوقف عنه (مشاهدة الإباحية، التدخين، السكر، إلخ)، وحدد تاريخ ووقت البداية بدقة لمراقبة تقدمك الحقيقي لحظة بلحظة.
+              حدد سلوكاً ترغب في التوقف عنه (مشاهدة الإباحية، التدخين، السكر،
+              إلخ)، وحدد تاريخ ووقت البداية بدقة لمراقبة تقدمك الحقيقي لحظة
+              بلحظة.
             </p>
           </div>
-
         </div>
       ) : (
         <>
@@ -252,7 +263,9 @@ export default function AbstinenceHub({
               {/* Total Time Spent Abstinent */}
               <div className="p-5 rounded-2xl bg-zinc-900/50 border border-zinc-800/80 space-y-1">
                 <div className="flex items-center justify-between text-zinc-400 text-xs">
-                  <span className="font-semibold">إجمالي الوقت الممتنع فيه</span>
+                  <span className="font-semibold">
+                    إجمالي الوقت الممتنع فيه
+                  </span>
                   <Clock className="w-4 h-4 text-violet-400" />
                 </div>
                 <div className="text-lg sm:text-xl font-black text-zinc-100">
@@ -348,4 +361,3 @@ export default function AbstinenceHub({
     </div>
   );
 }
-

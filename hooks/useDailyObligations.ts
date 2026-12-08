@@ -8,7 +8,10 @@ import {
   type LocalPrayerRecord,
   type LocalTask,
 } from "@/lib/local-db";
-import { selectDailyObligations, type DailyObligationSummary } from "@/lib/daily-obligations";
+import {
+  selectDailyObligations,
+  type DailyObligationSummary,
+} from "@/lib/daily-obligations";
 
 export function useDailyObligations(params: {
   userId: string;
@@ -33,7 +36,8 @@ export function useDailyObligations(params: {
 
   const [trackers, setTrackers] = useState<any[]>([]);
   const [trackerEntries, setTrackerEntries] = useState<any[]>([]);
-  const [prayersToday, setPrayersToday] = useState<LocalPrayerRecord[]>(initialPrayers);
+  const [prayersToday, setPrayersToday] =
+    useState<LocalPrayerRecord[]>(initialPrayers);
   const [auxLoaded, setAuxLoaded] = useState(false);
 
   const loadAuxStores = useCallback(async () => {
@@ -58,15 +62,15 @@ export function useDailyObligations(params: {
     const refreshHandler = () => {
       void loadAuxStores();
     };
-    window.addEventListener("athar_data_synced", refreshHandler);
-    window.addEventListener("athar_tasks_updated", refreshHandler);
-    window.addEventListener("athar_prayers_updated", refreshHandler);
-    window.addEventListener("athar_entries_updated", refreshHandler);
+    window.addEventListener("tempo_data_synced", refreshHandler);
+    window.addEventListener("tempo_tasks_updated", refreshHandler);
+    window.addEventListener("tempo_prayers_updated", refreshHandler);
+    window.addEventListener("tempo_entries_updated", refreshHandler);
     return () => {
-      window.removeEventListener("athar_data_synced", refreshHandler);
-      window.removeEventListener("athar_tasks_updated", refreshHandler);
-      window.removeEventListener("athar_prayers_updated", refreshHandler);
-      window.removeEventListener("athar_entries_updated", refreshHandler);
+      window.removeEventListener("tempo_data_synced", refreshHandler);
+      window.removeEventListener("tempo_tasks_updated", refreshHandler);
+      window.removeEventListener("tempo_prayers_updated", refreshHandler);
+      window.removeEventListener("tempo_entries_updated", refreshHandler);
     };
   }, [loadAuxStores]);
 
@@ -85,7 +89,15 @@ export function useDailyObligations(params: {
         prayersToday,
         userPreferences,
       }),
-    [todayStr, timezone, tasks, trackers, trackerEntries, prayersToday, userPreferences]
+    [
+      todayStr,
+      timezone,
+      tasks,
+      trackers,
+      trackerEntries,
+      prayersToday,
+      userPreferences,
+    ],
   );
 
   return {

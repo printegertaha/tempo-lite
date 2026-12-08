@@ -1,16 +1,17 @@
-# Athar (أثـر) — Database Schema & Data Dictionary Reference
+# Tempo — Database Schema & Data Dictionary Reference
 
 > **Status**: VERIFIED & GENERATED  
 > **Phase**: PHASE 3 DELIVERABLE  
 > **Dialect**: PostgreSQL (Supabase)  
 > **ORM**: Prisma 7.10.1 (`@prisma/adapter-pg`)  
-> **Authentication**: Better Auth 1.7.18 (Google OAuth)  
+> **Authentication**: Better Auth 1.7.18 (Google OAuth)
 
 ---
 
 ## 1. Schema Overview & Architecture Map
 
-Athar's PostgreSQL database is partitioned into two cooperating layers:
+Tempo's PostgreSQL database is partitioned into two cooperating layers:
+
 1. **Authentication Layer (Better Auth Managed)**: `user`, `session`, `account`, `verification`. Generated using official Better Auth specifications.
 2. **Dynamic Application Domain Layer**:
    - User Configuration: `user_settings`
@@ -28,7 +29,7 @@ Athar's PostgreSQL database is partitioned into two cooperating layers:
 └────────────────────────────────────┼───────────────────────────────────┘
                                      │
 ┌────────────────────────────────────┼───────────────────────────────────┐
-│                        ATHAR DOMAIN LAYER                              │
+│                        Tempo DOMAIN LAYER                              │
 │                                    │                                   │
 │           ┌────────────────────────┼────────────────────────┐          │
 │           │                        │                        │          │
@@ -55,7 +56,9 @@ Athar's PostgreSQL database is partitioned into two cooperating layers:
 ### A. Authentication Models (Better Auth Standard)
 
 #### 1. `User` (Table: `user`)
+
 Primary identity entity for all accounts. Never seeded with mock data.
+
 - `id` (TEXT, PK): Unique user identifier.
 - `name` (TEXT, NOT NULL): User's full name from Google OAuth.
 - `email` (TEXT, NOT NULL, UNIQUE): Unique email address.
@@ -65,7 +68,9 @@ Primary identity entity for all accounts. Never seeded with mock data.
 - `updatedAt` (TIMESTAMPTZ, AUTO): Last profile update.
 
 #### 2. `Session` (Table: `session`)
+
 Active server-side authentication sessions.
+
 - `id` (TEXT, PK): Session ID.
 - `expiresAt` (TIMESTAMPTZ, NOT NULL): Session expiration timestamp.
 - `token` (TEXT, NOT NULL, UNIQUE): Cryptographic session token stored in client cookie.
@@ -75,7 +80,9 @@ Active server-side authentication sessions.
 - `createdAt` / `updatedAt` (TIMESTAMPTZ).
 
 #### 3. `Account` (Table: `account`)
+
 OAuth provider credentials and tokens.
+
 - `id` (TEXT, PK): Account link identifier.
 - `accountId` (TEXT, NOT NULL): External provider user ID (Google Sub ID).
 - `providerId` (TEXT, NOT NULL): OAuth provider name (`"google"`).
@@ -88,23 +95,27 @@ OAuth provider credentials and tokens.
 - `scope` (TEXT, NULLABLE): Granted OAuth scopes (`openid email profile`).
 - `password` (TEXT, NULLABLE): Kept null since Google OAuth is the only auth method.
 - `createdAt` / `updatedAt` (TIMESTAMPTZ).
-- *Unique Constraint*: `@@unique([providerId, accountId])`.
+- _Unique Constraint_: `@@unique([providerId, accountId])`.
 
 #### 4. `Verification` (Table: `verification`)
+
 Temporary tokens for email and flow verifications.
+
 - `id` (TEXT, PK): Record ID.
 - `identifier` (TEXT, NOT NULL): Target email or session flow.
 - `value` (TEXT, NOT NULL): Secure hashed verification value.
 - `expiresAt` (TIMESTAMPTZ, NOT NULL): Expiration time.
 - `createdAt` / `updatedAt` (TIMESTAMPTZ).
-- *Unique Constraint*: `@@unique([identifier, value])`.
+- _Unique Constraint_: `@@unique([identifier, value])`.
 
 ---
 
 ### B. User Preferences & Settings
 
 #### 5. `UserSettings` (Table: `user_settings`)
+
 1-to-1 extension table holding personalization and internationalization preferences.
+
 - `id` (TEXT, PK).
 - `userId` (TEXT, NOT NULL, UNIQUE, FK -> `user.id` ON DELETE CASCADE).
 - `timezone` (TEXT, DEFAULT `'Asia/Riyadh'`): Canonical IANA timezone string used to compute local calendar date boundaries.
@@ -119,7 +130,9 @@ Temporary tokens for email and flow verifications.
 ### C. Life Organization & Categorization
 
 #### 6. `LifeArea` (Table: `life_area`)
+
 User-defined life domains/categories (e.g. "صحة", "روحانيات", "عمل").
+
 - `id` (TEXT, PK).
 - `userId` (TEXT, NOT NULL, FK -> `user.id` ON DELETE CASCADE).
 - `name` (TEXT, NOT NULL): Display name in Arabic.
@@ -131,15 +144,17 @@ User-defined life domains/categories (e.g. "صحة", "روحانيات", "عمل
 - `isArchived` (BOOLEAN, DEFAULT false): Archived state.
 - `archivedAt` (TIMESTAMPTZ, NULLABLE): Timestamp when archived.
 - `createdAt` / `updatedAt` (TIMESTAMPTZ).
-- *Unique Constraint*: `@@unique([userId, slug])`.
-- *Index*: `@@index([userId, isArchived, sortOrder])`.
+- _Unique Constraint_: `@@unique([userId, slug])`.
+- _Index_: `@@index([userId, isArchived, sortOrder])`.
 
 ---
 
 ### D. Dynamic Tracker Engine
 
 #### 7. `Tracker` (Table: `tracker`)
+
 Generic, multi-modal tracking definition.
+
 - `id` (TEXT, PK).
 - `userId` (TEXT, NOT NULL, FK -> `user.id` ON DELETE CASCADE).
 - `lifeAreaId` (TEXT, NULLABLE, FK -> `life_area.id` ON DELETE SET NULL).
@@ -169,13 +184,15 @@ Generic, multi-modal tracking definition.
 - `isArchived` (BOOLEAN, DEFAULT false): Hides tracker from daily view while preserving all past logs.
 - `archivedAt` (TIMESTAMPTZ, NULLABLE).
 - `createdAt` / `updatedAt` (TIMESTAMPTZ).
-- *Unique Constraint*: `@@unique([userId, slug])`.
-- *Indexes*:
+- _Unique Constraint_: `@@unique([userId, slug])`.
+- _Indexes_:
   - `@@index([userId, isArchived, isPaused, sortOrder])`
   - `@@index([userId, lifeAreaId])`
 
 #### 8. `TrackerVersion` (Table: `tracker_version`)
+
 Immutable audit snapshot preserving historical integrity when targets change.
+
 - `id` (TEXT, PK).
 - `trackerId` (TEXT, NOT NULL, FK -> `tracker.id` ON DELETE CASCADE).
 - `userId` (TEXT, NOT NULL, FK -> `user.id` ON DELETE CASCADE).
@@ -190,11 +207,13 @@ Immutable audit snapshot preserving historical integrity when targets change.
 - `validFrom` (TIMESTAMPTZ, DEFAULT now()): Activation timestamp.
 - `validTo` (TIMESTAMPTZ, NULLABLE): Superseded timestamp (null = currently active).
 - `createdAt` (TIMESTAMPTZ, DEFAULT now()).
-- *Unique Constraint*: `@@unique([trackerId, versionNumber])`.
-- *Index*: `@@index([userId, trackerId, validFrom])`.
+- _Unique Constraint_: `@@unique([trackerId, versionNumber])`.
+- _Index_: `@@index([userId, trackerId, validFrom])`.
 
 #### 9. `TrackerEntry` (Table: `tracker_entry`)
+
 Polymorphic time-series log entries. Multiple entries per day are supported.
+
 - `id` (TEXT, PK).
 - `trackerId` (TEXT, NOT NULL, FK -> `tracker.id` ON DELETE CASCADE).
 - `userId` (TEXT, NOT NULL, FK -> `user.id` ON DELETE CASCADE).
@@ -209,7 +228,7 @@ Polymorphic time-series log entries. Multiple entries per day are supported.
 - `notes` (TEXT, NULLABLE): User reflection notes.
 - `trackerVersion` (INTEGER, DEFAULT 1): Active `TrackerVersion` number at entry creation time.
 - `createdAt` / `updatedAt` (TIMESTAMPTZ).
-- *Performance Indexes*:
+- _Performance Indexes_:
   - `@@index([userId, localDate])`: Instant retrieval of all logs for any given day.
   - `@@index([trackerId, localDate])`: Sequential chronological streak scans.
   - `@@index([userId, trackerId, occurredAt])`: Range and time-series aggregation.
@@ -219,7 +238,9 @@ Polymorphic time-series log entries. Multiple entries per day are supported.
 ### E. Decoupled One-Time Tasks
 
 #### 10. `Task` (Table: `task`)
+
 Single-occurrence actionable tasks. Never confused with recurring habit trackers.
+
 - `id` (TEXT, PK).
 - `userId` (TEXT, NOT NULL, FK -> `user.id` ON DELETE CASCADE).
 - `lifeAreaId` (TEXT, NULLABLE, FK -> `life_area.id` ON DELETE SET NULL).
@@ -232,7 +253,7 @@ Single-occurrence actionable tasks. Never confused with recurring habit trackers
 - `tags` (JSONB, DEFAULT `'[]'`): String array of tag labels.
 - `sortOrder` (INTEGER, DEFAULT 0): Custom manual order in backlog.
 - `createdAt` / `updatedAt` (TIMESTAMPTZ).
-- *Indexes*:
+- _Indexes_:
   - `@@index([userId, status, dueDate])`: Instant filtering of pending vs completed tasks.
   - `@@index([userId, lifeAreaId])`: Life area task filtering.
 
@@ -241,12 +262,12 @@ Single-occurrence actionable tasks. Never confused with recurring habit trackers
 ## 3. Migration File & Safe Application Policy
 
 - Initial migration created at:
-  [`prisma/migrations/20261105000000_init/migration.sql`](file:///home/taha/next-projects/athar/prisma/migrations/20261105000000_init/migration.sql)
+  [`prisma/migrations/20261105000000_init/migration.sql`](file:///home/taha/next-projects/tempo/prisma/migrations/20261105000000_init/migration.sql)
 - Migration Lockfile:
-  [`prisma/migrations/migration_lock.toml`](file:///home/taha/next-projects/athar/prisma/migrations/migration_lock.toml)
+  [`prisma/migrations/migration_lock.toml`](file:///home/taha/next-projects/tempo/prisma/migrations/migration_lock.toml)
 
 ### Safe Deployment Rules
+
 1. **Zero Database Resets**: Never execute `prisma migrate reset` on production or Supabase.
 2. **Apply Migrations**: Execute `npm run db:migrate` or `prisma migrate deploy` using `DIRECT_URL`.
 3. **No Forced Defaults**: All tables begin 100% empty; user onboardings are handled by interactive UI dialogs.
-

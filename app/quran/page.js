@@ -3,7 +3,7 @@ import QuranHeartHub from "@/components/quran/QuranHeartHub";
 import { Loader2 } from "lucide-react";
 
 export const metadata = {
-  title: "قلب القرآن — متتبع حفظ كتاب الله | أثـر",
+  title: "قلب القرآن — متتبع حفظ كتاب الله | Tempo",
   description: "تتبع إتمام وحفظ سور القرآن الكريم مع تصميم القلب النابض الذي يحمر مع كل سورة تحفظها.",
 };
 

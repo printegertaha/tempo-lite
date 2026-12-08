@@ -40,7 +40,7 @@ export const RELIGIONS: ReadonlyArray<{
   },
 ];
 
-export const ONBOARDING_COOKIE_NAME = "athar_onboarding";
+export const ONBOARDING_COOKIE_NAME = "tempo_onboarding";
 export const ONBOARDING_COOKIE_DONE = "1";
 export const ONBOARDING_COOKIE_PENDING = "0";
 export const ONBOARDING_LEGACY_USER_DEFAULT_RELIGION: Religion = "muslim";
@@ -59,7 +59,7 @@ export interface OnboardingState {
 }
 
 export function createEmptyOnboardingState(
-  ownerKey: string = "guest"
+  ownerKey: string = "guest",
 ): OnboardingState {
   return {
     ownerKey,
@@ -100,7 +100,7 @@ export function getSalutationLabel(salutation?: string | null): string {
 
 export function formatPersonalizedGreeting(
   salutation?: string | null,
-  name?: string | null
+  name?: string | null,
 ): string {
   const sal = normalizeSalutation(salutation);
   const cleanName = typeof name === "string" ? name.trim() : "";
@@ -142,17 +142,16 @@ export function isMuslimReligion(religion?: string | null): boolean {
 }
 
 export function isIslamicFeatureVisible(
-  prefs?: { religion?: string | null } | null
+  prefs?: { religion?: string | null } | null,
 ): boolean {
   return isMuslimReligion(prefs?.religion);
 }
 
 export function isPrayerModuleVisible(
-  prefs?: { religion?: string | null; prayerTrackingEnabled?: boolean } | null
+  prefs?: { religion?: string | null; prayerTrackingEnabled?: boolean } | null,
 ): boolean {
   return (
-    isMuslimReligion(prefs?.religion) &&
-    prefs?.prayerTrackingEnabled !== false
+    isMuslimReligion(prefs?.religion) && prefs?.prayerTrackingEnabled !== false
   );
 }
 
@@ -184,9 +183,16 @@ export const WELCOME_NAME_MAX_LENGTH = 10;
 
 function splitDisplayGraphemes(value: string): string[] {
   if (!value) return [];
-  if (typeof Intl !== "undefined" && typeof (Intl as any).Segmenter === "function") {
-    const segmenter = new (Intl as any).Segmenter("ar", { granularity: "grapheme" });
-    return Array.from(segmenter.segment(value), (seg: any) => String(seg.segment));
+  if (
+    typeof Intl !== "undefined" &&
+    typeof (Intl as any).Segmenter === "function"
+  ) {
+    const segmenter = new (Intl as any).Segmenter("ar", {
+      granularity: "grapheme",
+    });
+    return Array.from(segmenter.segment(value), (seg: any) =>
+      String(seg.segment),
+    );
   }
   return Array.from(value);
 }
@@ -198,7 +204,7 @@ export function countDisplayCharacters(value?: string | null): number {
 
 export function sliceDisplayCharacters(
   value: string,
-  maxChars: number = WELCOME_NAME_MAX_LENGTH
+  maxChars: number = WELCOME_NAME_MAX_LENGTH,
 ): string {
   if (!value) return "";
   return splitDisplayGraphemes(value).slice(0, maxChars).join("");
@@ -238,7 +244,7 @@ export function sanitizeGuestFirstName(raw?: string | null): string {
 
 export function formatWelcomeReligionQuestion(
   salutation?: string | null,
-  name?: string | null
+  name?: string | null,
 ): string {
   const sal = normalizeSalutation(salutation);
   const cleanName = sanitizeGuestFirstName(name);

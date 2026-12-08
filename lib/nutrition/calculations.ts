@@ -1,5 +1,5 @@
 /**
- * ATHAR — Evidence-Based Nutrition & Hydration Calculation Engine
+ * tempo — Evidence-Based Nutrition & Hydration Calculation Engine
  *
  * Energy baseline: 2023 National Academies Dietary Reference Intakes (DRI)
  * for Energy — Adult (19+ years) Estimated Energy Requirement (EER) equations.
@@ -8,12 +8,15 @@
  */
 
 export type BiologicalSex = "male" | "female" | "prefer_not_to_say";
-export type ActivityLevel = "inactive" | "low_active" | "active" | "very_active";
+export type ActivityLevel =
+  "inactive" | "low_active" | "active" | "very_active";
 export type FitnessGoal = "maintain" | "lose" | "gain";
 export type TrainingLevel = "none" | "recreational" | "strength_endurance";
 export type TargetCalculationMode = "auto" | "manual";
-export type NutritionExperienceMode = "calculator_only" | "diet_builder" | "full_tracking";
-export type ResolvedNutritionExperience = NutritionExperienceMode | "pending_choice";
+export type NutritionExperienceMode =
+  "calculator_only" | "diet_builder" | "full_tracking";
+export type ResolvedNutritionExperience =
+  NutritionExperienceMode | "pending_choice";
 
 export interface NutritionTargets {
   calories: number;
@@ -71,12 +74,14 @@ export const ACTIVITY_LEVELS: ActivityDefinition[] = [
     id: "low_active",
     labelAr: "نشاط منخفض (Low Active)",
     descriptionAr: "حركة يومية خفيفة إلى متوسطة بالإضافة للأنشطة المعتادة.",
-    examplesAr: "مشي ~30–60 دقيقة يومياً أو مهام منزلية/عملية تتطلب وقوفاً وحركة.",
+    examplesAr:
+      "مشي ~30–60 دقيقة يومياً أو مهام منزلية/عملية تتطلب وقوفاً وحركة.",
   },
   {
     id: "active",
     labelAr: "نشيط (Active)",
-    descriptionAr: "حركة يومية ملحوظة طوال اليوم أو تمرين منتظم مع نمط حياة متحرك.",
+    descriptionAr:
+      "حركة يومية ملحوظة طوال اليوم أو تمرين منتظم مع نمط حياة متحرك.",
     examplesAr: "مشي ~60–120 دقيقة يومياً أو عمل ميداني أو تمرين بدني منتظم.",
   },
   {
@@ -97,7 +102,9 @@ export const GOAL_OPTIONS: Array<{
     id: "maintain",
     labelAr: "ثبات الوزن",
     defaultRateKgPerWeek: 0,
-    rates: [{ value: 0, labelAr: "ثبات الوزن (0 كجم/أسبوع)", dailyDeltaKcal: 0 }],
+    rates: [
+      { value: 0, labelAr: "ثبات الوزن (0 كجم/أسبوع)", dailyDeltaKcal: 0 },
+    ],
   },
   {
     id: "lose",
@@ -106,7 +113,11 @@ export const GOAL_OPTIONS: Array<{
     rates: [
       { value: 0.25, labelAr: "ربع كيلو / أسبوع", dailyDeltaKcal: -275 },
       { value: 0.5, labelAr: "نصف كيلو / أسبوع", dailyDeltaKcal: -550 },
-      { value: 0.75, labelAr: "ثلاثة أرباع كيلو / أسبوع ", dailyDeltaKcal: -825 },
+      {
+        value: 0.75,
+        labelAr: "ثلاثة أرباع كيلو / أسبوع ",
+        dailyDeltaKcal: -825,
+      },
       { value: 1, labelAr: "كيلو / أسبوع ", dailyDeltaKcal: -1100 },
     ],
   },
@@ -117,7 +128,11 @@ export const GOAL_OPTIONS: Array<{
     rates: [
       { value: 0.25, labelAr: "ربع كيلو / أسبوع ", dailyDeltaKcal: 275 },
       { value: 0.5, labelAr: "نصف كيلو / أسبوع ", dailyDeltaKcal: 550 },
-      { value: 0.75, labelAr: "ثلاثة أرباع كيلو / أسبوع ", dailyDeltaKcal: 825 },
+      {
+        value: 0.75,
+        labelAr: "ثلاثة أرباع كيلو / أسبوع ",
+        dailyDeltaKcal: 825,
+      },
       { value: 1, labelAr: "كيلو / أسبوع ", dailyDeltaKcal: 1100 },
     ],
   },
@@ -193,7 +208,7 @@ export function createEmptyNutritionProfile(): NutritionProfile {
 }
 
 export function isNutritionProfileCompleted(
-  profile: Partial<NutritionProfile> | null | undefined
+  profile: Partial<NutritionProfile> | null | undefined,
 ): boolean {
   if (!profile || typeof profile !== "object") return false;
   if (profile.setupInProgress === true) return false;
@@ -202,7 +217,9 @@ export function isNutritionProfileCompleted(
   if (profile.mode === "manual") {
     const manualCals = Number(profile.manualTargets?.calories || 0);
     if (!Number.isFinite(manualCals) || manualCals <= 0) return false;
-    return profile.setupCompleted === true || profile.setupCompleted === undefined;
+    return (
+      profile.setupCompleted === true || profile.setupCompleted === undefined
+    );
   }
 
   const hasValidBody =
@@ -232,7 +249,11 @@ export function resolveNutritionExperienceMode(params: {
   hasExistingMeals?: boolean;
   hasExistingPlans?: boolean;
 }): ResolvedNutritionExperience {
-  const { explicitMode, hasExistingMeals = false, hasExistingPlans = false } = params;
+  const {
+    explicitMode,
+    hasExistingMeals = false,
+    hasExistingPlans = false,
+  } = params;
   if (
     explicitMode === "calculator_only" ||
     explicitMode === "diet_builder" ||
@@ -246,19 +267,27 @@ export function resolveNutritionExperienceMode(params: {
   return "pending_choice";
 }
 
-export function computeAgeFromBirthDate(birthDate?: string | null, referenceDate = new Date()): number | null {
+export function computeAgeFromBirthDate(
+  birthDate?: string | null,
+  referenceDate = new Date(),
+): number | null {
   if (!birthDate) return null;
   const parsed = new Date(birthDate);
   if (Number.isNaN(parsed.getTime())) return null;
   let age = referenceDate.getFullYear() - parsed.getFullYear();
   const monthDiff = referenceDate.getMonth() - parsed.getMonth();
-  if (monthDiff < 0 || (monthDiff === 0 && referenceDate.getDate() < parsed.getDate())) {
+  if (
+    monthDiff < 0 ||
+    (monthDiff === 0 && referenceDate.getDate() < parsed.getDate())
+  ) {
     age--;
   }
   return age >= 0 && age <= 120 ? age : null;
 }
 
-export function resolveProfileAge(profile: Partial<NutritionProfile> | null | undefined): number | null {
+export function resolveProfileAge(
+  profile: Partial<NutritionProfile> | null | undefined,
+): number | null {
   if (!profile) return null;
   if (profile.birthDate) {
     const derived = computeAgeFromBirthDate(profile.birthDate);
@@ -334,7 +363,8 @@ export function calculateHydrationRecommendation(params: {
   hotClimate: boolean;
   waterLitersOverride?: number | null;
 }) {
-  const { biologicalSex, activityLevel, hotClimate, waterLitersOverride } = params;
+  const { biologicalSex, activityLevel, hotClimate, waterLitersOverride } =
+    params;
 
   const totalAi =
     biologicalSex === "male" ? 3.7 : biologicalSex === "female" ? 2.7 : null;
@@ -342,10 +372,15 @@ export function calculateHydrationRecommendation(params: {
     biologicalSex === "male" ? 3.0 : biologicalSex === "female" ? 2.2 : 2.5;
 
   const activityAdj =
-    activityLevel === "very_active" ? 0.5 : activityLevel === "active" ? 0.25 : 0;
+    activityLevel === "very_active"
+      ? 0.5
+      : activityLevel === "active"
+        ? 0.25
+        : 0;
   const climateAdj = hotClimate ? 0.35 : 0;
 
-  const recommended = Math.round((beverageBase + activityAdj + climateAdj) * 10) / 10;
+  const recommended =
+    Math.round((beverageBase + activityAdj + climateAdj) * 10) / 10;
   const override = Number(waterLitersOverride);
   const effective =
     Number.isFinite(override) && override >= 0.5 && override <= 8
@@ -364,14 +399,15 @@ export function calculateHydrationRecommendation(params: {
 }
 
 export function buildMacroConsistencyCheck(
-  targets: Pick<NutritionTargets, "calories" | "protein" | "carbs" | "fat">
+  targets: Pick<NutritionTargets, "calories" | "protein" | "carbs" | "fat">,
 ) {
   const proteinKcal = Math.round(targets.protein * 4);
   const carbsKcal = Math.round(targets.carbs * 4);
   const fatKcal = Math.round(targets.fat * 9);
   const totalFromMacrosKcal = proteinKcal + carbsKcal + fatKcal;
 
-  const denom = targets.calories > 0 ? targets.calories : Math.max(1, totalFromMacrosKcal);
+  const denom =
+    targets.calories > 0 ? targets.calories : Math.max(1, totalFromMacrosKcal);
   const proteinPct = Math.round((proteinKcal / denom) * 100);
   const carbsPct = Math.round((carbsKcal / denom) * 100);
   const fatPct = Math.round((fatKcal / denom) * 100);
@@ -380,17 +416,23 @@ export function buildMacroConsistencyCheck(
   const kcalDiff = totalFromMacrosKcal - targets.calories;
   if (targets.calories > 0 && Math.abs(kcalDiff) > 50) {
     conflicts.push(
-      `مجموع سعرات الماكروز (${totalFromMacrosKcal} kcal) يختلف عن السعرات المستهدفة (${targets.calories} kcal) بمقدار ${Math.abs(kcalDiff)} سعرة.`
+      `مجموع سعرات الماكروز (${totalFromMacrosKcal} kcal) يختلف عن السعرات المستهدفة (${targets.calories} kcal) بمقدار ${Math.abs(kcalDiff)} سعرة.`,
     );
   }
   if (proteinPct < 10 || proteinPct > 35) {
-    conflicts.push(`نسبة البروتين (${proteinPct}%) خارج النطاق المرجعي للبالغين (AMDR: 10%–35%).`);
+    conflicts.push(
+      `نسبة البروتين (${proteinPct}%) خارج النطاق المرجعي للبالغين (AMDR: 10%–35%).`,
+    );
   }
   if (carbsPct < 45 || carbsPct > 65) {
-    conflicts.push(`نسبة الكاربوهيدرات (${carbsPct}%) خارج النطاق المرجعي للبالغين (AMDR: 45%–65%).`);
+    conflicts.push(
+      `نسبة الكاربوهيدرات (${carbsPct}%) خارج النطاق المرجعي للبالغين (AMDR: 45%–65%).`,
+    );
   }
   if (fatPct < 20 || fatPct > 35) {
-    conflicts.push(`نسبة الدهون (${fatPct}%) خارج النطاق المرجعي للبالغين (AMDR: 20%–35%).`);
+    conflicts.push(
+      `نسبة الدهون (${fatPct}%) خارج النطاق المرجعي للبالغين (AMDR: 20%–35%).`,
+    );
   }
 
   return {
@@ -412,7 +454,7 @@ const STANDARD_LIMITATIONS_AR = [
 ];
 
 export function calculateNutritionPlan(
-  rawProfile: Partial<NutritionProfile> | null | undefined
+  rawProfile: Partial<NutritionProfile> | null | undefined,
 ): NutritionCalculationBreakdown {
   const profile: NutritionProfile = {
     ...createEmptyNutritionProfile(),
@@ -433,7 +475,9 @@ export function calculateNutritionPlan(
     const pro = Number(mt?.protein);
     const carb = Number(mt?.carbs);
     const fat = Number(mt?.fat);
-    const water = Number(mt?.waterLiters ?? hydrationDetails.recommendedBeverageLiters);
+    const water = Number(
+      mt?.waterLiters ?? hydrationDetails.recommendedBeverageLiters,
+    );
 
     const hasValidManual =
       Number.isFinite(cal) &&
@@ -454,7 +498,8 @@ export function calculateNutritionPlan(
         eligibility: {
           eligibleForAutoEer: false,
           reasonCode: "MANUAL_MODE",
-          messageAr: "الوضع اليدوي مُفعّل — يرجى إدخال أهدافك اليومية للسعرات والماكروز والماء.",
+          messageAr:
+            "الوضع اليدوي مُفعّل — يرجى إدخال أهدافك اليومية للسعرات والماكروز والماء.",
         },
         targets: null,
         maintenanceEerKcal: null,
@@ -636,7 +681,7 @@ export function calculateNutritionPlan(
   const safetyFloorApplied =
     profile.goal === "lose" && rawTargetCalories < safetyFloorKcal;
   const calorieTarget = roundToNearestTen(
-    safetyFloorApplied ? safetyFloorKcal : Math.max(1000, rawTargetCalories)
+    safetyFloorApplied ? safetyFloorKcal : Math.max(1000, rawTargetCalories),
   );
 
   // 3. Protein g/kg (RDA 0.8 baseline vs ISSN 1.4-2.0 for exercising individuals)
@@ -653,7 +698,10 @@ export function calculateNutritionPlan(
   const minProteinAmdr = Math.ceil((calorieTarget * 0.1) / 4);
   const maxProteinAmdr = Math.floor((calorieTarget * 0.35) / 4);
   let proteinGrams = Math.round(weightKg * proteinPerKg);
-  proteinGrams = Math.max(minProteinAmdr, Math.min(maxProteinAmdr, proteinGrams));
+  proteinGrams = Math.max(
+    minProteinAmdr,
+    Math.min(maxProteinAmdr, proteinGrams),
+  );
 
   // 4. Fat & Carbs within National Academies AMDR (Fat 20-35%, Carbs 45-65%)
   const minFatGrams = Math.ceil((calorieTarget * 0.2) / 9);
@@ -671,26 +719,56 @@ export function calculateNutritionPlan(
   if (carbsGrams < minCarbGrams) {
     const neededKcal = minCarbGrams * 4;
     const availableNonProtein = calorieTarget - proteinGrams * 4;
-    const targetFatKcal = Math.max(minFatGrams * 9, availableNonProtein - neededKcal);
-    fatGrams = Math.max(minFatGrams, Math.min(maxFatGrams, Math.round(targetFatKcal / 9)));
-    carbsGrams = Math.max(0, Math.round((calorieTarget - proteinGrams * 4 - fatGrams * 9) / 4));
+    const targetFatKcal = Math.max(
+      minFatGrams * 9,
+      availableNonProtein - neededKcal,
+    );
+    fatGrams = Math.max(
+      minFatGrams,
+      Math.min(maxFatGrams, Math.round(targetFatKcal / 9)),
+    );
+    carbsGrams = Math.max(
+      0,
+      Math.round((calorieTarget - proteinGrams * 4 - fatGrams * 9) / 4),
+    );
   } else if (carbsGrams > maxCarbGrams) {
     const availableNonProtein = calorieTarget - proteinGrams * 4;
-    const targetFatKcal = Math.min(maxFatGrams * 9, availableNonProtein - maxCarbGrams * 4);
-    fatGrams = Math.max(minFatGrams, Math.min(maxFatGrams, Math.round(targetFatKcal / 9)));
-    carbsGrams = Math.max(0, Math.round((calorieTarget - proteinGrams * 4 - fatGrams * 9) / 4));
+    const targetFatKcal = Math.min(
+      maxFatGrams * 9,
+      availableNonProtein - maxCarbGrams * 4,
+    );
+    fatGrams = Math.max(
+      minFatGrams,
+      Math.min(maxFatGrams, Math.round(targetFatKcal / 9)),
+    );
+    carbsGrams = Math.max(
+      0,
+      Math.round((calorieTarget - proteinGrams * 4 - fatGrams * 9) / 4),
+    );
   }
 
   // Apply user custom macro overrides if provided
   const overrides = profile.customMacroOverrides;
   if (overrides) {
-    if (overrides.protein !== undefined && overrides.protein !== null && Number.isFinite(Number(overrides.protein))) {
+    if (
+      overrides.protein !== undefined &&
+      overrides.protein !== null &&
+      Number.isFinite(Number(overrides.protein))
+    ) {
       proteinGrams = Math.max(0, Math.round(Number(overrides.protein)));
     }
-    if (overrides.fat !== undefined && overrides.fat !== null && Number.isFinite(Number(overrides.fat))) {
+    if (
+      overrides.fat !== undefined &&
+      overrides.fat !== null &&
+      Number.isFinite(Number(overrides.fat))
+    ) {
       fatGrams = Math.max(0, Math.round(Number(overrides.fat)));
     }
-    if (overrides.carbs !== undefined && overrides.carbs !== null && Number.isFinite(Number(overrides.carbs))) {
+    if (
+      overrides.carbs !== undefined &&
+      overrides.carbs !== null &&
+      Number.isFinite(Number(overrides.carbs))
+    ) {
       carbsGrams = Math.max(0, Math.round(Number(overrides.carbs)));
     }
   }
@@ -739,7 +817,10 @@ export function calculateNutritionPlan(
 /**
  * Safely compute progress percentage with division-by-zero protection.
  */
-export function computeProgressPercent(logged: number, target: number | null | undefined): number {
+export function computeProgressPercent(
+  logged: number,
+  target: number | null | undefined,
+): number {
   const t = Number(target);
   const l = Number(logged);
   if (!Number.isFinite(t) || t <= 0 || !Number.isFinite(l) || l <= 0) return 0;

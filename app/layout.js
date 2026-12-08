@@ -3,7 +3,7 @@ import Navbar from "@/components/Navbar";
 import MobileBottomNav from "@/components/ui/MobileBottomNav";
 import GlobalTaskTimerBar from "@/components/timer/GlobalTaskTimerBar";
 import NavigationProgressBar from "@/components/NavigationProgressBar";
-import { AtharProvider } from "@/components/context/AtharContext";
+import { TempoProvider } from "@/components/context/TempoContext";
 import Toast from "@/components/Toast";
 import PwaRegister from "@/components/pwa/PwaRegister";
 import GuestImportModal from "@/components/auth/GuestImportModal";
@@ -11,14 +11,21 @@ import OnboardingGate from "@/components/auth/OnboardingGate";
 import "./globals.css";
 
 export const metadata = {
-  title: "Athar - أثـر ",
+  title: "Tempo",
   description:
     "دوّن وتابع مسار حياتك كلها في مكان واحد، واجعل من أيامك وعاداتك أثراً باقياً واستثماراً في ذاتك.",
   manifest: "/manifest.json",
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/icon-192.png", type: "image/png", sizes: "192x192" },
+    ],
+    apple: "/icon-192.png",
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "أثـر",
+    title: "Tempo",
   },
 };
 
@@ -44,7 +51,7 @@ export default function RootLayout({ children }) {
             "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans Arabic', 'Cairo', 'Tajawal', sans-serif",
         }}
       >
-        <AtharProvider>
+        <TempoProvider>
           <Suspense fallback={null}>
             <NavigationProgressBar />
           </Suspense>
@@ -53,24 +60,25 @@ export default function RootLayout({ children }) {
             <div className="absolute -top-40 right-1/4 w-[600px] h-[600px] bg-violet-600/7 rounded-full blur-[140px]" />
             <div className="absolute top-1/3 -left-40 w-[500px] h-[500px] bg-indigo-600/5 rounded-full blur-[120px]" />
             <div className="absolute -bottom-40 right-10 w-[600px] h-[600px] bg-emerald-600/4 rounded-full blur-[150px]" />
-            <div 
+            <div
               className="absolute inset-0 opacity-[0.015]"
               style={{
-                backgroundImage: 'radial-gradient(rgba(255, 255, 255, 0.4) 1px, transparent 1px)',
-                backgroundSize: '24px 24px',
+                backgroundImage:
+                  "radial-gradient(rgba(255, 255, 255, 0.4) 1px, transparent 1px)",
+                backgroundSize: "24px 24px",
               }}
             />
           </div>
 
           <OnboardingGate>
             <div className="relative z-10 flex flex-col min-h-screen">
-              <Suspense fallback={<div className="h-16 sm:h-20 w-full bg-[#090b11]" />}>
+              <Suspense
+                fallback={<div className="h-16 sm:h-20 w-full bg-[#090b11]" />}
+              >
                 <Navbar />
               </Suspense>
               <GlobalTaskTimerBar />
-              <main className="flex-1 pb-24 lg:pb-16">
-                {children}
-              </main>
+              <main className="flex-1 pb-24 lg:pb-16">{children}</main>
               {/* Mobile Bottom Navigation */}
               <Suspense fallback={null}>
                 <MobileBottomNav />
@@ -81,7 +89,7 @@ export default function RootLayout({ children }) {
           <Toast />
           <PwaRegister />
           <GuestImportModal />
-        </AtharProvider>
+        </TempoProvider>
       </body>
     </html>
   );

@@ -1,5 +1,5 @@
 /**
- * ATHAR — Meal Builder Math, Portion Snapshots & Deterministic Suggestions
+ * tempo — Meal Builder Math, Portion Snapshots & Deterministic Suggestions
  *
  * All nutrient calculations are derived strictly from verified per-100g food records
  * or explicitly user-provided custom foods. Zero hardcoded meal macros or guessed AI values.
@@ -58,7 +58,10 @@ function round1(val: number): number {
 export function formatShortFoodNameAr(nameAr: string): string {
   const cleaned = String(nameAr || "")
     .replace(/\([^)]*\)/g, "")
-    .replace(/\b(بدون جلد|طويل الحبة|قصير الحبة|بدون سمن\/زيت|بدون زيت|طازج|نيء|مسلوق|مشوي|مطبوخ)\b/g, "")
+    .replace(
+      /\b(بدون جلد|طويل الحبة|قصير الحبة|بدون سمن\/زيت|بدون زيت|طازج|نيء|مسلوق|مشوي|مطبوخ)\b/g,
+      "",
+    )
     .replace(/صدر دجاج/g, "صدر فرخة")
     .replace(/\s+/g, " ")
     .trim();
@@ -66,11 +69,17 @@ export function formatShortFoodNameAr(nameAr: string): string {
 }
 
 export function calculateIngredientMacros(
-  food: Pick<FoodCatalogItem, "id" | "nameAr" | "nameEn" | "preparationState" | "per100g" | "source">,
+  food: Pick<
+    FoodCatalogItem,
+    "id" | "nameAr" | "nameEn" | "preparationState" | "per100g" | "source"
+  >,
   gramsInput: number,
-  ingredientId?: string
+  ingredientId?: string,
 ): MealIngredientSnapshot {
-  const grams = Number.isFinite(gramsInput) && gramsInput > 0 ? Math.round(gramsInput * 10) / 10 : 0;
+  const grams =
+    Number.isFinite(gramsInput) && gramsInput > 0
+      ? Math.round(gramsInput * 10) / 10
+      : 0;
   const factor = grams / 100;
 
   const cal100 = Number(food.per100g.calories) || 0;
@@ -79,7 +88,9 @@ export function calculateIngredientMacros(
   const fat100 = Number(food.per100g.fat) || 0;
 
   return {
-    id: ingredientId || `ing_${food.id}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    id:
+      ingredientId ||
+      `ing_${food.id}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
     foodId: food.id,
     nameAr: food.nameAr,
     nameEn: food.nameEn,
@@ -101,12 +112,16 @@ export function calculateIngredientMacros(
       fdcId: food.source.fdcId ?? null,
       dataType: food.source.dataType ?? null,
       verificationStatus:
-        food.source.verificationStatus === "user_provided" ? "user_provided" : "verified",
+        food.source.verificationStatus === "user_provided"
+          ? "user_provided"
+          : "verified",
     },
   };
 }
 
-export function sumMealIngredients(ingredients: MealIngredientSnapshot[]): MacroTotals {
+export function sumMealIngredients(
+  ingredients: MealIngredientSnapshot[],
+): MacroTotals {
   let calories = 0;
   let protein = 0;
   let carbs = 0;
@@ -129,7 +144,7 @@ export function sumMealIngredients(ingredients: MealIngredientSnapshot[]): Macro
 
 export function scaleMealIngredients(
   ingredients: MealIngredientSnapshot[],
-  ratio: number
+  ratio: number,
 ): MealIngredientSnapshot[] {
   if (!Array.isArray(ingredients) || !Number.isFinite(ratio) || ratio <= 0) {
     return [];
@@ -145,13 +160,13 @@ export function scaleMealIngredients(
         source: ing.source,
       },
       Math.max(1, Math.round(Number(ing.grams || 0) * ratio * 10) / 10),
-      `ing_${ing.foodId}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`
-    )
+      `ing_${ing.foodId}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    ),
   );
 }
 
 export function sumMacroRecords(
-  records: Array<Partial<MacroTotals>>
+  records: Array<Partial<MacroTotals>>,
 ): MacroTotals {
   let calories = 0;
   let protein = 0;
@@ -174,7 +189,9 @@ export function sumMacroRecords(
 export function computeDailyNutritionSummary(params: {
   dailyTargets: NutritionTargets | null;
   plannedMeals: Array<Partial<MacroTotals> & { id?: string }>;
-  actualMeals: Array<Partial<MacroTotals> & { id?: string; sourcePlanId?: string | null }>;
+  actualMeals: Array<
+    Partial<MacroTotals> & { id?: string; sourcePlanId?: string | null }
+  >;
 }) {
   const { dailyTargets, plannedMeals, actualMeals } = params;
   const planned = sumMacroRecords(plannedMeals);
@@ -215,7 +232,7 @@ export function computeDailyNutritionSummary(params: {
 
 export function isPlannedMealConfirmedForDate(
   planId: string,
-  actualMealsForDate: Array<{ sourcePlanId?: string | null }>
+  actualMealsForDate: Array<{ sourcePlanId?: string | null }>,
 ): boolean {
   if (!planId || !Array.isArray(actualMealsForDate)) return false;
   return actualMealsForDate.some((m) => m?.sourcePlanId === planId);
@@ -256,13 +273,17 @@ export function evaluatePlannedMealFit(params: {
   } = params;
 
   const otherPlanned = (existingPlannedMeals || []).filter(
-    (m) => !editingPlanId || m.id !== editingPlanId
+    (m) => !editingPlanId || m.id !== editingPlanId,
   );
   const otherTotals = sumMacroRecords(otherPlanned);
 
   const planTotalsWithCurrent: MacroTotals = {
-    calories: Math.round(otherTotals.calories + Number(currentMealTotals.calories || 0)),
-    protein: round1(otherTotals.protein + Number(currentMealTotals.protein || 0)),
+    calories: Math.round(
+      otherTotals.calories + Number(currentMealTotals.calories || 0),
+    ),
+    protein: round1(
+      otherTotals.protein + Number(currentMealTotals.protein || 0),
+    ),
     carbs: round1(otherTotals.carbs + Number(currentMealTotals.carbs || 0)),
     fat: round1(otherTotals.fat + Number(currentMealTotals.fat || 0)),
   };
@@ -278,7 +299,9 @@ export function evaluatePlannedMealFit(params: {
   }
 
   const remainingAfterMeal: MacroTotals = {
-    calories: Math.round(dailyTargets.calories - planTotalsWithCurrent.calories),
+    calories: Math.round(
+      dailyTargets.calories - planTotalsWithCurrent.calories,
+    ),
     protein: round1(dailyTargets.protein - planTotalsWithCurrent.protein),
     carbs: round1(dailyTargets.carbs - planTotalsWithCurrent.carbs),
     fat: round1(dailyTargets.fat - planTotalsWithCurrent.fat),
@@ -289,7 +312,7 @@ export function evaluatePlannedMealFit(params: {
 
   if (remainingAfterMeal.calories < -100) {
     messagesAr.push(
-      `الوجبة دي هتتجاوز السعرات اليومية بحوالي ${Math.abs(remainingAfterMeal.calories)} سعرة.`
+      `الوجبة دي هتتجاوز السعرات اليومية بحوالي ${Math.abs(remainingAfterMeal.calories)} سعرة.`,
     );
   } else if (
     remainingBeforeMealCals > 0 &&
@@ -300,25 +323,37 @@ export function evaluatePlannedMealFit(params: {
   }
 
   if (remainingAfterMeal.protein >= 15) {
-    messagesAr.push(`محتاج تزود البروتين حوالي ${Math.round(remainingAfterMeal.protein)} جم.`);
+    messagesAr.push(
+      `محتاج تزود البروتين حوالي ${Math.round(remainingAfterMeal.protein)} جم.`,
+    );
   }
 
   if (remainingAfterMeal.calories >= -100 && remainingAfterMeal.protein < 15) {
     messagesAr.push("الوجبة مناسبة لهدفك.");
   }
 
-  const proteinBoostSuggestions: PlannedMealFitResult["proteinBoostSuggestions"] = [];
-  if (remainingAfterMeal.protein >= 12 && remainingAfterMeal.calories >= 70 && catalog.length > 0) {
+  const proteinBoostSuggestions: PlannedMealFitResult["proteinBoostSuggestions"] =
+    [];
+  if (
+    remainingAfterMeal.protein >= 12 &&
+    remainingAfterMeal.calories >= 70 &&
+    catalog.length > 0
+  ) {
     for (const foodId of PROTEIN_BOOST_FOOD_IDS) {
       const food = catalog.find(
-        (f) => f.id === foodId && f.source?.verificationStatus === "verified" && f.per100g.protein > 0
+        (f) =>
+          f.id === foodId &&
+          f.source?.verificationStatus === "verified" &&
+          f.per100g.protein > 0,
       );
       if (!food) continue;
       const targetPro = Math.min(remainingAfterMeal.protein, 25);
       const rawGrams = (targetPro / food.per100g.protein) * 100;
       const grams = Math.max(40, Math.min(200, Math.round(rawGrams / 10) * 10));
       const snapshot = calculateIngredientMacros(food, grams);
-      if (snapshot.calories <= Math.max(120, remainingAfterMeal.calories + 50)) {
+      if (
+        snapshot.calories <= Math.max(120, remainingAfterMeal.calories + 50)
+      ) {
         proteinBoostSuggestions.push({ food, grams, snapshot });
       }
       if (proteinBoostSuggestions.length >= 3) break;
@@ -390,7 +425,13 @@ export function generateSmartMealSuggestions(params: {
   excludeIds?: string[];
   vegetarianOnly?: boolean;
 }): MealSuggestion[] {
-  const { dailyLogged, dailyTargets, catalog, excludeIds = [], vegetarianOnly = false } = params;
+  const {
+    dailyLogged,
+    dailyTargets,
+    catalog,
+    excludeIds = [],
+    vegetarianOnly = false,
+  } = params;
   if (!dailyTargets) return [];
 
   const remaining = {
@@ -405,7 +446,7 @@ export function generateSmartMealSuggestions(params: {
       item.source.verificationStatus === "verified" &&
       item.per100g.calories > 0 &&
       !excludeIds.includes(item.id) &&
-      (!vegetarianOnly || !["poultry_meat", "seafood"].includes(item.category))
+      (!vegetarianOnly || !["poultry_meat", "seafood"].includes(item.category)),
   );
 
   const byId = (id: string) => verifiedPool.find((f) => f.id === id);
@@ -436,33 +477,51 @@ export function generateSmartMealSuggestions(params: {
 
   // 1. High protein gap with available calories
   if (remaining.protein >= 18) {
-    const chicken = !vegetarianOnly ? byId("usda_chicken_breast_roasted") : null;
+    const chicken = !vegetarianOnly
+      ? byId("usda_chicken_breast_roasted")
+      : null;
     const cottage = byId("usda_cottage_cheese_lowfat");
     const lupins = byId("usda_lupins_boiled");
     const proteinFood = chicken || cottage || lupins;
 
     if (proteinFood && proteinFood.per100g.protein > 0) {
       const targetProFromFood = Math.min(remaining.protein * 0.75, 42);
-      let grams = roundGramsToTen((targetProFromFood / proteinFood.per100g.protein) * 100, 80, 250);
+      let grams = roundGramsToTen(
+        (targetProFromFood / proteinFood.per100g.protein) * 100,
+        80,
+        250,
+      );
       // Ensure it fits within remaining calories
-      const maxGramsForCal = Math.floor((remaining.calories * 0.85 / proteinFood.per100g.calories) * 100);
+      const maxGramsForCal = Math.floor(
+        ((remaining.calories * 0.85) / proteinFood.per100g.calories) * 100,
+      );
       if (maxGramsForCal >= 60) {
         grams = Math.min(grams, roundGramsToTen(maxGramsForCal, 60, 250));
       }
 
-      const ings: MealIngredientSnapshot[] = [calculateIngredientMacros(proteinFood, grams)];
+      const ings: MealIngredientSnapshot[] = [
+        calculateIngredientMacros(proteinFood, grams),
+      ];
 
       // Add a complementary carb if both carb and calorie room remain
       const proteinCal = ings[0].calories;
       const calAfterPro = remaining.calories - proteinCal;
       const rice = byId("usda_white_rice_cooked");
       const bread = byId("usda_pita_whole_wheat");
-      const carbFood = remaining.carbs >= 25 && calAfterPro >= 140 ? rice || bread : null;
+      const carbFood =
+        remaining.carbs >= 25 && calAfterPro >= 140 ? rice || bread : null;
       if (carbFood && carbFood.per100g.carbs > 0) {
-        const maxCarbG = Math.floor(((calAfterPro * 0.8) / carbFood.per100g.calories) * 100);
+        const maxCarbG = Math.floor(
+          ((calAfterPro * 0.8) / carbFood.per100g.calories) * 100,
+        );
         const carbGrams = Math.min(
-          roundGramsToTen((Math.min(remaining.carbs * 0.5, 40) / carbFood.per100g.carbs) * 100, 50, 200),
-          roundGramsToTen(maxCarbG, 40, 200)
+          roundGramsToTen(
+            (Math.min(remaining.carbs * 0.5, 40) / carbFood.per100g.carbs) *
+              100,
+            50,
+            200,
+          ),
+          roundGramsToTen(maxCarbG, 40, 200),
         );
         if (carbGrams >= 40) {
           ings.push(calculateIngredientMacros(carbFood, carbGrams));
@@ -487,7 +546,12 @@ export function generateSmartMealSuggestions(params: {
   // 2. Quick Egyptian plant-protein & dairy combo (boiled lupins + cottage cheese)
   const lupins = byId("usda_lupins_boiled");
   const cottage = byId("usda_cottage_cheese_lowfat");
-  if (lupins && cottage && remaining.protein >= 12 && remaining.calories >= 180) {
+  if (
+    lupins &&
+    cottage &&
+    remaining.protein >= 12 &&
+    remaining.calories >= 180
+  ) {
     const lupinG = remaining.calories >= 300 ? 150 : 100;
     const cottageG = remaining.calories >= 300 ? 120 : 100;
     const ings = [
@@ -536,11 +600,19 @@ export function generateSmartMealSuggestions(params: {
   }
 
   // 4. Healthy fats when fat & calorie room remain
-  if (remaining.fat >= 12 && remaining.calories >= 180 && suggestions.length < 3) {
+  if (
+    remaining.fat >= 12 &&
+    remaining.calories >= 180 &&
+    suggestions.length < 3
+  ) {
     const almonds = byId("usda_almonds_raw");
     const apple = byId("usda_apple_raw");
     if (almonds && apple) {
-      const almondG = roundGramsToTen(Math.min(30, (remaining.fat * 0.6 / almonds.per100g.fat) * 100), 15, 35);
+      const almondG = roundGramsToTen(
+        Math.min(30, ((remaining.fat * 0.6) / almonds.per100g.fat) * 100),
+        15,
+        35,
+      );
       const ings = [
         calculateIngredientMacros(almonds, almondG),
         calculateIngredientMacros(apple, 150),

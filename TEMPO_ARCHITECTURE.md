@@ -1,7 +1,7 @@
-# البنية الهندسية والمعمارية لمشروع «أثـر» (Athar Architecture)
+# البنية الهندسية والمعمارية لمشروع «Tempo» (Tempo Architecture)
 
 **الإصدار:** 1.0.0-PROD  
-**تاريخ التحديث:** 9 نوفمبر 2026  
+**تاريخ التحديث:** 9 نوفمبر 2026
 
 ---
 
@@ -13,7 +13,7 @@ flowchart TB
         UI["React 19 Components + Tailwind v4 (RTL)"]
         StateHooks["Dedicated Custom Hooks (useLocalTasks, useSyncStatus, etc.)"]
         MemCache["In-Memory SWR Cache Layer"]
-        LocalIDB[("IndexedDB: athar_local_v2\n(Tasks, Prayers, Trackers, Outbox)")]
+        LocalIDB[("IndexedDB: tempo_local_v2\n(Tasks, Prayers, Trackers, Outbox)")]
         LocalTimer["Persistent Timer State (localStorage + IDB)"]
         SW["Service Worker (Asset Precache + Offline Fallback)"]
     end
@@ -52,22 +52,24 @@ flowchart TB
 
 ## 2. طبقة التخزين المحلي أولاً (Local-First Persistence Tier)
 
-### 2.1 قاعدة بيانات IndexedDB (`athar_local_v2`)
+### 2.1 قاعدة بيانات IndexedDB (`tempo_local_v2`)
+
 تتولى إدارة الحالة المحلية المستمرة للمستخدم الضيف والمسجل، وتتضمن المخازن (Object Stores) التالية:
 
-| اسم المخزن (Store) | المفتاح الأساسي (KeyPath) | الفهارس (Indexes) | الغرض |
-| :--- | :--- | :--- | :--- |
-| `tasks` | `id` (UUID) | `by-user`, `by-user-date`, `by-user-status` | تخزين المهام المحلية وجدولتها وترتيبها |
-| `prayer_records` | `id` (UUID) | `by-user-date`, `by-user-prayer-date` | سجل أداء الصلوات الخمس اليومي |
-| `trackers` | `id` (UUID) | `by-user` | تعريفات العادات والمتتبعات |
-| `tracker_entries` | `id` (UUID) | `by-user-date`, `by-tracker-date` | التدوينات اليومية للعادات |
-| `daily_notes` | `id` (UUID) | `by-user-date` | مذكرات اليوميات والمشاعر |
-| `abstinence_trackers`| `id` (UUID) | `by-user` | متتبعات التعافي والامتناع |
-| `abstinence_sessions`| `id` (UUID) | `by-user`, `by-user-tracker` | جلسات الامتناع وسجلات الانتكاس |
-| `outbox` | `mutationId` (UUID) | `by-user-status` | طابور التعديلات الصادرة المعلقة للمزامنة |
-| `metadata` | `key` | - | تفضيلات التطبيق المحلية وأوقات المزامنة |
+| اسم المخزن (Store)    | المفتاح الأساسي (KeyPath) | الفهارس (Indexes)                           | الغرض                                    |
+| :-------------------- | :------------------------ | :------------------------------------------ | :--------------------------------------- |
+| `tasks`               | `id` (UUID)               | `by-user`, `by-user-date`, `by-user-status` | تخزين المهام المحلية وجدولتها وترتيبها   |
+| `prayer_records`      | `id` (UUID)               | `by-user-date`, `by-user-prayer-date`       | سجل أداء الصلوات الخمس اليومي            |
+| `trackers`            | `id` (UUID)               | `by-user`                                   | تعريفات العادات والمتتبعات               |
+| `tracker_entries`     | `id` (UUID)               | `by-user-date`, `by-tracker-date`           | التدوينات اليومية للعادات                |
+| `daily_notes`         | `id` (UUID)               | `by-user-date`                              | مذكرات اليوميات والمشاعر                 |
+| `abstinence_trackers` | `id` (UUID)               | `by-user`                                   | متتبعات التعافي والامتناع                |
+| `abstinence_sessions` | `id` (UUID)               | `by-user`, `by-user-tracker`                | جلسات الامتناع وسجلات الانتكاس           |
+| `outbox`              | `mutationId` (UUID)       | `by-user-status`                            | طابور التعديلات الصادرة المعلقة للمزامنة |
+| `metadata`            | `key`                     | -                                           | تفضيلات التطبيق المحلية وأوقات المزامنة  |
 
 ### 2.2 نمط القراءة الفورية والتحديث في الخلفية (SWR Navigation)
+
 - عند فتح أي مسار (`/`, `/habits`, `/journal`):
   1. القراءة اللحظية من الذاكرة أو `IndexedDB` وعرض البيانات مباشرة في أقل من 10ms.
   2. منع ظهور أي مؤشر تحميل عشوائي (Skeleton) إذا توفرت بيانات مسبقة.
@@ -78,6 +80,7 @@ flowchart TB
 ## 3. محرك المزامنة السحابية (Cloud Sync Engine)
 
 ### 3.1 معالجة الطفرات وضمان عدم فقدان البيانات (No Data Loss Guarantee)
+
 1. كل عملية تعديل في العميل (Create, Update, Delete) تسجل فوراً في `outbox` محلياً مع توليد معرف `mutationId` فريد.
 2. ترسل العمليات في حزم (Batches) إلى المسار `/api/sync/batch`.
 3. **قاعدة حتمية:** لا يقوم الخادم أبداً بتسجيل إيصال `MutationReceipt` لكيان لم يتم حفظه بنجاح داخل قاعدة البيانات عبر معاملة موحدة (`prisma.$transaction`).
@@ -99,6 +102,7 @@ flowchart TB
 ## 4. نموذج قاعدة البيانات (Data Model & Schema Specifications)
 
 ### 4.1 نموذج الصلوات المستقل (`PrayerRecord`)
+
 ```prisma
 model PrayerRecord {
   id          String   @id @default(cuid())
@@ -121,7 +125,9 @@ model PrayerRecord {
 ```
 
 ### 4.2 دعم التوسع الكامل في نموذج المهام (`Task`)
+
 النموذج يدعم الحقول الكاملة المطلوبة:
+
 - `subtasks`: مصفوفة JSON `{ id, title, completed }`
 - `isPomodoro`: تفعيل وضع بومودورو
 - `workCycle`, `breakCycle`: دورات العمل والاستراحة
@@ -140,7 +146,7 @@ model PrayerRecord {
      ```ts
      interface ActiveTimerSession {
        taskId: string;
-       startedAt: number;        // UTC Milliseconds
+       startedAt: number; // UTC Milliseconds
        plannedDurationMs: number;
        accumulatedElapsedMs: number;
        isPaused: boolean;
@@ -164,4 +170,3 @@ model PrayerRecord {
 3. **عزل الحسابات والتحقق من الهوية:**
    - كل Server Action وكل استدعاء مزامنة يستخرج `userId` حصرياً من جلسة الخادم المشفرة (`requireUserId()`) ويرفض قبول أي معرف مرسل من العميل.
    - التحقق الصارم من كافة المدخلات باستخدام Zod.
-

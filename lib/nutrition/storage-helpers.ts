@@ -1,5 +1,5 @@
 /**
- * ATHAR — Nutrition Storage, Migration & Snapshot Helpers
+ * tempo — Nutrition Storage, Migration & Snapshot Helpers
  *
  * Ensures zero demo-data leakage for new/empty users while preserving
  * 100% of real user meals, historical target snapshots, and body weight records.
@@ -30,7 +30,7 @@ export function isDemoMealRecord(meal: any): boolean {
 export function normalizeMealRecord(m: any) {
   const rawItems = Array.isArray(m?.items) ? m.items : [];
   const items: Array<string | MealIngredientSnapshot> = rawItems.filter(
-    (it: any) => typeof it === "string" || (it && typeof it === "object")
+    (it: any) => typeof it === "string" || (it && typeof it === "object"),
   );
   const title = String(m?.title || m?.name || "وجبة").trim();
   const rawSnapshot =
@@ -52,8 +52,8 @@ export function normalizeMealRecord(m: any) {
   const entrySourceRaw = m?.entrySource || meta?.entrySource || null;
   const isEstimated = Boolean(
     m?.isEstimated ??
-      meta?.isEstimated ??
-      (items.length === 0 && Number(m?.calories || 0) > 0)
+    meta?.isEstimated ??
+    (items.length === 0 && Number(m?.calories || 0) > 0),
   );
   const entrySource: "verified" | "user_provided" | "estimated" | "restaurant" =
     entrySourceRaw === "restaurant" ||
@@ -66,7 +66,7 @@ export function normalizeMealRecord(m: any) {
         : items.some(
               (it) =>
                 typeof it === "object" &&
-                it?.source?.verificationStatus === "user_provided"
+                it?.source?.verificationStatus === "user_provided",
             )
           ? "user_provided"
           : "verified";
@@ -128,7 +128,7 @@ export interface NutritionDayStatus {
 
 export function getDayStatusForDate(
   dayStatusMap: Record<string, NutritionDayStatus> | null | undefined,
-  dateStr: string
+  dateStr: string,
 ): NutritionDayStatus {
   if (!dayStatusMap || typeof dayStatusMap !== "object" || !dateStr) {
     return { offPlan: false, reason: "" };
@@ -144,12 +144,19 @@ export function getDayStatusForDate(
   };
 }
 
-export function filterRealMealsOnly(meals: any[]): ReturnType<typeof normalizeMealRecord>[] {
+export function filterRealMealsOnly(
+  meals: any[],
+): ReturnType<typeof normalizeMealRecord>[] {
   if (!Array.isArray(meals)) return [];
-  return meals.filter((m) => m && !isDemoMealRecord(m)).map(normalizeMealRecord);
+  return meals
+    .filter((m) => m && !isDemoMealRecord(m))
+    .map(normalizeMealRecord);
 }
 
-export function mergeBodyWeights(localWeights: any[], syncedWeights: any[]): any[] {
+export function mergeBodyWeights(
+  localWeights: any[],
+  syncedWeights: any[],
+): any[] {
   const map = new Map<string, any>();
   for (const w of Array.isArray(syncedWeights) ? syncedWeights : []) {
     if (w?.id && Number(w.weightKg) > 0) map.set(w.id, w);
@@ -173,7 +180,8 @@ export function resolveTargetsForDate(params: {
   targetSnapshots: Record<string, NutritionTargets> | null | undefined;
   mealsForDate?: any[];
 }): NutritionTargets | null {
-  const { dateStr, todayStr, currentTargets, targetSnapshots, mealsForDate } = params;
+  const { dateStr, todayStr, currentTargets, targetSnapshots, mealsForDate } =
+    params;
 
   if (dateStr === todayStr) {
     return currentTargets;
@@ -187,7 +195,10 @@ export function resolveTargetsForDate(params: {
 
   if (Array.isArray(mealsForDate)) {
     for (const m of mealsForDate) {
-      if (m?.dailyTargetsSnapshot && typeof m.dailyTargetsSnapshot === "object") {
+      if (
+        m?.dailyTargetsSnapshot &&
+        typeof m.dailyTargetsSnapshot === "object"
+      ) {
         const s = m.dailyTargetsSnapshot;
         if (Number(s.calories) > 0) {
           return {

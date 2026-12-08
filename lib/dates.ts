@@ -1,5 +1,5 @@
 /**
- * Athar (أثـر) — Dual-Axis Temporal & Date Coordinates Utilities
+ * Tempo — Dual-Axis Temporal & Date Coordinates Utilities
  *
  * Implements strict separation between local calendar date buckets ("YYYY-MM-DD")
  * and exact UTC timestamps ("occurredAt", "timeRangeStart", "timeRangeEnd").
@@ -25,7 +25,7 @@ export function getDefaultTimezone(): string {
  */
 export function getLocalDateString(
   date: Date = new Date(),
-  timezone: string = "Africa/Cairo"
+  timezone: string = "Africa/Cairo",
 ): string {
   try {
     const formatter = new Intl.DateTimeFormat("en-CA", {
@@ -85,7 +85,7 @@ function getTimezoneOffsetAt(instant: Date, timezone: string): number {
     tzMap.day ?? instant.getUTCDate(),
     hour,
     tzMap.minute ?? 0,
-    tzMap.second ?? 0
+    tzMap.second ?? 0,
   );
 
   return tzAsUtc - instant.getTime();
@@ -98,7 +98,7 @@ function getTimezoneOffsetAt(instant: Date, timezone: string): number {
 export function parseLocalDateTimeToUtc(
   dateStr: string,
   timeStr: string,
-  timezone: string = "Asia/Riyadh"
+  timezone: string = "Asia/Riyadh",
 ): Date {
   const [year, month, day] = dateStr.split("-").map(Number);
   const [hours, minutes] = timeStr.split(":").map(Number);
@@ -107,7 +107,9 @@ export function parseLocalDateTimeToUtc(
     return new Date(year, month - 1, day, hours, minutes, 0, 0);
   }
 
-  const naiveUtc = new Date(Date.UTC(year, month - 1, day, hours, minutes, 0, 0));
+  const naiveUtc = new Date(
+    Date.UTC(year, month - 1, day, hours, minutes, 0, 0),
+  );
 
   try {
     // Pass 1: estimate offset at naiveUtc
@@ -126,7 +128,7 @@ export function parseLocalDateTimeToUtc(
  */
 export function getUtcStartOfLocalDate(
   localDate: string,
-  timezone: string = "Asia/Riyadh"
+  timezone: string = "Asia/Riyadh",
 ): Date {
   return parseLocalDateTimeToUtc(localDate, "00:00", timezone);
 }
@@ -139,9 +141,11 @@ export function parseLocalTimeWithCrossing(
   localDate: string,
   timeStr: string,
   isNextDay = false,
-  timezone: string = "Asia/Riyadh"
+  timezone: string = "Asia/Riyadh",
 ): Date {
-  const effectiveDate = isNextDay ? addDaysToDateString(localDate, 1) : localDate;
+  const effectiveDate = isNextDay
+    ? addDaysToDateString(localDate, 1)
+    : localDate;
   return parseLocalDateTimeToUtc(effectiveDate, timeStr, timezone);
 }
 
@@ -153,7 +157,7 @@ export function computeTimeRange(
   localDate: string,
   timeStart: string,
   timeEnd: string,
-  timezone: string = "Asia/Riyadh"
+  timezone: string = "Asia/Riyadh",
 ): {
   startTime: Date;
   endTime: Date;
@@ -163,9 +167,19 @@ export function computeTimeRange(
   const [startH, startM] = timeStart.split(":").map(Number);
   const [endH, endM] = timeEnd.split(":").map(Number);
 
-  const startTime = parseLocalTimeWithCrossing(localDate, timeStart, false, timezone);
+  const startTime = parseLocalTimeWithCrossing(
+    localDate,
+    timeStart,
+    false,
+    timezone,
+  );
   const crossesMidnight = endH < startH || (endH === startH && endM <= startM);
-  const endTime = parseLocalTimeWithCrossing(localDate, timeEnd, crossesMidnight, timezone);
+  const endTime = parseLocalTimeWithCrossing(
+    localDate,
+    timeEnd,
+    crossesMidnight,
+    timezone,
+  );
   const durationSeconds = calculateDurationSeconds(startTime, endTime);
 
   return { startTime, endTime, durationSeconds, crossesMidnight };
@@ -186,7 +200,7 @@ export function addDaysToDateString(dateStr: string, days: number): string {
  */
 export function formatArabicDueDate(
   dueDate: string | null | undefined,
-  todayStr: string
+  todayStr: string,
 ): {
   label: string;
   isOverdue: boolean;
@@ -194,25 +208,55 @@ export function formatArabicDueDate(
   isTomorrow: boolean;
 } {
   if (!dueDate) {
-    return { label: "بلا موعد", isOverdue: false, isToday: false, isTomorrow: false };
+    return {
+      label: "بلا موعد",
+      isOverdue: false,
+      isToday: false,
+      isTomorrow: false,
+    };
   }
 
   const tomorrowStr = addDaysToDateString(todayStr, 1);
   const yesterdayStr = addDaysToDateString(todayStr, -1);
 
   if (dueDate === todayStr) {
-    return { label: "اليوم", isOverdue: false, isToday: true, isTomorrow: false };
+    return {
+      label: "اليوم",
+      isOverdue: false,
+      isToday: true,
+      isTomorrow: false,
+    };
   }
   if (dueDate === tomorrowStr) {
-    return { label: "غداً", isOverdue: false, isToday: false, isTomorrow: true };
+    return {
+      label: "غداً",
+      isOverdue: false,
+      isToday: false,
+      isTomorrow: true,
+    };
   }
   if (dueDate === yesterdayStr) {
-    return { label: `أمس (${dueDate})`, isOverdue: true, isToday: false, isTomorrow: false };
+    return {
+      label: `أمس (${dueDate})`,
+      isOverdue: true,
+      isToday: false,
+      isTomorrow: false,
+    };
   }
   if (dueDate < todayStr) {
-    return { label: `متأخرة (${dueDate})`, isOverdue: true, isToday: false, isTomorrow: false };
+    return {
+      label: `متأخرة (${dueDate})`,
+      isOverdue: true,
+      isToday: false,
+      isTomorrow: false,
+    };
   }
-  return { label: dueDate, isOverdue: false, isToday: false, isTomorrow: false };
+  return {
+    label: dueDate,
+    isOverdue: false,
+    isToday: false,
+    isTomorrow: false,
+  };
 }
 
 /**
@@ -220,7 +264,7 @@ export function formatArabicDueDate(
  */
 export function splitUtcToLocalDateTime(
   date: Date | string,
-  timezone: string = "Asia/Riyadh"
+  timezone: string = "Asia/Riyadh",
 ): { localDate: string; localTime: string } {
   const d = new Date(date);
   try {
@@ -264,10 +308,12 @@ export interface AbstinenceDurationBreakdown {
 export function calculateAbstinenceDuration(
   startedAt: Date | string,
   endedAt?: Date | string | null,
-  currentNowMs?: number
+  currentNowMs?: number,
 ): AbstinenceDurationBreakdown {
   const start = new Date(startedAt).getTime();
-  const end = endedAt ? new Date(endedAt).getTime() : currentNowMs || Date.now();
+  const end = endedAt
+    ? new Date(endedAt).getTime()
+    : currentNowMs || Date.now();
   const totalSeconds = Math.max(0, Math.floor((end - start) / 1000));
 
   const days = Math.floor(totalSeconds / 86400);
@@ -343,7 +389,7 @@ export function formatSecondsDigital(totalSeconds: number): string {
  */
 export function formatArabicDateTime(
   date: Date | string,
-  timezone: string = "Africa/Cairo"
+  timezone: string = "Africa/Cairo",
 ): { dateStr: string; timeStr: string; fullStr: string } {
   const d = new Date(date);
   try {

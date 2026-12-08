@@ -84,7 +84,12 @@ export default function FloatingTaskBubble({
   const announceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const activePointerIdRef = useRef<number | null>(null);
-  const dragOriginRef = useRef({ startX: 0, startY: 0, offsetX: 0, offsetY: 0 });
+  const dragOriginRef = useRef({
+    startX: 0,
+    startY: 0,
+    offsetX: 0,
+    offsetY: 0,
+  });
   const hasDraggedRef = useRef(false);
   const suppressClickUntilRef = useRef(0);
   const samplesRef = useRef<PointerSample[]>([]);
@@ -140,7 +145,7 @@ export default function FloatingTaskBubble({
       const target = findNearestEdgeTarget(
         posRef.current.x,
         posRef.current.y,
-        bounds
+        bounds,
       );
       posRef.current = { x: target.x, y: target.y };
       velRef.current = { vx: 0, vy: 0 };
@@ -157,7 +162,7 @@ export default function FloatingTaskBubble({
       const target = findNearestEdgeTarget(
         posRef.current.x,
         posRef.current.y,
-        bounds
+        bounds,
       );
       const anchor = positionToAnchor(target.x, target.y, bounds);
       snapEdgeRef.current = anchor.edge;
@@ -178,7 +183,7 @@ export default function FloatingTaskBubble({
         const res = stepGlidePhysics(
           { ...posRef.current, ...velRef.current },
           dt,
-          currentBounds
+          currentBounds,
         );
         posRef.current = { x: res.x, y: res.y };
         velRef.current = { vx: res.vx, vy: res.vy };
@@ -205,7 +210,7 @@ export default function FloatingTaskBubble({
           { ...posRef.current, ...velRef.current },
           targetPos,
           dt,
-          currentBounds
+          currentBounds,
         );
         posRef.current = { x: res.x, y: res.y };
         velRef.current = { vx: res.vx, vy: res.vy };
@@ -260,7 +265,8 @@ export default function FloatingTaskBubble({
         posRef.current = nextPos;
         applyTransform(nextPos.x, nextPos.y);
 
-        if (resizeSaveTimerRef.current) clearTimeout(resizeSaveTimerRef.current);
+        if (resizeSaveTimerRef.current)
+          clearTimeout(resizeSaveTimerRef.current);
         resizeSaveTimerRef.current = setTimeout(() => {
           persistAnchor(anchor);
         }, 160);
@@ -268,14 +274,16 @@ export default function FloatingTaskBubble({
         const clamped = clampPosition(
           posRef.current.x,
           posRef.current.y,
-          bounds
+          bounds,
         );
         posRef.current = clamped;
         applyTransform(clamped.x, clamped.y);
       }
     };
 
-    window.addEventListener("resize", handleViewportOrSizeChange, { passive: true });
+    window.addEventListener("resize", handleViewportOrSizeChange, {
+      passive: true,
+    });
     window.addEventListener("orientationchange", handleViewportOrSizeChange, {
       passive: true,
     });
@@ -293,7 +301,10 @@ export default function FloatingTaskBubble({
       if (resizeSaveTimerRef.current) clearTimeout(resizeSaveTimerRef.current);
       if (announceTimerRef.current) clearTimeout(announceTimerRef.current);
       window.removeEventListener("resize", handleViewportOrSizeChange);
-      window.removeEventListener("orientationchange", handleViewportOrSizeChange);
+      window.removeEventListener(
+        "orientationchange",
+        handleViewportOrSizeChange,
+      );
       vv?.removeEventListener("resize", handleViewportOrSizeChange);
       ro?.disconnect();
     };
@@ -342,7 +353,7 @@ export default function FloatingTaskBubble({
     const clamped = clampPosition(
       e.clientX - offsetX,
       e.clientY - offsetY,
-      bounds
+      bounds,
     );
     posRef.current = clamped;
     applyTransform(clamped.x, clamped.y);
@@ -357,7 +368,7 @@ export default function FloatingTaskBubble({
 
   const finishPointerInteraction = (
     e: React.PointerEvent<HTMLButtonElement>,
-    cancelled: boolean
+    cancelled: boolean,
   ) => {
     if (e.pointerId !== activePointerIdRef.current) return;
     activePointerIdRef.current = null;
@@ -379,7 +390,7 @@ export default function FloatingTaskBubble({
       suppressClickUntilRef.current = performance.now() + 260;
       const { vx, vy } = estimateReleaseVelocity(
         samplesRef.current,
-        performance.now()
+        performance.now(),
       );
       startPhysics(vx, vy);
       return;
@@ -419,15 +430,15 @@ export default function FloatingTaskBubble({
       ? dx < 0
         ? bounds.minX
         : dx > 0
-        ? bounds.maxX
-        : posRef.current.x
+          ? bounds.maxX
+          : posRef.current.x
       : posRef.current.x + dx;
     const targetY = e.shiftKey
       ? dy < 0
         ? bounds.minY
         : dy > 0
-        ? bounds.maxY
-        : posRef.current.y
+          ? bounds.maxY
+          : posRef.current.y
       : posRef.current.y + dy;
 
     const clamped = clampPosition(targetX, targetY, bounds);
@@ -436,20 +447,22 @@ export default function FloatingTaskBubble({
 
     const anchor = positionToAnchor(clamped.x, clamped.y, bounds);
     persistAnchor(anchor);
-    announce(`تم تحريك فقاعة المهمة نحو ${EDGE_LABELS_AR[anchor.edge] || "الشاشة"}`);
+    announce(
+      `تم تحريك فقاعة المهمة نحو ${EDGE_LABELS_AR[anchor.edge] || "الشاشة"}`,
+    );
   };
 
   const surfaceClasses = isCompleted
     ? "bg-[#091612]/95 border-emerald-500/50 hover:border-emerald-400/75 shadow-emerald-950/40"
     : isRunning
-    ? "bg-[#0b0e17]/95 border-violet-500/45 hover:border-violet-400/75 shadow-black/50"
-    : "bg-[#0c0e16]/95 border-amber-500/40 hover:border-amber-400/70 shadow-black/50";
+      ? "bg-[#0b0e17]/95 border-violet-500/45 hover:border-violet-400/75 shadow-black/50"
+      : "bg-[#0c0e16]/95 border-amber-500/40 hover:border-amber-400/70 shadow-black/50";
 
   const statusText = isCompleted
     ? "مكتملة"
     : isRunning
-    ? "نشطة"
-    : "متوقفة مؤقتاً";
+      ? "نشطة"
+      : "متوقفة مؤقتاً";
 
   return (
     <>
@@ -464,7 +477,7 @@ export default function FloatingTaskBubble({
         className="fixed top-0 left-0 z-[45] pointer-events-auto select-none"
       >
         <div
-          className={`athar-bubble-surface flex items-center gap-1.5 rounded-full p-1 border backdrop-blur-xl shadow-xl transition-transform duration-150 ${surfaceClasses} ${
+          className={`tempo-bubble-surface flex items-center gap-1.5 rounded-full p-1 border backdrop-blur-xl shadow-xl transition-transform duration-150 ${surfaceClasses} ${
             isDraggingVisual && !reducedMotion ? "scale-[1.03]" : "scale-100"
           }`}
         >
@@ -484,12 +497,16 @@ export default function FloatingTaskBubble({
             }}
             onClick={handleMainClick}
             onKeyDown={handleKeyDown}
-            style={{ touchAction: "none", WebkitUserSelect: "none", userSelect: "none" }}
+            style={{
+              touchAction: "none",
+              WebkitUserSelect: "none",
+              userSelect: "none",
+            }}
             className={`flex items-center gap-2 min-h-[38px] sm:min-h-[36px] px-3 py-1 rounded-full text-right focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-400 transition-colors ${
               isDraggingVisual ? "cursor-grabbing" : "cursor-grab"
             }`}
             aria-label={`المهمة ${taskTitle} (${statusText})، المدة ${formatDuration(
-              elapsedSeconds
+              elapsedSeconds,
             )}. اضغط للاستعادة إلى الشريط العلوي، أو اسحب لتحريك الفقاعة، أو استخدم مفاتيح الأسهم.`}
             title="اضغط للاستعادة • اسحب للتحريك"
           >
@@ -516,7 +533,10 @@ export default function FloatingTaskBubble({
               {taskTitle}
             </span>
 
-            <span className="w-px h-3.5 bg-zinc-800 shrink-0" aria-hidden="true" />
+            <span
+              className="w-px h-3.5 bg-zinc-800 shrink-0"
+              aria-hidden="true"
+            />
 
             {/* Timer Readout */}
             <span
@@ -525,10 +545,10 @@ export default function FloatingTaskBubble({
                 isCompleted
                   ? "text-emerald-300"
                   : isOvertime
-                  ? "text-amber-300"
-                  : isRunning
-                  ? "text-white"
-                  : "text-zinc-300"
+                    ? "text-amber-300"
+                    : isRunning
+                      ? "text-white"
+                      : "text-zinc-300"
               }`}
             >
               {formatDuration(elapsedSeconds)}

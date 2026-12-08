@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useMemo } from "react";
-import { useAthar } from "@/components/context/AtharContext";
+import { useTempo } from "@/components/context/TempoContext";
 import { useLocalSession } from "@/hooks/useLocalSession";
 import TrackerCard from "@/components/trackers/TrackerCard";
 import TrackerModal from "@/components/trackers/TrackerModal";
@@ -35,7 +35,13 @@ import { getDefaultTimezone, getLocalDateString } from "@/lib/dates";
 
 const habitsMemoryCache = new Map();
 
-async function submitTrackerMutation(isGuest, effectiveUserId, entityId, action, payload) {
+async function submitTrackerMutation(
+  isGuest,
+  effectiveUserId,
+  entityId,
+  action,
+  payload,
+) {
   if (isGuest) return;
   await localOutboxRepo.add({
     mutationId: crypto.randomUUID(),
@@ -60,28 +66,33 @@ export default function HabitsClient({
   initialLifeAreas,
   initialDailyEntries,
 }) {
-  const { showToast, userPreferences } = useAthar();
-  const { user: localUser, userId: sessionUserId, isGuest: sessionIsGuest } =
-    useLocalSession();
+  const { showToast, userPreferences } = useTempo();
+  const {
+    user: localUser,
+    userId: sessionUserId,
+    isGuest: sessionIsGuest,
+  } = useLocalSession();
   const user = propUser || localUser;
   const effectiveUserId = propUser?.id || sessionUserId || "guest";
-  const isGuest = propUser ? (!propUser?.id || propUser?.id === "guest") : sessionIsGuest;
+  const isGuest = propUser
+    ? !propUser?.id || propUser?.id === "guest"
+    : sessionIsGuest;
   const effectiveTimezone =
     userPreferences?.timezone ||
     (timezone && !isGuest ? timezone : getDefaultTimezone());
 
   const cached = habitsMemoryCache.get(effectiveUserId);
   const [selectedDate, setSelectedDate] = useState(
-    () => initialDate || getLocalDateString(new Date(), effectiveTimezone)
+    () => initialDate || getLocalDateString(new Date(), effectiveTimezone),
   );
   const [trackers, setTrackers] = useState(
-    () => initialTrackers || cached?.trackers || []
+    () => initialTrackers || cached?.trackers || [],
   );
   const [lifeAreas, setLifeAreas] = useState(
-    () => initialLifeAreas || cached?.lifeAreas || []
+    () => initialLifeAreas || cached?.lifeAreas || [],
   );
   const [dailyEntries, setDailyEntries] = useState(
-    () => initialDailyEntries || cached?.entriesByDate?.[selectedDate] || []
+    () => initialDailyEntries || cached?.entriesByDate?.[selectedDate] || [],
   );
   const [isLoading, setIsLoading] = useState(false);
 
@@ -97,7 +108,10 @@ export default function HabitsClient({
   useEffect(() => {
     if (!areaDropdownOpen) return;
     const onOutside = (e) => {
-      if (areaDropdownRef.current && !areaDropdownRef.current.contains(e.target)) {
+      if (
+        areaDropdownRef.current &&
+        !areaDropdownRef.current.contains(e.target)
+      ) {
         setAreaDropdownOpen(false);
       }
     };
@@ -123,7 +137,12 @@ export default function HabitsClient({
     trackersRef.current = trackers;
   }, [trackers]);
 
-  const queueTrackerMutation = async (entityId, action, payload, version = 1) => {
+  const queueTrackerMutation = async (
+    entityId,
+    action,
+    payload,
+    version = 1,
+  ) => {
     if (isGuest) return;
     await localOutboxRepo.add({
       mutationId: crypto.randomUUID(),
@@ -150,7 +169,10 @@ export default function HabitsClient({
       const cur = habitsMemoryCache.get(effectiveUserId) || {};
       habitsMemoryCache.set(effectiveUserId, {
         ...cur,
-        entriesByDate: { ...(cur.entriesByDate || {}), [targetDate]: local || [] },
+        entriesByDate: {
+          ...(cur.entriesByDate || {}),
+          [targetDate]: local || [],
+        },
       });
     } catch {}
   };
@@ -162,7 +184,9 @@ export default function HabitsClient({
       try {
         const [localTrackers, localAreas, localEntries] = await Promise.all([
           localTrackerRepo.getAllForUser(effectiveUserId, true),
-          localLifeAreaRepo.getAllForUser(effectiveUserId, false).catch(() => []),
+          localLifeAreaRepo
+            .getAllForUser(effectiveUserId, false)
+            .catch(() => []),
           localEntryRepo.getByDate(effectiveUserId, selectedDate),
         ]);
         if (isCancelled) return;
@@ -178,7 +202,10 @@ export default function HabitsClient({
           },
         });
       } catch (err) {
-        console.warn("Failed loading local trackers/entries from IndexedDB:", err);
+        console.warn(
+          "Failed loading local trackers/entries from IndexedDB:",
+          err,
+        );
       } finally {
         if (!isCancelled) setIsLoading(false);
       }
@@ -196,11 +223,11 @@ export default function HabitsClient({
         void loadFromIndexedDB();
       }
     };
-    window.addEventListener("athar_data_synced", onSynced);
+    window.addEventListener("tempo_data_synced", onSynced);
 
     return () => {
       isCancelled = true;
-      window.removeEventListener("athar_data_synced", onSynced);
+      window.removeEventListener("tempo_data_synced", onSynced);
     };
   }, [effectiveUserId, selectedDate]);
 
@@ -219,7 +246,9 @@ export default function HabitsClient({
     setTrackers((prev) => {
       const exists = prev.some((t) => t.id === savedTracker.id);
       if (exists) {
-        return prev.map((t) => (t.id === savedTracker.id ? { ...t, ...savedTracker } : t));
+        return prev.map((t) =>
+          t.id === savedTracker.id ? { ...t, ...savedTracker } : t,
+        );
       }
       return [...prev, savedTracker];
     });
@@ -227,72 +256,97 @@ export default function HabitsClient({
 
   const handleTogglePin = async (tracker) => {
     const nextPinned = !Boolean(tracker.displayPreferences?.isPinned);
-    const updatedPrefs = { ...(tracker.displayPreferences || {}), isPinned: nextPinned };
+    const updatedPrefs = {
+      ...(tracker.displayPreferences || {}),
+      isPinned: nextPinned,
+    };
     const updatedTracker = { ...tracker, displayPreferences: updatedPrefs };
 
-    setTrackers((prev) => prev.map((t) => (t.id === tracker.id ? updatedTracker : t)));
+    setTrackers((prev) =>
+      prev.map((t) => (t.id === tracker.id ? updatedTracker : t)),
+    );
     await localTrackerRepo.save({ ...updatedTracker, userId: effectiveUserId });
     await queueTrackerMutation(
       tracker.id,
       "update",
       { displayPreferences: updatedPrefs },
-      tracker.version || 1
+      tracker.version || 1,
     );
-    showToast(nextPinned ? "تم تثبيت المتعقب في الواجهة 📌" : "تم إلغاء تثبيت المتعقب", "info");
+    showToast(
+      nextPinned ? "تم تثبيت المتعقب في الواجهة 📌" : "تم إلغاء تثبيت المتعقب",
+      "info",
+    );
   };
 
   const handleTogglePause = async (tracker) => {
     const nextPaused = !tracker.isPaused;
     const updatedTracker = { ...tracker, isPaused: nextPaused };
 
-    setTrackers((prev) => prev.map((t) => (t.id === tracker.id ? updatedTracker : t)));
+    setTrackers((prev) =>
+      prev.map((t) => (t.id === tracker.id ? updatedTracker : t)),
+    );
     await localTrackerRepo.save({ ...updatedTracker, userId: effectiveUserId });
     await queueTrackerMutation(
       tracker.id,
       "update",
       { isPaused: nextPaused },
-      tracker.version || 1
+      tracker.version || 1,
     );
     showToast(
       nextPaused ? "تم إيقاف المتعقب مؤقتاً ⏸️" : "تم استئناف تشغيل المتعقب ▶️",
-      "info"
+      "info",
     );
   };
 
   const handleArchive = async (tracker) => {
     setTrackers((prev) =>
-      prev.map((t) => (t.id === tracker.id ? { ...t, isArchived: true } : t))
+      prev.map((t) => (t.id === tracker.id ? { ...t, isArchived: true } : t)),
     );
-    await localTrackerRepo.save({ ...tracker, userId: effectiveUserId, isArchived: true });
+    await localTrackerRepo.save({
+      ...tracker,
+      userId: effectiveUserId,
+      isArchived: true,
+    });
     await queueTrackerMutation(
       tracker.id,
       "update",
       { isArchived: true },
-      tracker.version || 1
+      tracker.version || 1,
     );
     showToast("تم نقل المتعقب إلى الأرشيف (سجلاتك محفوظة بالكامل) 📁", "info");
   };
 
   const handleRestore = async (tracker) => {
     setTrackers((prev) =>
-      prev.map((t) => (t.id === tracker.id ? { ...t, isArchived: false } : t))
+      prev.map((t) => (t.id === tracker.id ? { ...t, isArchived: false } : t)),
     );
-    await localTrackerRepo.save({ ...tracker, userId: effectiveUserId, isArchived: false });
+    await localTrackerRepo.save({
+      ...tracker,
+      userId: effectiveUserId,
+      isArchived: false,
+    });
     await queueTrackerMutation(
       tracker.id,
       "update",
       { isArchived: false },
-      tracker.version || 1
+      tracker.version || 1,
     );
     showToast("تمت استعادة المتعقب بنجاح ✨", "success");
   };
 
   const handleDelete = async (tracker) => {
-    if (confirm(`هل أنت متأكد من حذف المتعقب "${tracker.name}" وجميع سجلاته؟`)) {
+    if (
+      confirm(`هل أنت متأكد من حذف المتعقب "${tracker.name}" وجميع سجلاته؟`)
+    ) {
       setTrackers((prev) => prev.filter((t) => t.id !== tracker.id));
       await localTrackerRepo.delete(tracker.id);
       await localEntryRepo.deleteByTracker(effectiveUserId, tracker.id);
-      await queueTrackerMutation(tracker.id, "delete", {}, tracker.version || 1);
+      await queueTrackerMutation(
+        tracker.id,
+        "delete",
+        {},
+        tracker.version || 1,
+      );
       showToast("تم حذف المتعقب بنجاح", "info");
     }
   };
@@ -315,14 +369,23 @@ export default function HabitsClient({
       prev.map((t) => {
         const found = reorderPayload.find((p) => p.id === t.id);
         return found ? { ...t, sortOrder: found.sortOrder } : t;
-      })
+      }),
     );
 
     for (const p of reorderPayload) {
       const trk = trackersRef.current.find((t) => t.id === p.id);
       if (trk) {
-        await localTrackerRepo.save({ ...trk, userId: effectiveUserId, sortOrder: p.sortOrder });
-        await queueTrackerMutation(p.id, "update", { sortOrder: p.sortOrder }, trk.version || 1);
+        await localTrackerRepo.save({
+          ...trk,
+          userId: effectiveUserId,
+          sortOrder: p.sortOrder,
+        });
+        await queueTrackerMutation(
+          p.id,
+          "update",
+          { sortOrder: p.sortOrder },
+          trk.version || 1,
+        );
       }
     }
   };
@@ -349,7 +412,7 @@ export default function HabitsClient({
 
   const activeNonArchivedTrackers = useMemo(
     () => trackers.filter((t) => !t.isArchived),
-    [trackers]
+    [trackers],
   );
 
   const filteredTrackers = trackers.filter((t) => {
@@ -357,14 +420,16 @@ export default function HabitsClient({
       if (!t.isArchived) return false;
     } else {
       if (t.isArchived) return false;
-      if (statusTab === "pinned" && !t.displayPreferences?.isPinned) return false;
+      if (statusTab === "pinned" && !t.displayPreferences?.isPinned)
+        return false;
       if (statusTab === "paused" && !t.isPaused) return false;
       if (statusTab === "active" && t.isPaused) return false;
     }
 
     if (selectedAreaId !== "all") {
       if (selectedAreaId === "none" && t.lifeAreaId !== null) return false;
-      if (selectedAreaId !== "none" && t.lifeAreaId !== selectedAreaId) return false;
+      if (selectedAreaId !== "none" && t.lifeAreaId !== selectedAreaId)
+        return false;
     }
 
     if (searchQuery.trim()) {
@@ -383,7 +448,8 @@ export default function HabitsClient({
       label: "النشطة",
       count: stats.activeCount,
       icon: Flame,
-      activeColor: "bg-violet-600/20 text-violet-300 border-violet-500/40 shadow-sm",
+      activeColor:
+        "bg-violet-600/20 text-violet-300 border-violet-500/40 shadow-sm",
       badgeColor: "bg-violet-500/25 text-violet-200",
     },
     {
@@ -399,7 +465,8 @@ export default function HabitsClient({
       label: "المتوقفة",
       count: stats.pausedCount,
       icon: Pause,
-      activeColor: "bg-amber-500/20 text-amber-300 border-amber-500/40 shadow-sm",
+      activeColor:
+        "bg-amber-500/20 text-amber-300 border-amber-500/40 shadow-sm",
       badgeColor: "bg-amber-500/25 text-amber-200",
     },
     {
@@ -423,13 +490,22 @@ export default function HabitsClient({
     if (tracker.metricType === "BOOLEAN") {
       const latest = entries[entries.length - 1];
       isCompleted = Boolean(latest?.valueBoolean);
-    } else if (tracker.metricType === "COUNTER" || tracker.metricType === "NUMBER") {
+    } else if (
+      tracker.metricType === "COUNTER" ||
+      tracker.metricType === "NUMBER"
+    ) {
       totalNumeric = entries.reduce((acc, e) => acc + (e.valueNumeric || 0), 0);
       if (tracker.targetValue) {
         isCompleted = totalNumeric >= tracker.targetValue;
       }
-    } else if (tracker.metricType === "DURATION" || tracker.metricType === "TIME_RANGE") {
-      totalDurationSeconds = entries.reduce((acc, e) => acc + (e.valueDuration || 0), 0);
+    } else if (
+      tracker.metricType === "DURATION" ||
+      tracker.metricType === "TIME_RANGE"
+    ) {
+      totalDurationSeconds = entries.reduce(
+        (acc, e) => acc + (e.valueDuration || 0),
+        0,
+      );
       if (tracker.targetValue) {
         isCompleted = totalDurationSeconds >= tracker.targetValue * 60;
       }
@@ -552,7 +628,10 @@ export default function HabitsClient({
                 <div
                   role="tablist"
                   aria-label="تصفية العادات"
-                  style={{ scrollbarWidth: "thin", scrollbarColor: "rgba(161,161,170,0.22) transparent" }}
+                  style={{
+                    scrollbarWidth: "thin",
+                    scrollbarColor: "rgba(161,161,170,0.22) transparent",
+                  }}
                   className="flex sm:grid sm:grid-cols-4 gap-1.5 pb-1 sm:pb-0 overflow-x-auto sm:overflow-visible snap-x snap-proximity [&::-webkit-scrollbar]:h-[2px] [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-zinc-600/40"
                 >
                   {FILTER_TABS.map((tab) => {
@@ -587,7 +666,9 @@ export default function HabitsClient({
                         <span className="truncate">{tab.label}</span>
                         <span
                           className={`px-1.5 py-0.2 rounded-md font-mono text-[10px] font-bold ${
-                            isActive ? tab.badgeColor : "text-zinc-500 bg-zinc-900"
+                            isActive
+                              ? tab.badgeColor
+                              : "text-zinc-500 bg-zinc-900"
                           }`}
                         >
                           {tab.count}
@@ -617,8 +698,8 @@ export default function HabitsClient({
                       <span className="max-w-[110px] truncate">
                         {selectedAreaId === "none"
                           ? "بدون مجال"
-                          : lifeAreas.find((a) => a.id === selectedAreaId)?.name ||
-                            "جميع المجالات"}
+                          : lifeAreas.find((a) => a.id === selectedAreaId)
+                              ?.name || "جميع المجالات"}
                       </span>
                       <ChevronDown
                         className={`w-3.5 h-3.5 text-zinc-400 transition-transform duration-150 ${
@@ -725,7 +806,9 @@ export default function HabitsClient({
           {isLoading ? (
             <div className="py-16 text-center space-y-3">
               <Loader2 className="w-8 h-8 animate-spin text-violet-500 mx-auto" />
-              <p className="text-xs text-zinc-500">جارٍ تحميل منظومة العادات والمتعقبات...</p>
+              <p className="text-xs text-zinc-500">
+                جارٍ تحميل منظومة العادات والمتعقبات...
+              </p>
             </div>
           ) : filteredTrackers.length === 0 ? (
             <div className="p-8 sm:p-12 rounded-3xl bg-zinc-950/60 border border-zinc-800/80 text-center space-y-3">
@@ -737,55 +820,57 @@ export default function HabitsClient({
                   {statusTab === "archived"
                     ? "الأرشيف فارغ"
                     : statusTab === "paused"
-                    ? "لا توجد عادات متوقفة مؤقتاً"
-                    : statusTab === "pinned"
-                    ? "لم تقم بتثبيت أي عادة بعد"
-                    : "لم تقم بإنشاء أي عادة بعد"}
+                      ? "لا توجد عادات متوقفة مؤقتاً"
+                      : statusTab === "pinned"
+                        ? "لم تقم بتثبيت أي عادة بعد"
+                        : "لم تقم بإنشاء أي عادة بعد"}
                 </h3>
                 <p className="text-xs text-zinc-500 max-w-sm mx-auto">
-                  أضف عاداتك ومتعقباتك اليومية لبناء روتين مستدام ومتابعة تقدمك بوضوح.
+                  أضف عاداتك ومتعقباتك اليومية لبناء روتين مستدام ومتابعة تقدمك
+                  بوضوح.
                 </p>
               </div>
             </div>
           ) : (
-        <div className="space-y-3">
-          {filteredTrackers.map((tracker, index) => (
-            <TrackerCard
-              key={tracker.id}
-              userId={effectiveUserId}
-              tracker={tracker}
-              index={index}
-              totalCount={filteredTrackers.length}
-              localDate={selectedDate}
-              dailySummary={getSummaryForTracker(tracker)}
-              onLogged={() => fetchDailyEntries(selectedDate)}
-              onToast={showToast}
-              onOpenDetailedModal={(trk) => {
-                setLoggingTracker(trk);
-                setLogModalOpen(true);
-              }}
-              onMoveUp={
-                statusTab === "active" && index > 0
-                  ? () => handleMoveOrder(index, "up")
-                  : undefined
-              }
-              onMoveDown={
-                statusTab === "active" && index < filteredTrackers.length - 1
-                  ? () => handleMoveOrder(index, "down")
-                  : undefined
-              }
-              onTogglePin={() => handleTogglePin(tracker)}
-              onTogglePause={() => handleTogglePause(tracker)}
-              onEdit={() => handleOpenEdit(tracker)}
-              onArchive={() => handleArchive(tracker)}
-              onRestore={() => handleRestore(tracker)}
-              onDelete={() => handleDelete(tracker)}
-            />
-          ))}
-        </div>
+            <div className="space-y-3">
+              {filteredTrackers.map((tracker, index) => (
+                <TrackerCard
+                  key={tracker.id}
+                  userId={effectiveUserId}
+                  tracker={tracker}
+                  index={index}
+                  totalCount={filteredTrackers.length}
+                  localDate={selectedDate}
+                  dailySummary={getSummaryForTracker(tracker)}
+                  onLogged={() => fetchDailyEntries(selectedDate)}
+                  onToast={showToast}
+                  onOpenDetailedModal={(trk) => {
+                    setLoggingTracker(trk);
+                    setLogModalOpen(true);
+                  }}
+                  onMoveUp={
+                    statusTab === "active" && index > 0
+                      ? () => handleMoveOrder(index, "up")
+                      : undefined
+                  }
+                  onMoveDown={
+                    statusTab === "active" &&
+                    index < filteredTrackers.length - 1
+                      ? () => handleMoveOrder(index, "down")
+                      : undefined
+                  }
+                  onTogglePin={() => handleTogglePin(tracker)}
+                  onTogglePause={() => handleTogglePause(tracker)}
+                  onEdit={() => handleOpenEdit(tracker)}
+                  onArchive={() => handleArchive(tracker)}
+                  onRestore={() => handleRestore(tracker)}
+                  onDelete={() => handleDelete(tracker)}
+                />
+              ))}
+            </div>
+          )}
+        </>
       )}
-    </>
-  )}
 
       {/* 4. Tracker Builder / Editor Modal */}
       <TrackerModal
@@ -812,4 +897,3 @@ export default function HabitsClient({
     </div>
   );
 }
-

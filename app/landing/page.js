@@ -1,23 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { 
-  Flame, 
-  ArrowLeft, 
-  Sparkles, 
-  ShieldCheck, 
-  TrendingUp, 
-  Timer, 
-  CheckCircle2, 
-  Clock, 
-  Dumbbell, 
-  BookMarked, 
-  Wallet, 
-  BarChart3, 
-  Compass, 
+import {
+  Flame,
+  ArrowLeft,
+  Sparkles,
+  ShieldCheck,
+  TrendingUp,
+  Timer,
+  CheckCircle2,
+  Clock,
+  Dumbbell,
+  BookMarked,
+  Wallet,
+  BarChart3,
+  Compass,
   Layers,
   ChevronRight,
-  Star
+  Star,
 } from "lucide-react";
 
 export default function LandingPage() {
@@ -27,7 +27,7 @@ export default function LandingPage() {
       desc: "رسوم بيانية حية، مؤشرات تقدم، كشف فترات الانتكاس والتعافي، ومؤشر مركب لأثرك اليومي بدون نقاط عشوائية خادعة.",
       icon: TrendingUp,
       accent: "text-emerald-400 bg-emerald-500/10 border-emerald-500/20",
-      tag: "ATHAR.INDEX",
+      tag: "tempo.INDEX",
     },
     {
       title: "مؤقت عمل عميق وبرمجة حقيقي",
@@ -67,24 +67,37 @@ export default function LandingPage() {
   ];
 
   const highlights = [
-    { label: "أنماط تتبع متخصصة", value: "٦ أنواع", note: "مدة، مسافة، عداد، إنجاز، أحداث" },
-    { label: "الخصوصية وسرية البيانات", value: "محلياً 100%", note: "بدون خوادم طرف ثالث" },
-    { label: "دقة التوقيت والمؤقت", value: "ثوانٍ حقيقية", note: "مقاوم للتحديث والتنقل" },
-    { label: "المؤشرات والرسوم", value: "SVG خفيف", note: "مستوحى من منصات التداول" },
+    {
+      label: "أنماط تتبع متخصصة",
+      value: "٦ أنواع",
+      note: "مدة، مسافة، عداد، إنجاز، أحداث",
+    },
+    {
+      label: "الخصوصية وسرية البيانات",
+      value: "محلياً 100%",
+      note: "بدون خوادم طرف ثالث",
+    },
+    {
+      label: "دقة التوقيت والمؤقت",
+      value: "ثوانٍ حقيقية",
+      note: "مقاوم للتحديث والتنقل",
+    },
+    {
+      label: "المؤشرات والرسوم",
+      value: "SVG خفيف",
+      note: "مستوحى من منصات التداول",
+    },
   ];
 
   return (
     <div className="min-h-screen bg-[#08090d] text-zinc-100 selection:bg-violet-600/30 selection:text-white">
-      
       {/* 1. Hero Section */}
       <section className="relative pt-12 pb-24 overflow-hidden border-b border-zinc-800/60">
-        
         {/* Glow ambient background effects */}
         <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[350px] bg-gradient-to-tr from-violet-600/20 via-indigo-600/15 to-transparent blur-[120px] pointer-events-none rounded-full" />
         <div className="absolute top-1/3 right-1/4 w-[300px] h-[250px] bg-emerald-600/10 blur-[100px] pointer-events-none rounded-full" />
 
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center space-y-8">
-          
           {/* Top Pill */}
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-zinc-900/90 border border-violet-500/30 text-violet-300 text-xs font-medium shadow-xl shadow-black/50 backdrop-blur-md">
             <Sparkles className="w-3.5 h-3.5 text-violet-400" />
@@ -101,7 +114,9 @@ export default function LandingPage() {
               </span>
             </h1>
             <p className="text-zinc-400 text-sm sm:text-base lg:text-lg max-w-2xl mx-auto leading-relaxed">
-              منصة الحياة المتكاملة للمطورين وصناع الأثر: مؤقت عمل عميق حقيقي، مصفوفة صلوات تفصيلية، رسوم بيانية مستوحاة من أسواق المال، ودفتر يوميات رقمي فائق الخصوصية.
+              منصة الحياة المتكاملة للمطورين وصناع الأثر: مؤقت عمل عميق حقيقي،
+              مصفوفة صلوات تفصيلية، رسوم بيانية مستوحاة من أسواق المال، ودفتر
+              يوميات رقمي فائق الخصوصية.
             </p>
           </div>
 
@@ -133,42 +148,53 @@ export default function LandingPage() {
           {/* Metrics Strip */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 max-w-4xl mx-auto pt-10">
             {highlights.map((h, i) => (
-              <div key={i} className="p-4 rounded-2xl bg-zinc-900/60 border border-zinc-800/80 backdrop-blur-sm text-center">
-                <span className="text-xs text-zinc-400 block mb-1 font-medium">{h.label}</span>
-                <span className="text-xl sm:text-2xl font-black font-mono text-zinc-100 block">{h.value}</span>
-                <span className="text-[10px] text-zinc-400 mt-1 block font-mono">{h.note}</span>
+              <div
+                key={i}
+                className="p-4 rounded-2xl bg-zinc-900/60 border border-zinc-800/80 backdrop-blur-sm text-center"
+              >
+                <span className="text-xs text-zinc-400 block mb-1 font-medium">
+                  {h.label}
+                </span>
+                <span className="text-xl sm:text-2xl font-black font-mono text-zinc-100 block">
+                  {h.value}
+                </span>
+                <span className="text-[10px] text-zinc-400 mt-1 block font-mono">
+                  {h.note}
+                </span>
               </div>
             ))}
           </div>
-
         </div>
       </section>
 
-      {/* 2. Philosophy & Why Athar */}
+      {/* 2. Philosophy & Why tempo */}
       <section className="py-20 border-b border-zinc-800/60 bg-[#0a0c13]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
-          
           <div className="text-center max-w-3xl mx-auto space-y-3">
             <span className="text-xs font-mono font-bold text-violet-400 uppercase tracking-widest block">
               فلسفة التصميم • The Philosophy
             </span>
             <h2 className="text-2xl sm:text-4xl font-black text-zinc-100">
-              لماذا أثـر يختلف عن أي تطبيق عادات آخر؟
+              لماذا Tempo يختلف عن أي تطبيق عادات آخر؟
             </h2>
             <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">
-              العادات تختلف في طبيعتها النفسية والزمنية. حصرها في خانة اختيار (Checkbox) هو تفريط في فهم سياق يومك.
+              العادات تختلف في طبيعتها النفسية والزمنية. حصرها في خانة اختيار
+              (Checkbox) هو تفريط في فهم سياق يومك.
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            
             <div className="p-7 rounded-3xl bg-zinc-900/50 border border-zinc-800/80 space-y-4">
               <div className="w-12 h-12 rounded-2xl bg-violet-500/10 border border-violet-500/20 text-violet-400 flex items-center justify-center font-bold font-mono text-lg">
                 01
               </div>
-              <h3 className="text-lg font-bold text-zinc-100">لا تشويه للأرقام (No Vanity Metrics)</h3>
+              <h3 className="text-lg font-bold text-zinc-100">
+                لا تشويه للأرقام (No Vanity Metrics)
+              </h3>
               <p className="text-xs text-zinc-400 leading-relaxed">
-                لا نبتكر درجات أداء وهمية أو نقاط ألعاب تخدعك. كل مؤشر يعكس أرقاماً سجلتها بيدك، ونوضح دائماً الفرق بين نسبة الإنجاز والبيانات الفعلية.
+                لا نبتكر درجات أداء وهمية أو نقاط ألعاب تخدعك. كل مؤشر يعكس
+                أرقاماً سجلتها بيدك، ونوضح دائماً الفرق بين نسبة الإنجاز
+                والبيانات الفعلية.
               </p>
             </div>
 
@@ -176,9 +202,13 @@ export default function LandingPage() {
               <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold font-mono text-lg">
                 02
               </div>
-              <h3 className="text-lg font-bold text-zinc-100">تجارب تتبع ملائمة لكل نشاط</h3>
+              <h3 className="text-lg font-bold text-zinc-100">
+                تجارب تتبع ملائمة لكل نشاط
+              </h3>
               <p className="text-xs text-zinc-400 leading-relaxed">
-                البرمجة تحتاج مؤقت جلسات عميقة، الصلاة تحتاج تسجيل المسجد والمواقيت، الجري يتطلب حساب المسافة ومعدل السرعة، والتدخين يتطلب تتبع المحفزات بدون وصم أو إحباط.
+                البرمجة تحتاج مؤقت جلسات عميقة، الصلاة تحتاج تسجيل المسجد
+                والمواقيت، الجري يتطلب حساب المسافة ومعدل السرعة، والتدخين يتطلب
+                تتبع المحفزات بدون وصم أو إحباط.
               </p>
             </div>
 
@@ -186,20 +216,20 @@ export default function LandingPage() {
               <div className="w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center font-bold font-mono text-lg">
                 03
               </div>
-              <h3 className="text-lg font-bold text-zinc-100">الهدوء البصري والتركيز الصارم</h3>
+              <h3 className="text-lg font-bold text-zinc-100">
+                الهدوء البصري والتركيز الصارم
+              </h3>
               <p className="text-xs text-zinc-400 leading-relaxed">
-                واجهة كلاسيكية متقنة مستوحاة من دفاتر الملاحظات الرقمية الفاخرة وشاشات بلومبيرغ المالية، تمنحك صفاءً ذهنياً يساعدك على الإنجاز.
+                واجهة كلاسيكية متقنة مستوحاة من دفاتر الملاحظات الرقمية الفاخرة
+                وشاشات بلومبيرغ المالية، تمنحك صفاءً ذهنياً يساعدك على الإنجاز.
               </p>
             </div>
-
           </div>
-
         </div>
       </section>
 
       {/* 3. Feature Pillars Grid */}
       <section className="py-20 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
-        
         <div className="text-center max-w-2xl mx-auto space-y-3">
           <span className="text-xs font-mono font-bold text-emerald-400 uppercase tracking-widest block">
             المزايا الأساسية • Core Capabilities
@@ -213,12 +243,14 @@ export default function LandingPage() {
           {pillars.map((pil, idx) => {
             const Icon = pil.icon;
             return (
-              <div 
-                key={idx} 
+              <div
+                key={idx}
                 className="group p-7 rounded-3xl bg-[#0c0e17]/90 border border-zinc-800/80 hover:border-zinc-700 transition-all duration-300 shadow-xl space-y-5"
               >
                 <div className="flex items-center justify-between">
-                  <div className={`w-12 h-12 rounded-2xl border flex items-center justify-center ${pil.accent}`}>
+                  <div
+                    className={`w-12 h-12 rounded-2xl border flex items-center justify-center ${pil.accent}`}
+                  >
                     <Icon className="w-6 h-6" />
                   </div>
                   <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-zinc-900 border border-zinc-800 text-zinc-400">
@@ -238,7 +270,6 @@ export default function LandingPage() {
             );
           })}
         </div>
-
       </section>
 
       {/* 4. Poetic Wisdom Banner */}
@@ -251,7 +282,8 @@ export default function LandingPage() {
             «وما من كاتب إلا سيفنى .. ويُبقي الدهر ما كتبت يداه»
           </blockquote>
           <p className="text-xs text-zinc-400 font-sans max-w-lg mx-auto">
-            اليوم هو الوحدة البنائية لحياتك كلها. عندما تصون ساعاته وتستثمر في عاداته، فإنك تصنع الأثر الذي يدوم.
+            اليوم هو الوحدة البنائية لحياتك كلها. عندما تصون ساعاته وتستثمر في
+            عاداته، فإنك تصنع الأثر الذي يدوم.
           </p>
           <div className="pt-4">
             <Link
@@ -264,8 +296,6 @@ export default function LandingPage() {
           </div>
         </div>
       </section>
-
     </div>
   );
 }
-

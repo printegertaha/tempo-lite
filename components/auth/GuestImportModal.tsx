@@ -38,7 +38,7 @@ export default function GuestImportModal() {
     // Check if user is authenticated online and not dismissed in this session
     if (isPending || !sessionData?.user) return;
     if (typeof navigator !== "undefined" && !navigator.onLine) return;
-    if (sessionStorage.getItem("athar_guest_import_dismissed")) return;
+    if (sessionStorage.getItem("tempo_guest_import_dismissed")) return;
 
     localGuestManager.getSummary().then((res) => {
       if (res.hasData) {
@@ -62,10 +62,10 @@ export default function GuestImportModal() {
         // Safe: only clear guest data AFTER server confirmed atomic transaction success
         await localGuestManager.clearGuestData();
         if (typeof window !== "undefined") {
-          localStorage.removeItem("athar_expenses");
-          localStorage.removeItem("athar_nutrition");
-          localStorage.removeItem("athar_gym");
-          localStorage.removeItem("athar_state_v1");
+          localStorage.removeItem("tempo_expenses");
+          localStorage.removeItem("tempo_nutrition");
+          localStorage.removeItem("tempo_gym");
+          localStorage.removeItem("tempo_state_v1");
         }
 
         setIsSuccess(true);
@@ -76,7 +76,10 @@ export default function GuestImportModal() {
           setIsOpen(false);
         }, 900);
       } else {
-        setErrorMessage(res.error || "فشل استيراد البيانات، تم الاحتفاظ ببياناتك بأمان محلياً.");
+        setErrorMessage(
+          res.error ||
+            "فشل استيراد البيانات، تم الاحتفاظ ببياناتك بأمان محلياً.",
+        );
       }
     } catch (err: any) {
       setErrorMessage(err?.message || "حدث خطأ غير متوقع أثناء الاستيراد.");
@@ -94,10 +97,10 @@ export default function GuestImportModal() {
     try {
       await localGuestManager.clearGuestData();
       if (typeof window !== "undefined") {
-        localStorage.removeItem("athar_expenses");
-        localStorage.removeItem("athar_nutrition");
-        localStorage.removeItem("athar_gym");
-        localStorage.removeItem("athar_state_v1");
+        localStorage.removeItem("tempo_expenses");
+        localStorage.removeItem("tempo_nutrition");
+        localStorage.removeItem("tempo_gym");
+        localStorage.removeItem("tempo_state_v1");
       }
       soundManager.playClick();
       setConfirmDiscardOpen(false);
@@ -108,7 +111,7 @@ export default function GuestImportModal() {
   };
 
   const handleDismiss = () => {
-    sessionStorage.setItem("athar_guest_import_dismissed", "true");
+    sessionStorage.setItem("tempo_guest_import_dismissed", "true");
     setIsOpen(false);
   };
 
@@ -136,8 +139,12 @@ export default function GuestImportModal() {
               تم العثور على بيانات سابقة في وضع الضيف
             </h2>
             <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
-              لقد سجلت وأنجزت بيانات كضيف على هذا الجهاز قبل تسجيل الدخول. هل ترغب في نقلها وربطها بحسابك الجديد (
-              <span className="text-violet-300 font-mono">{sessionData?.user?.email}</span>)؟
+              لقد سجلت وأنجزت بيانات كضيف على هذا الجهاز قبل تسجيل الدخول. هل
+              ترغب في نقلها وربطها بحسابك الجديد (
+              <span className="text-violet-300 font-mono">
+                {sessionData?.user?.email}
+              </span>
+              )؟
             </p>
           </div>
         </div>
@@ -154,8 +161,12 @@ export default function GuestImportModal() {
         {isSuccess ? (
           <div className="py-8 text-center space-y-2">
             <CheckCircle2 className="w-12 h-12 text-emerald-400 mx-auto animate-bounce" />
-            <h3 className="text-base font-bold text-white">تم استيراد كافة البيانات بنجاح!</h3>
-            <p className="text-xs text-zinc-400">جاري تحديث الصفحة لعرض بياناتك في حسابك...</p>
+            <h3 className="text-base font-bold text-white">
+              تم استيراد كافة البيانات بنجاح!
+            </h3>
+            <p className="text-xs text-zinc-400">
+              جاري تحديث الصفحة لعرض بياناتك في حسابك...
+            </p>
           </div>
         ) : (
           <>
@@ -289,4 +300,3 @@ export default function GuestImportModal() {
     </div>
   );
 }
-

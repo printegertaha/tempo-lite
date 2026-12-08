@@ -91,9 +91,7 @@ export default function NavigationProgressBar() {
       if (!(form instanceof HTMLFormElement)) return;
 
       const submitter = event.submitter as
-        | HTMLButtonElement
-        | HTMLInputElement
-        | null;
+        HTMLButtonElement | HTMLInputElement | null;
       const target = submitter?.formTarget || form.getAttribute("target");
       if (target && target !== "_self") return;
 
@@ -131,7 +129,7 @@ export default function NavigationProgressBar() {
     >
       <div
         ref={barRef}
-        className="athar-nav-progress-bar h-full w-full origin-left rtl:origin-right bg-gradient-to-r from-violet-500 via-fuchsia-400 to-indigo-400 shadow-[0_0_10px_rgba(139,92,246,0.7),0_0_4px_rgba(167,139,250,0.45)] opacity-0"
+        className="tempo-nav-progress-bar h-full w-full origin-left rtl:origin-right bg-gradient-to-r from-violet-500 via-fuchsia-400 to-indigo-400 shadow-[0_0_10px_rgba(139,92,246,0.7),0_0_4px_rgba(167,139,250,0.45)] opacity-0"
         style={{ transform: "scaleX(0)" }}
       />
     </div>

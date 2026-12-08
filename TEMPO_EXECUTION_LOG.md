@@ -1,23 +1,24 @@
-# سجل تنفيذ وتحول مشروع «أثـر» (Athar Execution Log)
+# سجل تنفيذ وتحول مشروع «Tempo» (Tempo Execution Log)
 
 **تاريخ البدء:** 9 نوفمبر 2026  
-**الحالة العامة:** قيد التنفيذ المنهجي (In Progress)  
+**الحالة العامة:** قيد التنفيذ المنهجي (In Progress)
 
 ---
 
 ## سجل المراحل التنفيذية (Phases Log)
 
 ### المرحلة 0: الإحكام المفاهيمي والهندسي (Phase 0: Product & Architecture Lock)
+
 - **الحالة (Status):** مكتملة بنجاح (COMPLETED) ✅
 - **الملفات التي تم إنشاؤها / تعديلها (Files Changed):**
-  - `ATHAR_PRODUCT_SPEC.md`
-  - `ATHAR_ARCHITECTURE.md`
-  - `ATHAR_EXECUTION_PLAN.md`
-  - `ATHAR_MIGRATION_PLAN.md`
-  - `ATHAR_TEST_PLAN.md`
-  - `ATHAR_EXECUTION_LOG.md`
+  - `TEMPO_PRODUCT_SPEC.md`
+  - `TEMPO_ARCHITECTURE.md`
+  - `TEMPO_EXECUTION_PLAN.md`
+  - `TEMPO_MIGRATION_PLAN.md`
+  - `TEMPO_TEST_PLAN.md`
+  - `TEMPO_EXECUTION_LOG.md`
 - **الميزات المنفذة (Features Implemented):**
-  - وضع الوثائق المرجعية الصارمة لمنتج «أثـر» كنظام تشغيل شخصي يتمحور حول المهام (Task-First Personal OS).
+  - وضع الوثائق المرجعية الصارمة لمنتج «Tempo» كنظام تشغيل شخصي يتمحور حول المهام (Task-First Personal OS).
   - تحديد هوية الصفحة الرئيسية وحصرها بمهام اليوم، الصلوات، المهام المفتوحة والقادمة، وسجل المكتملات.
   - تأطير محرك الوقت والمؤقتات المعتمدة على الطوابع الزمنية.
   - صياغة نموذج بيانات الصلوات المستقل (`PrayerRecord`).
@@ -33,6 +34,7 @@
 ---
 
 ### المرحلة 1: الاستقرار الحرج وسلامة البيانات (Phase 1: Critical Stability & Data Integrity)
+
 - **الحالة (Status):** مكتملة بنجاح (COMPLETED) ✅
 - **الملفات التي تم تعديلها (Files Changed):**
   - `lib/sync/server-handler.ts` (إضافة معالجة `tracker`, `abstinence`, `life_area`، وضمان عدم تسجيل إيصال وهمي إلا بعد تطبيق المعاملة بنجاح).
@@ -42,7 +44,7 @@
   - `components/journal/JournalClient.jsx` (تمكين وضع الضيف بالكامل لقراءة وحفظ وحذف مذكرات اليومية في IndexedDB دون اشتراط جلسة الخادم).
   - `components/calendar/CalendarClient.jsx` (إضافة حقل `hasData: true` لأيام الضيف المحتوية على مهام أو مذكرات).
   - `components/dashboard/ActiveTimerWidget.jsx` (ربط المؤقت بطابع زمني مستمر في `localStorage` لحساب الوقت بدقة ومنع تصفيره عند Refresh أو التنقل).
-  - `components/Navbar.jsx` (استبدال الاسم القديم "Tempo " باسم المنتج العربي الحقيقي "أثـر").
+  - `components/Navbar.jsx` (استبدال الاسم القديم "Tempo " باسم المنتج العربي الحقيقي "Tempo").
   - `public/icon-192.png` & `public/icon-512.png` (توليد وتثبيت أيقونات الـ PWA القياسية من SVG).
   - `lib/auth.ts` (تطهير النطاقات الموثوقة وإزالة النطاقات القديمة).
   - `lib/validations/task.ts` & `actions/tasks.ts` (توسيع schema المهام واستقبال وحفظ حقول: `startTime`, `durationMinutes`, `isPomodoro`, `workCycle`, `breakCycle`, `isRecurring`, `subtasks`).
@@ -66,6 +68,7 @@
 ---
 
 ### المرحلة 2: توحيد البنية المعمارية والبيانات (Phase 2: Architecture Unification)
+
 - **الحالة (Status):** مكتملة بنجاح (COMPLETED) ✅
 - **الملفات التي تم إنشاؤها / تعديلها (Files Changed):**
   - `prisma/schema.prisma` (إضافة نموذج الصلوات المستقل `PrayerRecord` مع القيد الفريد `@@unique([userId, date, prayerKey])` والمؤشرات المحسنة).
@@ -73,7 +76,7 @@
   - `lib/local-db/index.ts` (ترقية قاعدة البيانات المحلية إلى الإصدار 3، إضافة متجر `prayer_records`، ومستودع `localPrayerRepo`).
   - `actions/prayers.ts` و `lib/validations/prayer.ts` (تنفيذ Server Actions لجلب الصلوات اليومية وتحديث حالتها `togglePrayer`).
   - `actions/guest-import.ts` و `components/auth/GuestImportModal.tsx` (توسيع استيراد بيانات الضيف ليشمل الصلوات وتخزينها في المعاملة الموحدة).
-  - `components/data/storage.js` و `components/context/AtharContext.jsx` (إزالة التواريخ الصلبة القديمة `2026-11-05`، استبدال التفافات الأخطاء الصامتة `.catch(() => {})` بتسجيل تحذيري صريح، وجعل الحالة الأولية آمنة على مستوى SSR).
+  - `components/data/storage.js` و `components/context/TempoContext.jsx` (إزالة التواريخ الصلبة القديمة `2026-11-05`، استبدال التفافات الأخطاء الصامتة `.catch(() => {})` بتسجيل تحذيري صريح، وجعل الحالة الأولية آمنة على مستوى SSR).
 - **الاختبارات المنفذة (Tests Run):**
   - `scratch/test-prayers.ts`: اختبار الإدراج والتحديث المتطابق لصلوات اليوم مباشرة ضد Supabase PostgreSQL.
 - **نتائج الاختبارات:** Passed (100% نجاح).
@@ -81,6 +84,7 @@
 ---
 
 ### المرحلة 3: نظام التصميم وأساسات الواجهة (Phase 3: Design System & UI Foundation)
+
 - **الحالة (Status):** مكتملة بنجاح (COMPLETED) ✅
 - **المكونات والملفات التي تم إنشاؤها (Components Created):**
   - `lib/audio.ts`: التوسع في محرك المؤثرات الصوتية المركبة (Web Audio API) مع توفير أصوات النقر، اكتمال المهام، بدء المؤقت، التذكيرات المجدولة، والتنبيه المقاطع (Interrupt Chime).
@@ -98,6 +102,7 @@
 ---
 
 ### المرحلة 4: المحرك التنفيذي والصفحة الرئيسية الموجهة للمهام (Phase 4: Task Core & Home Page)
+
 - **الحالة (Status):** مكتملة بنجاح (COMPLETED) ✅
 - **المكونات والملفات المنفذة (Files & Components Created):**
   - `components/home/HomePrayerBar.tsx`: شريط صلوات خفيف مستقل (5 صلوات، عداد 0/5، تبديل بنقرة واحدة، ومودال تفاصيل للمكان والسنن).
@@ -121,6 +126,7 @@
 ---
 
 ### المرحلة 5: محرك الوقت والجدولة والتنبيهات (Phase 5: Scheduling & Time Engine)
+
 - **الحالة (Status):** مكتملة بنجاح (COMPLETED) ✅
 - **الميزات المنفذة (Features Implemented):**
   - **فاحص مواعيد البدء المجدولة (Schedule Checker):** مراقبة دورية كل 30 ثانية في `HomeView` للمهام التي يحين وقت بدئها المجدول (`startTime === currentHHMM`) مع إطلاق نغمة التنبيه `soundManager.playReminder()` وإظهار إشعار علوي فوري لبدء المؤقت بنقرة واحدة.
@@ -137,6 +143,7 @@
 ---
 
 ### المرحلة 9 و 10: دمج الصلوات في السجل والتقويم (Phases 9 & 10: Prayer & Calendar Integration)
+
 - **الحالة (Status):** مكتملة بنجاح (COMPLETED) ✅
 - **الملفات المعدلة (Files Changed):**
   - `actions/history.ts`: دمج استعلام `prisma.prayerRecord` في `getDailyOverview` و `getCalendarMonthSummary` ليكون عدد الصلوات المكتملة ركيزة أساسية في مؤشرات الأيام وحساب `hasData`.
@@ -148,6 +155,7 @@
 ---
 
 ### إصلاحات التقديم المسبق وتوافق ترطيب الواجهة (Pre-rendering & Hydration Alignment)
+
 - **المشاكل التي تم حلها:**
   1. **خطأ حظر المسار (Blocking Route - `new Date()` أثناء Prerendering)**:
      - استدعاء `await connection()` من `next/server` في مكونات الخادم (`HomeServer`, `TasksServer`, `PlannerServer`, `HabitsServer`, `CalendarServer`, `JournalServer`, `AbstinenceServer`) لتأجيل الحسابات المعتمدة على التاريخ اللحظي لوقت الطلب الفعلي، مع الحفاظ على القشرة الثابتة `Suspense fallback`.
@@ -162,15 +170,17 @@
 ---
 
 ### المرحلة 6: معمارية التخزين المحلي والأداء الفوري (Phase 6: Local-First & Cache Architecture)
+
 - **الحالة (Status):** مكتملة بنجاح (COMPLETED) ✅
 - **التطويرات المنفذة:**
   - **In-Memory Module Cache (`memoryTaskCache`):** تخزين المهام في ذاكرة الجلسة على مستوى الموديول في `hooks/useLocalTasks.ts` بحيث يتم استرجاع المهام وعرضها فورياً في 0ms عند التنقل بين الرئيسية (`/`) وصفحة المهام (`/tasks`) والمخطط الأسبوعي (`/planner`) دون أي وميض أو ظهور متكرر لهياكل التحميل (Skeleton Flickers).
-  - **مزامنة التبويبات المتعددة (Multi-Tab Sync):** تفعيل `BroadcastChannel("athar_tasks_channel")` لتحديث التغييرات عبر جميع النوافذ المفتوحة تلقائياً دون الحاجة لتحديث الصفحة.
-  - **حفظ وتحديث IndexedDB:** مزامنة التغييرات المحلية مع قاعدة البيانات المحلية `athar_local_v2` في الخلفية لضمان عمل التطبيق بكفاءة 100% Offline.
+  - **مزامنة التبويبات المتعددة (Multi-Tab Sync):** تفعيل `BroadcastChannel("tempo_tasks_channel")` لتحديث التغييرات عبر جميع النوافذ المفتوحة تلقائياً دون الحاجة لتحديث الصفحة.
+  - **حفظ وتحديث IndexedDB:** مزامنة التغييرات المحلية مع قاعدة البيانات المحلية `tempo_local_v2` في الخلفية لضمان عمل التطبيق بكفاءة 100% Offline.
 
 ---
 
 ### المرحلة 7: استيراد بيانات الضيف ومزامنة الحسابات (Phase 7: Guest Import & Sync Hardening)
+
 - **الحالة (Status):** مكتملة بنجاح (COMPLETED) ✅
 - **التطويرات المنفذة:**
   - **معاملة ذرية شاملة (`actions/guest-import.ts`):** استيراد كافة بيانات الضيف (المهام، سجلات الصلوات الخمس، أهداف الامتناع وجلساتها، اليوميات، التمارين الرياضية، الوجبات، والمصروفات) في معاملة ذرية `prisma.$transaction`.
@@ -180,6 +190,7 @@
 ---
 
 ### المرحلة 8: نظام العادات والتعافي (Phase 8: Habits & Abstinence Polish)
+
 - **الحالة (Status):** مكتملة بنجاح (COMPLETED) ✅
 - **التطويرات المنفذة:**
   - دعم كامل لأنواع القياس السبعة (`BOOLEAN`, `COUNTER`, `NUMBER`, `DURATION`, `TIME_RANGE`, `CHECKLIST`, `AVOIDANCE`).
@@ -189,6 +200,7 @@
 ---
 
 ### المرحلة 11: الفحص الشامل وسلامة النظام (Phase 11: Full Verification & System Health)
+
 - **الحالة (Status):** مكتملة بنجاح (COMPLETED) ✅
 - **نتائج الفحوصات الآلية:**
   - **فحص الأنواع (TypeScript):** `npx tsc --noEmit` -> 0 أخطاء (Code 0).

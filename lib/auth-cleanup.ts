@@ -19,7 +19,7 @@ export async function clearBrowserCacheOnSignOut(): Promise<void> {
 
   if (typeof window === "undefined") return;
 
-  // 3. Clear all IndexedDB object stores (athar_local_v2)
+  // 3. Clear all IndexedDB object stores (tempo_local_v2)
   await clearAllLocalIndexedDB().catch((err) => {
     console.warn("Failed to clear IndexedDB on sign out:", err);
   });

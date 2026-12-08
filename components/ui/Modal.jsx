@@ -60,7 +60,9 @@ export default function Modal({
 
     const isTopMost = () => {
       const openDialogs = document.querySelectorAll("dialog[open]");
-      return openDialogs.length > 0 && openDialogs[openDialogs.length - 1] === dialog;
+      return (
+        openDialogs.length > 0 && openDialogs[openDialogs.length - 1] === dialog
+      );
     };
 
     const isOutside = (e) => {
@@ -78,7 +80,12 @@ export default function Modal({
       pressedOutside = isTopMost() && e.target === dialog && isOutside(e);
     };
     const handlePointerUp = (e) => {
-      if (pressedOutside && isTopMost() && e.target === dialog && isOutside(e)) {
+      if (
+        pressedOutside &&
+        isTopMost() &&
+        e.target === dialog &&
+        isOutside(e)
+      ) {
         e.stopPropagation();
         onClose();
       }
@@ -106,7 +113,7 @@ export default function Modal({
         e.stopPropagation();
         onClose();
       }}
-      className={`athar-modal m-auto ${maxWidthMap[maxWidth] || maxWidthMap.lg} max-h-[calc(100dvh-2rem)] sm:max-h-[calc(100dvh-3rem)] rounded-3xl bg-[#0c0e17] border border-zinc-800 shadow-2xl p-0 text-right text-zinc-100 overflow-hidden open:flex open:flex-col animate-in fade-in duration-150`}
+      className={`tempo-modal m-auto ${maxWidthMap[maxWidth] || maxWidthMap.lg} max-h-[calc(100dvh-2rem)] sm:max-h-[calc(100dvh-3rem)] rounded-3xl bg-[#0c0e17] border border-zinc-800 shadow-2xl p-0 text-right text-zinc-100 overflow-hidden open:flex open:flex-col animate-in fade-in duration-150`}
     >
       {/* Header */}
       {(title || showCloseButton) && (
@@ -148,6 +155,6 @@ export default function Modal({
         {children}
       </div>
     </dialog>,
-    document.body
+    document.body,
   );
 }

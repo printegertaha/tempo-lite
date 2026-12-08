@@ -1,10 +1,14 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useId } from "react";
-import { QURAN_SURAHS, TOTAL_QURAN_AYAHS, TOTAL_QURAN_SURAHS } from "@/lib/quranData";
+import {
+  QURAN_SURAHS,
+  TOTAL_QURAN_AYAHS,
+  TOTAL_QURAN_SURAHS,
+} from "@/lib/quranData";
 import QuranHeartVisualizer from "./QuranHeartVisualizer";
 import { soundManager } from "@/lib/audio";
-import { useAthar } from "@/components/context/AtharContext";
+import { useTempo } from "@/components/context/TempoContext";
 import { useProgressRouter } from "@/hooks/useProgressRouter";
 import { isIslamicFeatureVisible } from "@/lib/onboarding";
 import {
@@ -25,11 +29,11 @@ import {
   Info,
 } from "lucide-react";
 
-const STORAGE_KEY = "athar_quran_memorization_v1";
+const STORAGE_KEY = "tempo_quran_memorization_v1";
 
 export default function QuranHeartHub() {
   const router = useProgressRouter();
-  const { userPreferences } = (useAthar() || {}) as any;
+  const { userPreferences } = (useTempo() || {}) as any;
   const showIslamic = isIslamicFeatureVisible(userPreferences);
 
   useEffect(() => {
@@ -41,7 +45,9 @@ export default function QuranHeartHub() {
   const [memorizedIds, setMemorizedIds] = useState<number[]>([]);
   const [selectedSurahId, setSelectedSurahId] = useState<number | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
-  const [activeFilter, setActiveFilter] = useState<"all" | "memorized" | "remaining" | "amma" | "tabarak">("all");
+  const [activeFilter, setActiveFilter] = useState<
+    "all" | "memorized" | "remaining" | "amma" | "tabarak"
+  >("all");
   const [isLoaded, setIsLoaded] = useState(false);
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
 
@@ -130,7 +136,7 @@ export default function QuranHeartHub() {
 
   const toggleSurah = (id: number) => {
     setMemorizedIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
     );
   };
 
@@ -158,10 +164,19 @@ export default function QuranHeartHub() {
   // Calculations
   const stats = useMemo(() => {
     const memorizedSurahs = QURAN_SURAHS.filter((s) => memorizedSet.has(s.id));
-    const memorizedAyahs = memorizedSurahs.reduce((sum, s) => sum + s.ayahCount, 0);
-    const surahPercentage = Math.round((memorizedSurahs.length / TOTAL_QURAN_SURAHS) * 100);
-    const ayahPercentage = Math.round((memorizedAyahs / TOTAL_QURAN_AYAHS) * 100);
-    const ajzaEquivalent = ((memorizedAyahs / TOTAL_QURAN_AYAHS) * 30).toFixed(1);
+    const memorizedAyahs = memorizedSurahs.reduce(
+      (sum, s) => sum + s.ayahCount,
+      0,
+    );
+    const surahPercentage = Math.round(
+      (memorizedSurahs.length / TOTAL_QURAN_SURAHS) * 100,
+    );
+    const ayahPercentage = Math.round(
+      (memorizedAyahs / TOTAL_QURAN_AYAHS) * 100,
+    );
+    const ajzaEquivalent = ((memorizedAyahs / TOTAL_QURAN_AYAHS) * 30).toFixed(
+      1,
+    );
 
     return {
       surahCount: memorizedSurahs.length,
@@ -196,19 +211,19 @@ export default function QuranHeartHub() {
 
   const ammaIds = useMemo(
     () => QURAN_SURAHS.filter((s) => s.id >= 78).map((s) => s.id),
-    []
+    [],
   );
   const tabarakIds = useMemo(
     () => QURAN_SURAHS.filter((s) => s.id >= 67 && s.id <= 77).map((s) => s.id),
-    []
+    [],
   );
   const isAmmaDone = useMemo(
     () => ammaIds.every((id) => memorizedSet.has(id)),
-    [ammaIds, memorizedSet]
+    [ammaIds, memorizedSet],
   );
   const isTabarakDone = useMemo(
     () => tabarakIds.every((id) => memorizedSet.has(id)),
-    [tabarakIds, memorizedSet]
+    [tabarakIds, memorizedSet],
   );
 
   const metricCards = [
@@ -273,7 +288,9 @@ export default function QuranHeartHub() {
       >
         {isTabarakDone && <Check className="w-3.5 h-3.5 text-rose-400" />}
         <span>
-          {isTabarakDone ? "تم حفظ جزء تبارك (11 سورة)" : "+ حفظ جزء تبارك (11 سورة)"}
+          {isTabarakDone
+            ? "تم حفظ جزء تبارك (11 سورة)"
+            : "+ حفظ جزء تبارك (11 سورة)"}
         </span>
       </button>
       <button
@@ -296,12 +313,9 @@ export default function QuranHeartHub() {
       {/* Compact Hero Header */}
       <div className="relative border-b border-zinc-800/80 bg-gradient-to-b from-rose-950/20 via-zinc-900/40 to-transparent py-5 lg:py-4 px-4 sm:px-6">
         <div className="max-w-6xl mx-auto text-center space-y-2">
-     
-
           <h1 className="text-2xl text-red-400 sm:text-3xl lg:text-4xl font-black  tracking-tight">
             « عالج روحك بالقرآن »
           </h1>
-
 
           {/* Mobile/Tablet Horizontal Scroll Stats Bar with visible slim scrollbar */}
           <div className="lg:hidden pt-3">
@@ -311,7 +325,9 @@ export default function QuranHeartHub() {
                   key={m.label}
                   className="shrink-0 w-[165px] sm:w-auto snap-start bg-zinc-900/70 border border-zinc-800/90 rounded-2xl p-3.5 flex flex-col justify-between"
                 >
-                  <span className="text-xs text-zinc-400 font-medium">{m.label}</span>
+                  <span className="text-xs text-zinc-400 font-medium">
+                    {m.label}
+                  </span>
                   <div className="flex items-baseline gap-1 mt-1">
                     <span className={`text-2xl font-black ${m.valueClass}`}>
                       {m.value}
@@ -347,12 +363,16 @@ export default function QuranHeartHub() {
                   className="bg-zinc-900/70 border border-zinc-800/90 rounded-2xl p-3.5 flex flex-col justify-between"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs text-zinc-400 font-medium">{m.label}</span>
+                    <span className="text-xs text-zinc-400 font-medium">
+                      {m.label}
+                    </span>
                     <div className="flex items-baseline gap-1">
                       <span className={`text-2xl font-black ${m.valueClass}`}>
                         {m.value}
                       </span>
-                      <span className="text-[11px] text-zinc-500">{m.suffix}</span>
+                      <span className="text-[11px] text-zinc-500">
+                        {m.suffix}
+                      </span>
                     </div>
                   </div>
                   <div className="w-full bg-zinc-800 rounded-full h-1.5 mt-2.5 overflow-hidden">
@@ -384,7 +404,9 @@ export default function QuranHeartHub() {
                   <span className="w-3 h-3 rounded-md bg-zinc-800 border border-zinc-700 mr-2" />
                   <span>سورة لم تُحفظ بعد</span>
                 </div>
-                <span className="text-[11px] text-zinc-500">انقر على أي سورة لتلوينها أو تفريغها</span>
+                <span className="text-[11px] text-zinc-500">
+                  انقر على أي سورة لتلوينها أو تفريغها
+                </span>
               </div>
 
               <QuranHeartVisualizer
@@ -424,23 +446,37 @@ export default function QuranHeartHub() {
                   )}
                 </button>
                 <div className="text-right">
-                  <span className="text-xs text-rose-400 font-bold">سورة رقم {selectedSurah.id}</span>
-                  <h3 className="text-xl font-black text-white">سورة {selectedSurah.name}</h3>
+                  <span className="text-xs text-rose-400 font-bold">
+                    سورة رقم {selectedSurah.id}
+                  </span>
+                  <h3 className="text-xl font-black text-white">
+                    سورة {selectedSurah.name}
+                  </h3>
                 </div>
               </div>
 
               <div className="grid grid-cols-3 gap-2 text-center text-xs bg-zinc-950/50 rounded-2xl p-3 border border-zinc-800">
                 <div>
-                  <span className="text-zinc-500 block text-[10px]">الآيات</span>
-                  <span className="font-bold text-zinc-200">{selectedSurah.ayahCount}</span>
+                  <span className="text-zinc-500 block text-[10px]">
+                    الآيات
+                  </span>
+                  <span className="font-bold text-zinc-200">
+                    {selectedSurah.ayahCount}
+                  </span>
                 </div>
                 <div>
-                  <span className="text-zinc-500 block text-[10px]">النزول</span>
-                  <span className="font-bold text-zinc-200">{selectedSurah.type}</span>
+                  <span className="text-zinc-500 block text-[10px]">
+                    النزول
+                  </span>
+                  <span className="font-bold text-zinc-200">
+                    {selectedSurah.type}
+                  </span>
                 </div>
                 <div>
                   <span className="text-zinc-500 block text-[10px]">الجزء</span>
-                  <span className="font-bold text-zinc-200">{selectedSurah.juz}</span>
+                  <span className="font-bold text-zinc-200">
+                    {selectedSurah.juz}
+                  </span>
                 </div>
               </div>
             </div>
@@ -483,7 +519,10 @@ export default function QuranHeartHub() {
               {[
                 { id: "all", label: "الكل (114)" },
                 { id: "memorized", label: `المحفوظة (${stats.surahCount})` },
-                { id: "remaining", label: `المتبقية (${114 - stats.surahCount})` },
+                {
+                  id: "remaining",
+                  label: `المتبقية (${114 - stats.surahCount})`,
+                },
                 { id: "amma", label: "جزء عمّ" },
                 { id: "tabarak", label: "جزء تبارك" },
               ].map((tab) => (
@@ -535,8 +574,12 @@ export default function QuranHeartHub() {
                     {/* Info */}
                     <div className="text-right">
                       <div className="flex items-center gap-2 justify-end">
-                        <span className="text-xs text-zinc-500 font-mono">#{surah.id}</span>
-                        <span className={`text-sm font-bold ${isDone ? "text-rose-300" : "text-white"}`}>
+                        <span className="text-xs text-zinc-500 font-mono">
+                          #{surah.id}
+                        </span>
+                        <span
+                          className={`text-sm font-bold ${isDone ? "text-rose-300" : "text-white"}`}
+                        >
                           سورة {surah.name}
                         </span>
                       </div>
@@ -570,7 +613,10 @@ export default function QuranHeartHub() {
               <div className="w-10 h-10 rounded-2xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400 shrink-0">
                 <RotateCcw className="w-5 h-5" />
               </div>
-              <h1 id={resetTitleId} className="text-base font-bold text-zinc-100">
+              <h1
+                id={resetTitleId}
+                className="text-base font-bold text-zinc-100"
+              >
                 إعادة ضبط القلب
               </h1>
             </div>
@@ -586,7 +632,8 @@ export default function QuranHeartHub() {
           </div>
 
           <p id={resetDescId} className="text-xs leading-relaxed text-zinc-400">
-            هل أنت متأكد من رغبتك في إعادة ضبط جميع السور المحفوظة في القلب؟ سيتم مسح تحديد جميع السور المحفوظة.
+            هل أنت متأكد من رغبتك في إعادة ضبط جميع السور المحفوظة في القلب؟
+            سيتم مسح تحديد جميع السور المحفوظة.
           </p>
 
           <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-zinc-800/80">

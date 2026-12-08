@@ -13,7 +13,7 @@ import { syncEngine } from "@/lib/sync/sync-engine";
 export function isRecordOlderThanSevenDays(
   recordDateOrIso?: string | null,
   timezone?: string,
-  now: Date = new Date()
+  now: Date = new Date(),
 ): boolean {
   if (!recordDateOrIso) return false;
   const tz = timezone || getDefaultTimezone();
@@ -34,7 +34,7 @@ export function isRecordOlderThanSevenDays(
 export function extractChangedFieldsDiff(
   previousRecord: Record<string, any>,
   nextRecord: Record<string, any>,
-  candidateKeys?: string[]
+  candidateKeys?: string[],
 ): {
   previousValues: Record<string, any>;
   newValues: Record<string, any>;
@@ -42,7 +42,12 @@ export function extractChangedFieldsDiff(
 } {
   const keys =
     candidateKeys ||
-    Array.from(new Set([...Object.keys(nextRecord || {}), ...Object.keys(previousRecord || {})]));
+    Array.from(
+      new Set([
+        ...Object.keys(nextRecord || {}),
+        ...Object.keys(previousRecord || {}),
+      ]),
+    );
 
   const previousValues: Record<string, any> = {};
   const newValues: Record<string, any> = {};
@@ -76,7 +81,7 @@ export function resolveTaskEffectiveLocalDate(
     completedAt?: string | null;
     createdAt?: string | null;
   },
-  timezone?: string
+  timezone?: string,
 ): string | null {
   const tz = timezone || getDefaultTimezone();
   if (task.completedAt) {
@@ -121,7 +126,11 @@ export async function recordRevisionIfOlderThanSevenDays(params: {
     return null;
   }
 
-  const diff = extractChangedFieldsDiff(previousRecord, nextRecord, candidateKeys);
+  const diff = extractChangedFieldsDiff(
+    previousRecord,
+    nextRecord,
+    candidateKeys,
+  );
   if (!diff.hasChanges) return null;
 
   const existingRevs = await localRevisionRepo
@@ -170,9 +179,9 @@ export async function recordRevisionIfOlderThanSevenDays(params: {
 
   if (typeof window !== "undefined") {
     window.dispatchEvent(
-      new CustomEvent("athar_revisions_updated", {
+      new CustomEvent("tempo_revisions_updated", {
         detail: { userId: owner, entityType, entityId },
-      })
+      }),
     );
   }
 

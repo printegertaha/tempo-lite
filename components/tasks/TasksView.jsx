@@ -29,7 +29,7 @@ import { useActiveTimer } from "@/hooks/useActiveTimer";
 import SyncStatusBadge from "@/components/sync/SyncStatusBadge";
 import { useLocalTasks } from "@/hooks/useLocalTasks";
 import { useLocalSession } from "@/hooks/useLocalSession";
-import { useAthar } from "@/components/context/AtharContext";
+import { useTempo } from "@/components/context/TempoContext";
 import { localLifeAreaRepo, localTrackerRepo } from "@/lib/local-db";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { soundManager } from "@/lib/audio";
@@ -43,11 +43,13 @@ export default function TasksView({
   initialLifeAreas = [],
   initialTrackers = [],
 }) {
-  const { userPreferences } = useAthar();
+  const { userPreferences } = useTempo();
   const [showControls, setShowControls] = useState(false);
   const { userId: sessionUserId, isGuest: sessionIsGuest } = useLocalSession();
   const userId = propUserId || sessionUserId || "guest";
-  const isGuest = propUserId ? (!propUserId || propUserId === "guest") : sessionIsGuest;
+  const isGuest = propUserId
+    ? !propUserId || propUserId === "guest"
+    : sessionIsGuest;
   const effectiveTimezone =
     userPreferences?.timezone ||
     (timezone && !isGuest ? timezone : getDefaultTimezone());
@@ -92,10 +94,10 @@ export default function TasksView({
       const types = ev?.detail?.changedTypes || [];
       if (types.includes("life_area") || types.includes("tracker")) loadRefs();
     };
-    window.addEventListener("athar_data_synced", onSynced);
+    window.addEventListener("tempo_data_synced", onSynced);
     return () => {
       active = false;
-      window.removeEventListener("athar_data_synced", onSynced);
+      window.removeEventListener("tempo_data_synced", onSynced);
     };
   }, [userId, initialLifeAreas.length, initialTrackers.length]);
 
@@ -108,7 +110,10 @@ export default function TasksView({
   useEffect(() => {
     if (!areaDropdownOpen) return;
     const onOutside = (e) => {
-      if (areaDropdownRef.current && !areaDropdownRef.current.contains(e.target)) {
+      if (
+        areaDropdownRef.current &&
+        !areaDropdownRef.current.contains(e.target)
+      ) {
         setAreaDropdownOpen(false);
       }
     };
@@ -125,7 +130,7 @@ export default function TasksView({
   const [selectedTrackerId, setSelectedTrackerId] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [localDate, setLocalDate] = useState(
-    () => initialLocalDate || getLocalDateString(new Date(), effectiveTimezone)
+    () => initialLocalDate || getLocalDateString(new Date(), effectiveTimezone),
   );
 
   useEffect(() => {
@@ -144,7 +149,9 @@ export default function TasksView({
   const [isDeletingAll, setIsDeletingAll] = useState(false);
 
   // Sound toggle state
-  const [soundEnabled, setSoundEnabled] = useState(() => soundManager.isEnabled());
+  const [soundEnabled, setSoundEnabled] = useState(() =>
+    soundManager.isEnabled(),
+  );
   const toggleSound = () => {
     const next = !soundEnabled;
     soundManager.setEnabled(next);
@@ -257,24 +264,27 @@ export default function TasksView({
 
       if (activeTab === "overdue") {
         return (
-          task.dueDate &&
-          task.dueDate < todayStr &&
-          task.status !== "COMPLETED"
+          task.dueDate && task.dueDate < todayStr && task.status !== "COMPLETED"
         );
       }
 
       if (activeTab === "upcoming") {
         return (
-          task.dueDate &&
-          task.dueDate > todayStr &&
-          task.status !== "COMPLETED"
+          task.dueDate && task.dueDate > todayStr && task.status !== "COMPLETED"
         );
       }
 
       // "all"
       return task.status !== "COMPLETED";
     });
-  }, [uniqueTaskList, activeTab, selectedAreaId, selectedTrackerId, searchQuery, todayStr]);
+  }, [
+    uniqueTaskList,
+    activeTab,
+    selectedAreaId,
+    selectedTrackerId,
+    searchQuery,
+    todayStr,
+  ]);
 
   const [deleteAllDialogOpen, setDeleteAllDialogOpen] = useState(false);
 
@@ -310,7 +320,7 @@ export default function TasksView({
 
     const subtasks = Array.isArray(task.subtasks) ? [...task.subtasks] : [];
     const updatedSubtasks = subtasks.map((st) =>
-      st.id === subtaskId ? { ...st, completed: !st.completed } : st
+      st.id === subtaskId ? { ...st, completed: !st.completed } : st,
     );
 
     const allCompleted =
@@ -328,7 +338,8 @@ export default function TasksView({
       label: "اليوم",
       count: stats.todayCount,
       icon: Calendar,
-      activeColor: "bg-violet-600/20 text-violet-300 border-violet-500/40 shadow-sm",
+      activeColor:
+        "bg-violet-600/20 text-violet-300 border-violet-500/40 shadow-sm",
       badgeColor: "bg-violet-500/25 text-violet-200",
     },
     {
@@ -345,7 +356,10 @@ export default function TasksView({
       count: stats.overdueCount,
       icon: AlertTriangle,
       activeColor: "bg-red-500/20 text-red-300 border-red-500/40 shadow-sm",
-      badgeColor: stats.overdueCount > 0 ? "bg-red-500/30 text-red-200 font-black animate-pulse" : "bg-zinc-800 text-zinc-400",
+      badgeColor:
+        stats.overdueCount > 0
+          ? "bg-red-500/30 text-red-200 font-black animate-pulse"
+          : "bg-zinc-800 text-zinc-400",
     },
     {
       id: "upcoming",
@@ -360,7 +374,8 @@ export default function TasksView({
       label: "المكتملة",
       count: stats.completedCount,
       icon: CheckCircle2,
-      activeColor: "bg-emerald-500/20 text-emerald-300 border-emerald-500/40 shadow-sm",
+      activeColor:
+        "bg-emerald-500/20 text-emerald-300 border-emerald-500/40 shadow-sm",
       badgeColor: "bg-emerald-500/25 text-emerald-200",
     },
     {
@@ -411,180 +426,190 @@ export default function TasksView({
         <div className="space-y-4">
           {/* 1. Sleek Compact Top Bar: New Task on far right, Delete All on far left */}
           <div className="flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl bg-[#0c0e17]/90 border border-zinc-800/80 shadow-xl backdrop-blur-xl">
-        <button
-          type="button"
-          onClick={() => {
-            setEditingTask(null);
-            setModalOpen(true);
-          }}
-          className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold shadow-lg shadow-violet-600/30 transition-all active:scale-95 cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          <span>مهمة جديدة</span>
-        </button>
+            <button
+              type="button"
+              onClick={() => {
+                setEditingTask(null);
+                setModalOpen(true);
+              }}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold shadow-lg shadow-violet-600/30 transition-all active:scale-95 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>مهمة جديدة</span>
+            </button>
 
-        <button
-          type="button"
-          onClick={() => setDeleteAllDialogOpen(true)}
-          disabled={isDeletingAll || uniqueTaskList.length === 0}
-          className="flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-bold transition-all active:scale-95 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed bg-zinc-900 hover:bg-rose-500/15 text-zinc-400 hover:text-rose-300 border-zinc-800 hover:border-rose-500/35"
-          title="حذف جميع المهام"
-        >
-          {isDeletingAll ? (
-            <Loader2 className="w-4 h-4 animate-spin" />
-          ) : (
-            <Trash2 className="w-4 h-4" />
-          )}
-          <span className="hidden sm:inline">حذف الكل</span>
-        </button>
-      </div>
-
-      {/* 10. Unified Compact Interactive Filter Bar (Replaces redundant stat cards & horizontal tabs) */}
-      <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
-        {/* Outer padded container -> Inner scrollable tabs div with ultra-thin hairline scrollbar */}
-        <div className="p-1.5 rounded-2xl bg-zinc-950/80 border border-zinc-800/80">
-          <div
-            role="tablist"
-            aria-label="تصفية المهام"
-            style={{ scrollbarWidth: "thin", scrollbarColor: "rgba(161,161,170,0.22) transparent" }}
-            className="flex sm:grid sm:grid-cols-6 gap-1.5 pb-1 sm:pb-0 overflow-x-auto sm:overflow-visible snap-x snap-proximity [&::-webkit-scrollbar]:h-[2px] [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-zinc-600/40"
-          >
-            {FILTER_TABS.map((tab) => {
-              const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
-
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  onClick={(e) => {
-                    setActiveTab(tab.id);
-                    soundManager.playClick();
-                    e.currentTarget.scrollIntoView({
-                      block: "nearest",
-                      inline: "nearest",
-                      behavior: "smooth",
-                    });
-                  }}
-                  className={`shrink-0 sm:shrink snap-start flex items-center justify-center gap-1.5 px-3 sm:px-2.5 py-2 rounded-xl border transition-all text-xs font-semibold cursor-pointer whitespace-nowrap ${
-                    isActive
-                      ? tab.activeColor
-                      : "border-transparent text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900/60"
-                  }`}
-                >
-                  <Icon
-                    className={`w-3.5 h-3.5 ${
-                      isActive
-                        ? ""
-                        : tab.id === "overdue" && tab.count > 0
-                        ? "text-red-400"
-                        : "text-zinc-500"
-                    }`}
-                  />
-                  <span className="truncate">{tab.label}</span>
-                  <span
-                    className={`px-1.5 py-0.2 rounded-md font-mono text-[10px] font-bold ${
-                      isActive ? tab.badgeColor : "text-zinc-500 bg-zinc-900"
-                    }`}
-                  >
-                    {tab.count}
-                  </span>
-                </button>
-              );
-            })}
+            <button
+              type="button"
+              onClick={() => setDeleteAllDialogOpen(true)}
+              disabled={isDeletingAll || uniqueTaskList.length === 0}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-bold transition-all active:scale-95 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed bg-zinc-900 hover:bg-rose-500/15 text-zinc-400 hover:text-rose-300 border-zinc-800 hover:border-rose-500/35"
+              title="حذف جميع المهام"
+            >
+              {isDeletingAll ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Trash2 className="w-4 h-4" />
+              )}
+              <span className="hidden sm:inline">حذف الكل</span>
+            </button>
           </div>
-        </div>
 
-        {/* Filter by Life Area (Custom Dropdown) & Instant Search */}
-        <div className="flex items-center gap-2">
-          {lifeAreas.length > 0 && (
-            <div className="relative shrink-0" ref={areaDropdownRef}>
-              <button
-                type="button"
-                onClick={() => setAreaDropdownOpen((v) => !v)}
-                aria-expanded={areaDropdownOpen}
-                aria-haspopup="listbox"
-                className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
-                  selectedAreaId
-                    ? "bg-violet-600/15 border-violet-500/40 text-violet-200"
-                    : "bg-zinc-900 border-zinc-800 text-zinc-300 hover:border-zinc-700"
-                }`}
+          {/* 10. Unified Compact Interactive Filter Bar (Replaces redundant stat cards & horizontal tabs) */}
+          <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+            {/* Outer padded container -> Inner scrollable tabs div with ultra-thin hairline scrollbar */}
+            <div className="p-1.5 rounded-2xl bg-zinc-950/80 border border-zinc-800/80">
+              <div
+                role="tablist"
+                aria-label="تصفية المهام"
+                style={{
+                  scrollbarWidth: "thin",
+                  scrollbarColor: "rgba(161,161,170,0.22) transparent",
+                }}
+                className="flex sm:grid sm:grid-cols-6 gap-1.5 pb-1 sm:pb-0 overflow-x-auto sm:overflow-visible snap-x snap-proximity [&::-webkit-scrollbar]:h-[2px] [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-zinc-600/40"
               >
-                <Folder className="w-3.5 h-3.5 text-violet-400 shrink-0" />
-                <span className="max-w-[110px] truncate">
-                  {lifeAreas.find((a) => a.id === selectedAreaId)?.name || "جميع المجالات"}
-                </span>
-                <ChevronDown
-                  className={`w-3.5 h-3.5 text-zinc-400 transition-transform duration-150 ${
-                    areaDropdownOpen ? "rotate-180" : ""
-                  }`}
-                />
-              </button>
+                {FILTER_TABS.map((tab) => {
+                  const Icon = tab.icon;
+                  const isActive = activeTab === tab.id;
 
-              {areaDropdownOpen && (
-                <div
-                  role="listbox"
-                  className="absolute right-0 sm:left-0 sm:right-auto top-full mt-1.5 min-w-[180px] max-h-60 overflow-y-auto p-1.5 rounded-2xl bg-[#0c0e17]/98 border border-zinc-800 shadow-2xl backdrop-blur-2xl z-40 space-y-0.5 animate-in fade-in slide-in-from-top-1 duration-150"
-                >
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      onClick={(e) => {
+                        setActiveTab(tab.id);
+                        soundManager.playClick();
+                        e.currentTarget.scrollIntoView({
+                          block: "nearest",
+                          inline: "nearest",
+                          behavior: "smooth",
+                        });
+                      }}
+                      className={`shrink-0 sm:shrink snap-start flex items-center justify-center gap-1.5 px-3 sm:px-2.5 py-2 rounded-xl border transition-all text-xs font-semibold cursor-pointer whitespace-nowrap ${
+                        isActive
+                          ? tab.activeColor
+                          : "border-transparent text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900/60"
+                      }`}
+                    >
+                      <Icon
+                        className={`w-3.5 h-3.5 ${
+                          isActive
+                            ? ""
+                            : tab.id === "overdue" && tab.count > 0
+                              ? "text-red-400"
+                              : "text-zinc-500"
+                        }`}
+                      />
+                      <span className="truncate">{tab.label}</span>
+                      <span
+                        className={`px-1.5 py-0.2 rounded-md font-mono text-[10px] font-bold ${
+                          isActive
+                            ? tab.badgeColor
+                            : "text-zinc-500 bg-zinc-900"
+                        }`}
+                      >
+                        {tab.count}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Filter by Life Area (Custom Dropdown) & Instant Search */}
+            <div className="flex items-center gap-2">
+              {lifeAreas.length > 0 && (
+                <div className="relative shrink-0" ref={areaDropdownRef}>
                   <button
                     type="button"
-                    role="option"
-                    aria-selected={!selectedAreaId}
-                    onClick={() => {
-                      setSelectedAreaId("");
-                      setAreaDropdownOpen(false);
-                    }}
-                    className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
-                      !selectedAreaId
-                        ? "bg-violet-600/20 text-violet-200"
-                        : "text-zinc-300 hover:bg-zinc-800/70"
+                    onClick={() => setAreaDropdownOpen((v) => !v)}
+                    aria-expanded={areaDropdownOpen}
+                    aria-haspopup="listbox"
+                    className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
+                      selectedAreaId
+                        ? "bg-violet-600/15 border-violet-500/40 text-violet-200"
+                        : "bg-zinc-900 border-zinc-800 text-zinc-300 hover:border-zinc-700"
                     }`}
                   >
-                    <span>جميع المجالات</span>
-                    {!selectedAreaId && <Check className="w-3.5 h-3.5 text-violet-400 shrink-0" />}
+                    <Folder className="w-3.5 h-3.5 text-violet-400 shrink-0" />
+                    <span className="max-w-[110px] truncate">
+                      {lifeAreas.find((a) => a.id === selectedAreaId)?.name ||
+                        "جميع المجالات"}
+                    </span>
+                    <ChevronDown
+                      className={`w-3.5 h-3.5 text-zinc-400 transition-transform duration-150 ${
+                        areaDropdownOpen ? "rotate-180" : ""
+                      }`}
+                    />
                   </button>
-                  {lifeAreas.map((a) => {
-                    const isSelected = selectedAreaId === a.id;
-                    return (
+
+                  {areaDropdownOpen && (
+                    <div
+                      role="listbox"
+                      className="absolute right-0 sm:left-0 sm:right-auto top-full mt-1.5 min-w-[180px] max-h-60 overflow-y-auto p-1.5 rounded-2xl bg-[#0c0e17]/98 border border-zinc-800 shadow-2xl backdrop-blur-2xl z-40 space-y-0.5 animate-in fade-in slide-in-from-top-1 duration-150"
+                    >
                       <button
-                        key={a.id}
                         type="button"
                         role="option"
-                        aria-selected={isSelected}
+                        aria-selected={!selectedAreaId}
                         onClick={() => {
-                          setSelectedAreaId(a.id);
+                          setSelectedAreaId("");
                           setAreaDropdownOpen(false);
                         }}
                         className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
-                          isSelected
+                          !selectedAreaId
                             ? "bg-violet-600/20 text-violet-200"
                             : "text-zinc-300 hover:bg-zinc-800/70"
                         }`}
                       >
-                        <span className="truncate">{a.name}</span>
-                        {isSelected && <Check className="w-3.5 h-3.5 text-violet-400 shrink-0" />}
+                        <span>جميع المجالات</span>
+                        {!selectedAreaId && (
+                          <Check className="w-3.5 h-3.5 text-violet-400 shrink-0" />
+                        )}
                       </button>
-                    );
-                  })}
+                      {lifeAreas.map((a) => {
+                        const isSelected = selectedAreaId === a.id;
+                        return (
+                          <button
+                            key={a.id}
+                            type="button"
+                            role="option"
+                            aria-selected={isSelected}
+                            onClick={() => {
+                              setSelectedAreaId(a.id);
+                              setAreaDropdownOpen(false);
+                            }}
+                            className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+                              isSelected
+                                ? "bg-violet-600/20 text-violet-200"
+                                : "text-zinc-300 hover:bg-zinc-800/70"
+                            }`}
+                          >
+                            <span className="truncate">{a.name}</span>
+                            {isSelected && (
+                              <Check className="w-3.5 h-3.5 text-violet-400 shrink-0" />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               )}
-            </div>
-          )}
 
-          <div className="relative flex-1 md:w-48">
-            <Search className="w-3.5 h-3.5 text-zinc-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="بحث في المهام..."
-              className="w-full pr-8 pl-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-violet-500"
-            />
+              <div className="relative flex-1 md:w-48">
+                <Search className="w-3.5 h-3.5 text-zinc-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="بحث في المهام..."
+                  className="w-full pr-8 pl-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-violet-500"
+                />
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
         </div>
       )}
 
@@ -592,7 +617,9 @@ export default function TasksView({
       {!isLoaded ? (
         <div className="py-16 text-center space-y-3">
           <Loader2 className="w-8 h-8 animate-spin text-violet-500 mx-auto" />
-          <p className="text-xs text-zinc-500">جاري قراءة البيانات المحلية...</p>
+          <p className="text-xs text-zinc-500">
+            جاري قراءة البيانات المحلية...
+          </p>
         </div>
       ) : filteredTasks.length === 0 ? (
         <div className="p-8 sm:p-12 rounded-3xl bg-zinc-950/60 border border-zinc-800/80 text-center space-y-3">
@@ -608,12 +635,12 @@ export default function TasksView({
               {activeTab === "overdue"
                 ? "ممتاز! لا توجد أية مهام متأخرة لديك"
                 : activeTab === "today"
-                ? "لا توجد مهام مستحقة لليوم"
-                : activeTab === "completed"
-                ? "لا توجد مهام مكتملة في هذا العرض"
-                : activeTab === "archived"
-                ? "الأرشيف فارغ"
-                : "لا توجد مهام تطابق هذا الفلتر"}
+                  ? "لا توجد مهام مستحقة لليوم"
+                  : activeTab === "completed"
+                    ? "لا توجد مهام مكتملة في هذا العرض"
+                    : activeTab === "archived"
+                      ? "الأرشيف فارغ"
+                      : "لا توجد مهام تطابق هذا الفلتر"}
             </h3>
             <p className="text-xs text-zinc-500 max-w-sm mx-auto mt-1">
               {activeTab === "overdue"
@@ -641,10 +668,18 @@ export default function TasksView({
                 await updateTask(id, { isArchived: archived });
               }}
               onOpenZen={(t) =>
-                activeTimerEngine.requestStart(t, "zen_pomodoro", userId || "guest")
+                activeTimerEngine.requestStart(
+                  t,
+                  "zen_pomodoro",
+                  userId || "guest",
+                )
               }
               onStartTimer={(t) =>
-                activeTimerEngine.requestStart(t, "stopwatch", userId || "guest")
+                activeTimerEngine.requestStart(
+                  t,
+                  "stopwatch",
+                  userId || "guest",
+                )
               }
               pausedTimerSeconds={
                 timerSession &&

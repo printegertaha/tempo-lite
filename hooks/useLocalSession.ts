@@ -13,7 +13,7 @@ export interface LocalAccountIdentity {
   isGuest?: boolean;
 }
 
-const LAST_ACCOUNT_HINT_KEY = "athar_last_account_hint";
+const LAST_ACCOUNT_HINT_KEY = "tempo_last_account_hint";
 
 function readHintSync(): LocalAccountIdentity | null {
   if (typeof window === "undefined") return null;
@@ -45,7 +45,8 @@ export function clearCachedAccountIdentity() {
  */
 export function useLocalSession() {
   const { data: sessionData, isPending: sessionPending, error } = useSession();
-  const [offlineAccount, setOfflineAccount] = useState<LocalAccountIdentity | null>(null);
+  const [offlineAccount, setOfflineAccount] =
+    useState<LocalAccountIdentity | null>(null);
   const [idbChecked, setIdbChecked] = useState(false);
 
   // Hydrate offline account descriptor on client mount (prevents SSR hydration mismatch)
@@ -122,12 +123,14 @@ export function useLocalSession() {
   const activeAuthUser: LocalAccountIdentity | null = sessionData?.user?.id
     ? (sessionData.user as LocalAccountIdentity)
     : offlineAccount?.id
-    ? offlineAccount
-    : null;
+      ? offlineAccount
+      : null;
 
   const isGuest = !activeAuthUser?.id;
   const userId = activeAuthUser?.id || "guest";
-  const isOfflineFallback = Boolean(!sessionData?.user?.id && offlineAccount?.id);
+  const isOfflineFallback = Boolean(
+    !sessionData?.user?.id && offlineAccount?.id,
+  );
 
   return {
     user: activeAuthUser,

@@ -379,7 +379,7 @@ export default function ProfileSection({
           ) : (
             <div className="relative flex items-center justify-center min-h-[44px] px-10 py-2 rounded-xl bg-zinc-950/50 border border-zinc-800/90">
               <span className="text-sm font-bold text-zinc-100 truncate">
-                {currentName || "مستخدم أثـر"}
+                {currentName || "مستخدم Tempo"}
               </span>
               <button
                 type="button"

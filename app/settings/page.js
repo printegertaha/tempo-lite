@@ -4,7 +4,7 @@ import { Suspense, useState, useEffect, useTransition } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useProgressRouter } from "@/hooks/useProgressRouter";
-import { useAthar } from "@/components/context/AtharContext";
+import { useTempo } from "@/components/context/TempoContext";
 import { authClient } from "@/lib/auth-client";
 import { useLocalSession } from "@/hooks/useLocalSession";
 import { syncEngine } from "@/lib/sync/sync-engine";
@@ -52,12 +52,7 @@ import {
   getCountryByCodeOrName,
   getCountryFromTimezone,
 } from "@/lib/localization";
-import {
-  AlertTriangle,
-  Loader2,
-  LogIn,
-  X,
-} from "lucide-react";
+import { AlertTriangle, Loader2, LogIn, X } from "lucide-react";
 
 async function resizeAvatarImage(file) {
   return new Promise((resolve, reject) => {
@@ -76,7 +71,11 @@ async function resizeAvatarImage(file) {
         const sy = (img.height - minSide) / 2;
         ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
         const out = canvas.toDataURL("image/webp", 0.85);
-        resolve(out.startsWith("data:image/") ? out : canvas.toDataURL("image/jpeg", 0.85));
+        resolve(
+          out.startsWith("data:image/")
+            ? out
+            : canvas.toDataURL("image/jpeg", 0.85),
+        );
       };
       img.onerror = () => reject(new Error("تعذر قراءة ملف الصورة"));
       img.src = String(reader.result || "");
@@ -90,12 +89,15 @@ function broadcastPreferencesLocally(nextProfile, userId = "guest") {
   if (typeof window === "undefined") return;
   try {
     if (userId && userId !== "guest") {
-      localStorage.setItem(`athar_user_settings:${userId}`, JSON.stringify(nextProfile));
+      localStorage.setItem(
+        `tempo_user_settings:${userId}`,
+        JSON.stringify(nextProfile),
+      );
     }
-    localStorage.setItem("athar_user_settings", JSON.stringify(nextProfile));
+    localStorage.setItem("tempo_user_settings", JSON.stringify(nextProfile));
     queueMicrotask(() => {
       window.dispatchEvent(
-        new CustomEvent("athar_preferences_updated", { detail: nextProfile })
+        new CustomEvent("tempo_preferences_updated", { detail: nextProfile }),
       );
     });
   } catch {}
@@ -106,7 +108,7 @@ function mapSettingsRecordToProfile(rawSettings, prev, userObj) {
   const cfg = rawSettings.dashboardConfig || rawSettings;
   const resolvedCountry =
     getCountryByCodeOrName(
-      rawSettings.countryCode || cfg.countryCode || cfg.country
+      rawSettings.countryCode || cfg.countryCode || cfg.country,
     ) ||
     getCountryFromTimezone(rawSettings.timezone) ||
     getCountryByCodeOrName("EG");
@@ -124,9 +126,7 @@ function mapSettingsRecordToProfile(rawSettings, prev, userObj) {
     resolvedCountry?.defaultCurrency ||
     "EGP";
   const resolvedPrayerEnabled =
-    rawSettings.prayerTrackingEnabled ??
-    cfg.prayerTrackingEnabled ??
-    true;
+    rawSettings.prayerTrackingEnabled ?? cfg.prayerTrackingEnabled ?? true;
   const dbUser = rawSettings.userProfile || {};
 
   const resolvedName =
@@ -139,10 +139,10 @@ function mapSettingsRecordToProfile(rawSettings, prev, userObj) {
     rawSettings.image !== undefined
       ? rawSettings.image
       : rawSettings.profileImage !== undefined
-      ? rawSettings.profileImage
-      : dbUser.image !== undefined
-      ? dbUser.image
-      : userObj?.image ?? prev.image;
+        ? rawSettings.profileImage
+        : dbUser.image !== undefined
+          ? dbUser.image
+          : (userObj?.image ?? prev.image);
 
   return {
     ...prev,
@@ -151,11 +151,10 @@ function mapSettingsRecordToProfile(rawSettings, prev, userObj) {
     image: resolvedImage,
     profileName: resolvedName,
     profileImage: resolvedImage,
-    monthlySalary: Number(cfg.monthlySalary ?? rawSettings.monthlySalary ?? 0) || 0,
+    monthlySalary:
+      Number(cfg.monthlySalary ?? rawSettings.monthlySalary ?? 0) || 0,
     timezone:
-      rawSettings.timezone ||
-      resolvedCountry?.defaultTimezone ||
-      prev.timezone,
+      rawSettings.timezone || resolvedCountry?.defaultTimezone || prev.timezone,
     timezoneAuto: cfg.timezoneAuto ?? rawSettings.timezoneAuto ?? true,
     weekStartDay: rawSettings.weekStartDay ?? prev.weekStartDay,
     themeAccent: rawSettings.themeAccent || prev.themeAccent,
@@ -163,14 +162,14 @@ function mapSettingsRecordToProfile(rawSettings, prev, userObj) {
     country: resolvedCountry?.nameAr || cfg.country || prev.country,
     governorate: resolvedGov,
     city:
-      rawSettings.city !== undefined
-        ? rawSettings.city || ""
-        : cfg.city || "",
+      rawSettings.city !== undefined ? rawSettings.city || "" : cfg.city || "",
     currency: String(resolvedCurrency).toUpperCase(),
     currencyAuto: Boolean(resolvedCurrencyAuto),
     prayerTrackingEnabled: Boolean(resolvedPrayerEnabled),
     prayerPreferenceConfigured:
-      cfg.prayerPreferenceConfigured ?? rawSettings.prayerPreferenceConfigured ?? true,
+      cfg.prayerPreferenceConfigured ??
+      rawSettings.prayerPreferenceConfigured ??
+      true,
     prayerCalc:
       cfg.prayerCalc ||
       rawSettings.prayerCalc ||
@@ -178,7 +177,8 @@ function mapSettingsRecordToProfile(rawSettings, prev, userObj) {
       prev.prayerCalc,
     asrMethod: cfg.asrMethod || rawSettings.asrMethod || prev.asrMethod,
     density: cfg.density || rawSettings.density || prev.density,
-    soundEffects: cfg.soundEffects ?? rawSettings.soundEffects ?? prev.soundEffects,
+    soundEffects:
+      cfg.soundEffects ?? rawSettings.soundEffects ?? prev.soundEffects,
     dailyQuote: cfg.dailyQuote ?? rawSettings.dailyQuote ?? prev.dailyQuote,
     tagline: cfg.tagline || rawSettings.tagline || prev.tagline,
     role: cfg.role || rawSettings.role || prev.role,
@@ -197,16 +197,23 @@ function mapSettingsRecordToProfile(rawSettings, prev, userObj) {
         ? Boolean(rawSettings.onboardingCompleted)
         : cfg.onboardingCompleted !== undefined
           ? Boolean(cfg.onboardingCompleted)
-          : prev.onboardingCompleted ?? true,
+          : (prev.onboardingCompleted ?? true),
     onboardingStep:
-      Number(rawSettings.onboardingStep ?? cfg.onboardingStep ?? prev.onboardingStep ?? 3) || 3,
+      Number(
+        rawSettings.onboardingStep ??
+          cfg.onboardingStep ??
+          prev.onboardingStep ??
+          3,
+      ) || 3,
     onboardingCompletedAt:
       rawSettings.onboardingCompletedAt ??
       cfg.onboardingCompletedAt ??
       prev.onboardingCompletedAt ??
       null,
     preferencesUpdatedAt:
-      cfg.preferencesUpdatedAt || rawSettings.preferencesUpdatedAt || prev.preferencesUpdatedAt,
+      cfg.preferencesUpdatedAt ||
+      rawSettings.preferencesUpdatedAt ||
+      prev.preferencesUpdatedAt,
   };
 }
 
@@ -216,9 +223,12 @@ function SettingsWorkspace() {
   const searchParams = useSearchParams();
 
   const rawSection = searchParams.get("section");
-  const activeSection = VALID_SECTION_IDS.has(rawSection) ? rawSection : "profile";
+  const activeSection = VALID_SECTION_IDS.has(rawSection)
+    ? rawSection
+    : "profile";
   const activeSectionMeta =
-    SETTINGS_SECTIONS.find((s) => s.id === activeSection) || SETTINGS_SECTIONS[0];
+    SETTINGS_SECTIONS.find((s) => s.id === activeSection) ||
+    SETTINGS_SECTIONS[0];
 
   const {
     expensesData,
@@ -227,7 +237,7 @@ function SettingsWorkspace() {
     prayerSchedule,
     openPrayerScheduleModal,
     showToast,
-  } = useAthar();
+  } = useTempo();
 
   const {
     user: localUser,
@@ -246,7 +256,9 @@ function SettingsWorkspace() {
   const [guestBannerDismissed, setGuestBannerDismissed] = useState(() => {
     if (typeof window === "undefined") return false;
     try {
-      return localStorage.getItem("athar_settings_guest_banner_dismissed") === "1";
+      return (
+        localStorage.getItem("tempo_settings_guest_banner_dismissed") === "1"
+      );
     } catch {
       return false;
     }
@@ -255,14 +267,14 @@ function SettingsWorkspace() {
   const handleDismissGuestBanner = () => {
     setGuestBannerDismissed(true);
     try {
-      localStorage.setItem("athar_settings_guest_banner_dismissed", "1");
+      localStorage.setItem("tempo_settings_guest_banner_dismissed", "1");
     } catch {}
   };
 
   // User Profile & System Preferences State
   const [profileHydrated, setProfileHydrated] = useState(false);
   const [profile, setProfile] = useState(() => ({
-    name: "مستخدم أثـر",
+    name: "مستخدم Tempo",
     tagline: "باحث عن الأثر الحقيقي وعمارة الوقت",
     email: "",
     image: null,
@@ -308,8 +320,8 @@ function SettingsWorkspace() {
         if (!resolvedRaw && typeof window !== "undefined") {
           try {
             const scoped =
-              localStorage.getItem(`athar_user_settings:${activeUserId}`) ||
-              (isGuest ? localStorage.getItem("athar_user_settings") : null);
+              localStorage.getItem(`tempo_user_settings:${activeUserId}`) ||
+              (isGuest ? localStorage.getItem("tempo_user_settings") : null);
             if (scoped) resolvedRaw = JSON.parse(scoped);
           } catch {}
         }
@@ -317,7 +329,11 @@ function SettingsWorkspace() {
         if (resolvedRaw) {
           let computedNext = null;
           setProfile((prev) => {
-            const next = mapSettingsRecordToProfile(resolvedRaw, prev, localUser);
+            const next = mapSettingsRecordToProfile(
+              resolvedRaw,
+              prev,
+              localUser,
+            );
             computedNext = next;
             return next;
           });
@@ -346,12 +362,17 @@ function SettingsWorkspace() {
             image: localUser.image !== undefined ? localUser.image : prev.image,
             profileName: localUser.name || prev.profileName,
             profileImage:
-              localUser.image !== undefined ? localUser.image : prev.profileImage,
+              localUser.image !== undefined
+                ? localUser.image
+                : prev.profileImage,
           }));
         }
 
         // First-visit fallback if signed in online & local stores are not populated yet
-        if (!isGuest && (typeof navigator === "undefined" || navigator.onLine)) {
+        if (
+          !isGuest &&
+          (typeof navigator === "undefined" || navigator.onLine)
+        ) {
           const needsServerSettings = !localSettings;
           const needsServerAreas = !localAreas || localAreas.length === 0;
           if (needsServerSettings || needsServerAreas) {
@@ -367,7 +388,11 @@ function SettingsWorkspace() {
                 .catch(() => {});
               let computedNext = null;
               setProfile((prev) => {
-                const next = mapSettingsRecordToProfile(settingsRes.data, prev, localUser);
+                const next = mapSettingsRecordToProfile(
+                  settingsRes.data,
+                  prev,
+                  localUser,
+                );
                 computedNext = next;
                 return next;
               });
@@ -384,7 +409,9 @@ function SettingsWorkspace() {
                 userId: activeUserId,
                 _syncStatus: "synced",
               }));
-              await localLifeAreaRepo.saveBatch(normalizedAreas).catch(() => {});
+              await localLifeAreaRepo
+                .saveBatch(normalizedAreas)
+                .catch(() => {});
               setLifeAreas(normalizedAreas);
             }
           }
@@ -407,23 +434,27 @@ function SettingsWorkspace() {
       }
     };
     if (typeof window !== "undefined") {
-      window.addEventListener("athar_data_synced", handleSynced);
+      window.addEventListener("tempo_data_synced", handleSynced);
     }
 
     return () => {
       isCancelled = true;
       if (typeof window !== "undefined") {
-        window.removeEventListener("athar_data_synced", handleSynced);
+        window.removeEventListener("tempo_data_synced", handleSynced);
       }
     };
   }, [activeUserId, isGuest, localUser]);
 
   const persistProfileSnapshot = async (nextProfile, successMessage) => {
-    const trimmedName = (nextProfile.name || "").trim() || "مستخدم أثـر";
+    const trimmedName = (nextProfile.name || "").trim() || "مستخدم Tempo";
     const nextImage = nextProfile.image || null;
     const nowIso = new Date().toISOString();
-    const resolvedReligion = normalizeReligion(nextProfile.religion) || nextProfile.religion || null;
-    const resolvedSalutation = normalizeSalutation(nextProfile.salutation) || nextProfile.salutation || null;
+    const resolvedReligion =
+      normalizeReligion(nextProfile.religion) || nextProfile.religion || null;
+    const resolvedSalutation =
+      normalizeSalutation(nextProfile.salutation) ||
+      nextProfile.salutation ||
+      null;
     const cleanProfile = {
       ...nextProfile,
       name: trimmedName,
@@ -444,7 +475,9 @@ function SettingsWorkspace() {
 
     setProfile(cleanProfile);
     broadcastPreferencesLocally(cleanProfile, activeUserId);
-    await localSyncMetaRepo.saveUserSettings(activeUserId, cleanProfile).catch(() => {});
+    await localSyncMetaRepo
+      .saveUserSettings(activeUserId, cleanProfile)
+      .catch(() => {});
     await localOnboardingRepo
       .save({
         ownerKey: activeUserId,
@@ -492,7 +525,9 @@ function SettingsWorkspace() {
           currencyAuto: Boolean(cleanProfile.currencyAuto),
           monthlySalary: cleanProfile.monthlySalary,
           prayerTrackingEnabled: Boolean(cleanProfile.prayerTrackingEnabled),
-          prayerPreferenceConfigured: Boolean(cleanProfile.prayerPreferenceConfigured),
+          prayerPreferenceConfigured: Boolean(
+            cleanProfile.prayerPreferenceConfigured,
+          ),
           salutation: resolvedSalutation,
           religion: resolvedReligion,
           onboardingCompleted: Boolean(cleanProfile.onboardingCompleted),
@@ -525,11 +560,18 @@ function SettingsWorkspace() {
 
       if (typeof navigator === "undefined" || navigator.onLine) {
         updateUserProfile({ name: trimmedName, image: nextImage })
-          .then(() => authClient.getSession({ query: { disableCookieCache: true } }).catch(() => {}))
+          .then(() =>
+            authClient
+              .getSession({ query: { disableCookieCache: true } })
+              .catch(() => {}),
+          )
           .catch(() => {});
         if (successMessage) showToast(successMessage, "success");
       } else {
-        showToast("تم حفظ الإعدادات محلياً وسيتم مزامنتها تلقائياً عند عودة الاتصال ✨", "info");
+        showToast(
+          "تم حفظ الإعدادات محلياً وسيتم مزامنتها تلقائياً عند عودة الاتصال ✨",
+          "info",
+        );
       }
     } else if (successMessage) {
       showToast(successMessage, "success");
@@ -543,7 +585,7 @@ function SettingsWorkspace() {
         profile,
         !isGuest
           ? "تم حفظ الإعدادات وتحديثها بنجاح ✨"
-          : "تم حفظ الإعدادات محلياً في هذا المتصفح ✨"
+          : "تم حفظ الإعدادات محلياً في هذا المتصفح ✨",
       );
     });
   };
@@ -602,13 +644,15 @@ function SettingsWorkspace() {
           localDomainRepo.getMealEntries(effectiveUid).catch(() => []),
           localDomainRepo.getWaterEntries(effectiveUid).catch(() => []),
           localDomainRepo.getExpenseEntries(effectiveUid).catch(() => []),
-          localLifeAreaRepo.getAllForUser(effectiveUid, true).catch(() => lifeAreas),
+          localLifeAreaRepo
+            .getAllForUser(effectiveUid, true)
+            .catch(() => lifeAreas),
         ]);
 
         const abstinenceTrackers = absTrackers.map((t) => ({
           ...t,
           sessions: absSessions.filter(
-            (s) => s.abstinenceTrackerId === t.id || s.trackerId === t.id
+            (s) => s.abstinenceTrackerId === t.id || s.trackerId === t.id,
           ),
         }));
 
@@ -632,14 +676,14 @@ function SettingsWorkspace() {
 
       let quranMemorized = [];
       try {
-        const rawQuran = localStorage.getItem("athar_quran_memorization_v1");
+        const rawQuran = localStorage.getItem("tempo_quran_memorization_v1");
         if (rawQuran) quranMemorized = JSON.parse(rawQuran);
       } catch {}
 
       const backupData = {
         exportMetadata: {
           exportedAt: new Date().toISOString(),
-          platform: "Athar Life Tracker (أثـر)",
+          platform: "Tempo Life Tracker",
           version: "3.0.0",
           author: profile.name,
           scope: !isGuest ? "cloud" : "local_guest",
@@ -662,7 +706,7 @@ function SettingsWorkspace() {
       const a = document.createElement("a");
       a.href = url;
       const dateStr = new Date().toISOString().split("T")[0];
-      a.download = `athar-backup-${dateStr}.json`;
+      a.download = `tempo-backup-${dateStr}.json`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -688,8 +732,15 @@ function SettingsWorkspace() {
       const text = await file.text();
       const parsed = JSON.parse(text);
 
-      if (!parsed || !parsed.exportMetadata || !parsed.exportMetadata.platform) {
-        showToast("ملف النسخة الاحتياطية غير صالح أو لا يخص تطبيق أثر", "error");
+      if (
+        !parsed ||
+        !parsed.exportMetadata ||
+        !parsed.exportMetadata.platform
+      ) {
+        showToast(
+          "ملف النسخة الاحتياطية غير صالح أو لا يخص تطبيق Tempo",
+          "error",
+        );
         return;
       }
 
@@ -700,7 +751,10 @@ function SettingsWorkspace() {
         }
         const res = await restoreCloudBackup(parsed);
         if (!res.success) {
-          showToast(res.error || "فشل استعادة النسخة الاحتياطية السحابية", "error");
+          showToast(
+            res.error || "فشل استعادة النسخة الاحتياطية السحابية",
+            "error",
+          );
           return;
         }
         await clearAllLocalIndexedDB().catch(() => {});
@@ -711,7 +765,9 @@ function SettingsWorkspace() {
           const tx = db.transaction(storeName, "readwrite");
           for (const item of items) {
             if (!item?.id) continue;
-            await tx.store.put(extraUserId ? { ...item, userId: "guest" } : item);
+            await tx.store.put(
+              extraUserId ? { ...item, userId: "guest" } : item,
+            );
           }
           await tx.done;
         };
@@ -747,12 +803,15 @@ function SettingsWorkspace() {
 
       if (Array.isArray(parsed.quranMemorization)) {
         localStorage.setItem(
-          "athar_quran_memorization_v1",
-          JSON.stringify(parsed.quranMemorization)
+          "tempo_quran_memorization_v1",
+          JSON.stringify(parsed.quranMemorization),
         );
       }
 
-      showToast("تمت استعادة النسخة الاحتياطية بنجاح! جاري التحديث... ✨", "success");
+      showToast(
+        "تمت استعادة النسخة الاحتياطية بنجاح! جاري التحديث... ✨",
+        "success",
+      );
       setTimeout(() => {
         window.location.reload();
       }, 900);
@@ -778,7 +837,10 @@ function SettingsWorkspace() {
         }
         const res = await clearCloudUserData();
         if (!res.success) {
-          showToast(res.error || "فشل مسح البيانات السحابية، لم يتم المسح", "error");
+          showToast(
+            res.error || "فشل مسح البيانات السحابية، لم يتم المسح",
+            "error",
+          );
           setIsResetting(false);
           return;
         }
@@ -793,7 +855,7 @@ function SettingsWorkspace() {
         resetScope === "cloud_and_local"
           ? "تم مسح البيانات السحابية والمحلية بنجاح"
           : "تم مسح كافة البيانات المحلية على هذا الجهاز بنجاح",
-        "info"
+        "info",
       );
 
       setTimeout(() => {
@@ -827,7 +889,9 @@ function SettingsWorkspace() {
           <div className="flex items-center gap-2.5">
             <AlertTriangle className="w-5 h-5 shrink-0 text-amber-400" />
             <span className="text-xs font-medium">
-              أنت تستخدم المنظومة في وضع المعاينة المؤقت. سجّل الدخول بحساب Google لحفظ مجالاتك وإعداداتك بشكل دائم في قاعدة البيانات السحابية.
+              أنت تستخدم المنظومة في وضع المعاينة المؤقت. سجّل الدخول بحساب
+              Google لحفظ مجالاتك وإعداداتك بشكل دائم في قاعدة البيانات
+              السحابية.
             </span>
           </div>
           <Link
@@ -844,115 +908,121 @@ function SettingsWorkspace() {
       {(() => {
         const showIslamic = isIslamicFeatureVisible(profile);
         const effectiveSection =
-          activeSection === "prayers" && !showIslamic ? "profile" : activeSection;
+          activeSection === "prayers" && !showIslamic
+            ? "profile"
+            : activeSection;
         const effectiveMeta =
-          SETTINGS_SECTIONS.find((s) => s.id === effectiveSection) || activeSectionMeta;
+          SETTINGS_SECTIONS.find((s) => s.id === effectiveSection) ||
+          activeSectionMeta;
         return (
-      <div className="flex flex-col lg:flex-row items-stretch lg:items-start gap-6">
-        <SettingsSidebar
-          activeSection={effectiveSection}
-          onSelectSection={handleSelectSection}
-          profile={profile}
-          isCloudUser={!isGuest}
-          isProfileLoading={isProfileLoading}
-        />
-
-        <section
-          aria-label={effectiveMeta.label}
-          className="flex-1 min-w-0"
-        >
-          {effectiveSection === "profile" && (
-            <ProfileSection
+          <div className="flex flex-col lg:flex-row items-stretch lg:items-start gap-6">
+            <SettingsSidebar
+              activeSection={effectiveSection}
+              onSelectSection={handleSelectSection}
               profile={profile}
-              sessionUser={localUser}
-              isPending={isPending}
-              isProfileLoading={isProfileLoading}
-              onSaveProfile={({ name, image, salutation, religion }) => {
-                startTransition(async () => {
-                  const prevReligion = normalizeReligion(profile.religion);
-                  const nextReligion = normalizeReligion(religion) || profile.religion;
-                  const unlockedIslam =
-                    nextReligion === "muslim" && prevReligion && prevReligion !== "muslim";
-                  await persistProfileSnapshot(
-                    {
-                      ...profile,
-                      name,
-                      image,
-                      profileName: name,
-                      profileImage: image,
-                      salutation: salutation ?? profile.salutation,
-                      religion: nextReligion,
-                      ...(unlockedIslam
-                        ? {
-                            prayerTrackingEnabled: true,
-                            prayerPreferenceConfigured: true,
-                          }
-                        : {}),
-                    },
-                    !isGuest
-                      ? "تم حفظ الإعدادات وتحديثها بنجاح ✨"
-                      : "تم حفظ الإعدادات محلياً في هذا المتصفح ✨"
-                  );
-                });
-              }}
-              onProcessAvatarFile={resizeAvatarImage}
-              onError={(msg) => showToast(msg, "error")}
-            />
-          )}
-
-          {effectiveSection === "life-areas" && (
-            <LifeAreasManager
-              areas={lifeAreas}
-              onAreasChange={setLifeAreas}
-              onToast={showToast}
-            />
-          )}
-
-          {effectiveSection === "localization" && (
-            <LocalizationSection
-              profile={profile}
-              setProfile={setProfile}
-              isPending={isPending}
-              onSave={handleSaveProfile}
-            />
-          )}
-
-          {effectiveSection === "prayers" && showIslamic && (
-            <PrayersSection
-              profile={profile}
-              setProfile={setProfile}
-              prayerSchedule={prayerSchedule}
-              openPrayerScheduleModal={openPrayerScheduleModal}
-              isPending={isPending}
-              onSave={handleSaveProfile}
-              onTogglePrayerTracking={handleTogglePrayerTracking}
-            />
-          )}
-
-          {effectiveSection === "preferences" && (
-            <PreferencesSection
-              profile={profile}
-              setProfile={setProfile}
-              isPending={isPending}
-              onSave={handleSaveProfile}
-            />
-          )}
-
-          {effectiveSection === "data" && (
-            <DataSection
               isCloudUser={!isGuest}
-              isExporting={isExporting}
-              isRestoring={isRestoring}
-              onExportData={handleExportData}
-              onRestoreBackup={handleRestoreBackup}
-              onOpenResetModal={() => {
-                setResetScope("local");
-                setResetModalOpen(true);
-              }}
+              isProfileLoading={isProfileLoading}
             />
-          )}
-        </section>
-      </div>
+
+            <section
+              aria-label={effectiveMeta.label}
+              className="flex-1 min-w-0"
+            >
+              {effectiveSection === "profile" && (
+                <ProfileSection
+                  profile={profile}
+                  sessionUser={localUser}
+                  isPending={isPending}
+                  isProfileLoading={isProfileLoading}
+                  onSaveProfile={({ name, image, salutation, religion }) => {
+                    startTransition(async () => {
+                      const prevReligion = normalizeReligion(profile.religion);
+                      const nextReligion =
+                        normalizeReligion(religion) || profile.religion;
+                      const unlockedIslam =
+                        nextReligion === "muslim" &&
+                        prevReligion &&
+                        prevReligion !== "muslim";
+                      await persistProfileSnapshot(
+                        {
+                          ...profile,
+                          name,
+                          image,
+                          profileName: name,
+                          profileImage: image,
+                          salutation: salutation ?? profile.salutation,
+                          religion: nextReligion,
+                          ...(unlockedIslam
+                            ? {
+                                prayerTrackingEnabled: true,
+                                prayerPreferenceConfigured: true,
+                              }
+                            : {}),
+                        },
+                        !isGuest
+                          ? "تم حفظ الإعدادات وتحديثها بنجاح ✨"
+                          : "تم حفظ الإعدادات محلياً في هذا المتصفح ✨",
+                      );
+                    });
+                  }}
+                  onProcessAvatarFile={resizeAvatarImage}
+                  onError={(msg) => showToast(msg, "error")}
+                />
+              )}
+
+              {effectiveSection === "life-areas" && (
+                <LifeAreasManager
+                  areas={lifeAreas}
+                  onAreasChange={setLifeAreas}
+                  onToast={showToast}
+                />
+              )}
+
+              {effectiveSection === "localization" && (
+                <LocalizationSection
+                  profile={profile}
+                  setProfile={setProfile}
+                  isPending={isPending}
+                  onSave={handleSaveProfile}
+                />
+              )}
+
+              {effectiveSection === "prayers" && showIslamic && (
+                <PrayersSection
+                  profile={profile}
+                  setProfile={setProfile}
+                  prayerSchedule={prayerSchedule}
+                  openPrayerScheduleModal={openPrayerScheduleModal}
+                  isPending={isPending}
+                  onSave={handleSaveProfile}
+                  onTogglePrayerTracking={handleTogglePrayerTracking}
+                />
+              )}
+
+              {effectiveSection === "preferences" && (
+                <PreferencesSection
+                  profile={profile}
+                  setProfile={setProfile}
+                  isPending={isPending}
+                  onSave={handleSaveProfile}
+                />
+              )}
+
+              {effectiveSection === "data" && (
+                <DataSection
+                  isCloudUser={!isGuest}
+                  isExporting={isExporting}
+                  isRestoring={isRestoring}
+                  onExportData={handleExportData}
+                  onRestoreBackup={handleRestoreBackup}
+                  onOpenResetModal={() => {
+                    setResetScope("local");
+                    setResetModalOpen(true);
+                  }}
+                />
+              )}
+            </section>
+          </div>
         );
       })()}
 
@@ -975,7 +1045,9 @@ function SettingsWorkspace() {
                   تأكيد مسح البيانات وإعادة الضبط
                 </h3>
                 <p className="text-xs text-zinc-400 leading-relaxed">
-                  اختر نطاق المسح بدقة. مسح البيانات المحلية يزيل السجلات المخزنة في هذا المتصفح (IndexedDB و LocalStorage) دون المساس بحسابك السحابي.
+                  اختر نطاق المسح بدقة. مسح البيانات المحلية يزيل السجلات
+                  المخزنة في هذا المتصفح (IndexedDB و LocalStorage) دون المساس
+                  بحسابك السحابي.
                 </p>
               </div>
             </div>
@@ -991,9 +1063,12 @@ function SettingsWorkspace() {
                       : "bg-zinc-900/60 border-zinc-800 text-zinc-400"
                   }`}
                 >
-                  <div className="font-bold">مسح بيانات هذا الجهاز فقط (محلياً)</div>
+                  <div className="font-bold">
+                    مسح بيانات هذا الجهاز فقط (محلياً)
+                  </div>
                   <div className="text-[11px] text-zinc-400 mt-0.5">
-                    تبقى بياناتك المحفوظة في السحابة آمنة وتُحمّل عند الدخول مجدداً.
+                    تبقى بياناتك المحفوظة في السحابة آمنة وتُحمّل عند الدخول
+                    مجدداً.
                   </div>
                 </button>
 
@@ -1010,7 +1085,8 @@ function SettingsWorkspace() {
                     مسح كافة البيانات السحابية والمحلية نهائياً
                   </div>
                   <div className="text-[11px] text-rose-300/80 mt-0.5">
-                    يحذف جميع المهام والعادات والصلوات والسجلات من الخادم ومن المتصفح مع إبقاء الحساب نشطاً.
+                    يحذف جميع المهام والعادات والصلوات والسجلات من الخادم ومن
+                    المتصفح مع إبقاء الحساب نشطاً.
                   </div>
                 </button>
               </div>
@@ -1031,13 +1107,15 @@ function SettingsWorkspace() {
                 onClick={handleConfirmReset}
                 className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white text-xs font-bold shadow-lg shadow-rose-600/30 transition-all cursor-pointer"
               >
-                {isResetting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                {isResetting && (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                )}
                 <span>
                   {isResetting
                     ? "جاري المسح..."
                     : resetScope === "cloud_and_local"
-                    ? "تأكيد المسح السحابي والمحلي"
-                    : "تأكيد المسح المحلي"}
+                      ? "تأكيد المسح السحابي والمحلي"
+                      : "تأكيد المسح المحلي"}
                 </span>
               </button>
             </div>

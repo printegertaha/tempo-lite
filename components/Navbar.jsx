@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useRef } from "react";
@@ -31,7 +32,8 @@ import dynamic from "next/dynamic";
 import { useSession, authClient } from "@/lib/auth-client";
 import { clearBrowserCacheOnSignOut } from "@/lib/auth-cleanup";
 import { getSafeReturnUrl } from "@/lib/auth-redirect";
-import { useAthar } from "@/components/context/AtharContext";
+import { useTempo } from "@/components/context/TempoContext";
+import TempoLogo from "@/components/ui/TempoLogo";
 import SignOutConfirmDialog from "@/components/auth/SignOutConfirmDialog";
 import { isIslamicFeatureVisible } from "@/lib/onboarding";
 
@@ -55,7 +57,7 @@ export default function Navbar() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { data: sessionData, isPending } = useSession();
-  const { userPreferences } = useAthar();
+  const { userPreferences } = useTempo();
 
   const displayName =
     userPreferences?.profileName || sessionData?.user?.name || "المستخدم";
@@ -222,7 +224,7 @@ export default function Navbar() {
     },
     {
       href: "/landing",
-      label: "عن منظومة أثـر",
+      label: "عن منظومة Tempo",
       desc: "فلسفة البناء وأركان الإنتاجية",
       icon: Compass,
       accent: "text-violet-400 group-hover:bg-violet-500/10",
@@ -277,13 +279,14 @@ export default function Navbar() {
                 href="/"
                 className="flex items-center gap-2.5 sm:gap-3 group focus:outline-none min-w-0 flex-1"
               >
-                <span className="flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-gradient-to-br from-violet-600 to-indigo-700 text-white shadow-lg shadow-violet-600/30 group-hover:shadow-violet-600/50 group-hover:scale-105 transition-all duration-200 shrink-0">
-                  <Flame className="w-5 h-5 fill-white" />
-                </span>
+                <TempoLogo
+                  size={44}
+                  className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl shadow-lg shadow-black/40 group-hover:scale-105 transition-transform duration-200"
+                />
                 <div className="text-right min-w-0 flex-1">
                   <div className="flex items-center gap-1.5">
                     <span className="text-base sm:text-lg font-black text-zinc-100 tracking-tight group-hover:text-white transition-colors">
-                      أثـر
+                      Tempo
                     </span>
                   </div>
                   <span className="text-[11px] text-zinc-400 block -mt-0.5 truncate">
@@ -330,13 +333,14 @@ export default function Navbar() {
                 onClick={closeMobileMenu}
                 className="flex items-center gap-3 max-[400px]:gap-2 group focus:outline-none"
               >
-                <span className="relative flex items-center justify-center w-10 h-10 max-[400px]:w-8 max-[400px]:h-8 rounded-2xl max-[400px]:rounded-xl bg-gradient-to-br from-violet-600 to-indigo-700 text-white shadow-lg shadow-violet-600/30 group-hover:shadow-violet-600/50 group-hover:scale-105 transition-all duration-200">
-                  <Flame className="w-5 h-5 max-[400px]:w-4 max-[400px]:h-4 fill-white" />
-                </span>
+                <TempoLogo
+                  size={44}
+                  className="w-10 h-10 sm:w-11 sm:h-11 max-[400px]:w-8 max-[400px]:h-8 rounded-xl shadow-lg shadow-black/40 group-hover:scale-105 transition-transform duration-200"
+                />
                 <div className="text-right">
                   <div className="flex items-center gap-1.5">
                     <span className="text-lg sm:text-xl max-[400px]:text-base font-black text-zinc-100 tracking-tight group-hover:text-white transition-colors">
-                      أثـر
+                      Tempo
                     </span>
                   </div>
                 </div>
@@ -577,7 +581,7 @@ export default function Navbar() {
         <>
           {/* Backdrop: covers full screen from top: 0, blurs background, closes on click */}
           <div
-            className="athar-drawer-backdrop fixed inset-0 bg-black/75 backdrop-blur-md z-[45] lg:hidden touch-none"
+            className="tempo-drawer-backdrop fixed inset-0 bg-black/75 backdrop-blur-md z-[45] lg:hidden touch-none"
             onClick={closeMobileMenu}
             aria-hidden="true"
           />
@@ -588,7 +592,7 @@ export default function Navbar() {
             role="dialog"
             aria-modal="true"
             aria-label="القائمة الشاملة"
-            className="athar-drawer-right fixed top-0 right-0 bottom-0 z-[48] lg:hidden w-[min(22.5rem,88vw)] max-w-[90vw] bg-[#08090d] border-l border-zinc-800/90 shadow-2xl shadow-black/80 flex flex-col"
+            className="tempo-drawer-right fixed top-0 right-0 bottom-0 z-[48] lg:hidden w-[min(22.5rem,88vw)] max-w-[90vw] bg-[#08090d] border-l border-zinc-800/90 shadow-2xl shadow-black/80 flex flex-col"
           >
             {/* Drawer Header with Brand Logo & explicit X close button */}
             <div className="flex items-center justify-between px-4 pt-[calc(0.875rem+env(safe-area-inset-top,0px))] pb-3.5 border-b border-zinc-800/80 shrink-0 bg-[#08090d]">
@@ -597,15 +601,16 @@ export default function Navbar() {
                 onClick={closeMobileMenu}
                 className="flex items-center gap-2.5 group focus:outline-none"
               >
-                <span className="relative flex items-center justify-center w-8 h-8 rounded-xl bg-gradient-to-br from-violet-600 to-indigo-700 text-white shadow-md shadow-violet-600/30 group-hover:scale-105 transition-transform">
-                  <Flame className="w-4 h-4 fill-white" />
-                </span>
+                <TempoLogo
+                  size={36}
+                  className="w-9 h-9 rounded-xl shadow-md shadow-black/40 group-hover:scale-105 transition-transform"
+                />
                 <div className="text-right">
                   <span className="text-base font-black text-zinc-100 tracking-tight block leading-tight group-hover:text-white transition-colors">
-                    أثـر
+                    Tempo
                   </span>
                   <span className="text-[10px] text-zinc-400 block -mt-0.5">
-                    منظومة أثـر
+                    منظومة Tempo
                   </span>
                 </div>
               </Link>
@@ -745,7 +750,7 @@ export default function Navbar() {
                     <div className="p-3 rounded-2xl bg-zinc-900/70 border border-zinc-800/80 flex items-center justify-between gap-2">
                       <div className="text-right">
                         <span className="text-xs font-bold text-zinc-100 block">
-                          حساب أثـر
+                          حساب Tempo
                         </span>
                         <span className="text-[11px] text-zinc-400 block">
                           سجل دخولك لحفظ ومزامنة بياناتك

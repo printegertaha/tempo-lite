@@ -1,4 +1,4 @@
-// Athar (أثـر) — Comprehensive Production Database Schema
+// Tempo — Comprehensive Production Database Schema
 // Dialect: PostgreSQL (Supabase) · ORM: Prisma 7.x · Auth: Better Auth 1.x
 
 generator client {
@@ -31,7 +31,7 @@ model User {
   sessions      Session[]
   accounts      Account[]
 
-  // Athar domain relations
+  // Tempo domain relations
   settings        UserSettings?
   lifeAreas       LifeArea[]
   trackers        Tracker[]

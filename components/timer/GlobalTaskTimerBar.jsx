@@ -42,13 +42,13 @@ export default function GlobalTaskTimerBar() {
   const mounted = useSyncExternalStore(
     emptySubscribe,
     () => true,
-    () => false
+    () => false,
   );
 
   const reducedMotion = useSyncExternalStore(
     subscribeReducedMotion,
     getReducedMotionSnapshot,
-    () => false
+    () => false,
   );
 
   const {
@@ -73,13 +73,15 @@ export default function GlobalTaskTimerBar() {
   const [isConfirmCancelOpen, setIsConfirmCancelOpen] = useState(false);
   const [isStopwatchFullscreen, setIsStopwatchFullscreen] = useState(false);
   const [isInfoOpen, setIsInfoOpen] = useState(false);
-  const [isMinimized, setIsMinimized] = useState(() => loadBubblePrefs().isMinimized);
+  const [isMinimized, setIsMinimized] = useState(
+    () => loadBubblePrefs().isMinimized,
+  );
   const [isCollapsingToBubble, setIsCollapsingToBubble] = useState(false);
   const collapseTimerRef = useRef(null);
   const tickAccentRef = useRef(false);
 
   const isSessionRunningForAudio = Boolean(
-    session && session.status === "running" && session.isRunning
+    session && session.status === "running" && session.isRunning,
   );
 
   // Subtle mechanical clock tick sound every second while a task timer is running
@@ -94,7 +96,8 @@ export default function GlobalTaskTimerBar() {
 
   // Lock background scroll in Fullscreen Stopwatch Mode
   useEffect(() => {
-    if (!isStopwatchFullscreen || !session || session?.mode === "zen_pomodoro") return;
+    if (!isStopwatchFullscreen || !session || session?.mode === "zen_pomodoro")
+      return;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
@@ -132,7 +135,9 @@ export default function GlobalTaskTimerBar() {
 
   const isZenOpen = session?.mode === "zen_pomodoro";
   const sessionLinks = normalizeYouTubeMetaList(session?.youtubeMeta);
-  const sessionSubtasks = Array.isArray(session?.subtasks) ? session.subtasks : [];
+  const sessionSubtasks = Array.isArray(session?.subtasks)
+    ? session.subtasks
+    : [];
   const showInfoButton = sessionLinks.length > 0 && sessionSubtasks.length > 0;
   const plannedSeconds = (session?.plannedDurationMinutes || 0) * 60;
   const isCountdown = plannedSeconds > 0;
@@ -174,7 +179,7 @@ export default function GlobalTaskTimerBar() {
   // Paused active tasks MUST NOT keep the expanded bar or floating bubble rendered;
   // completed sessions (!session && completedSession) remain visible until manually dismissed.
   const isSessionRunning = Boolean(
-    session && session.status === "running" && session.isRunning
+    session && session.status === "running" && session.isRunning,
   );
   const showActiveBar = Boolean(isSessionRunning && !isZenOpen);
   const showCompletedBar = Boolean(!session && completedSession);
@@ -211,7 +216,7 @@ export default function GlobalTaskTimerBar() {
           } ${
             isCollapsingToBubble
               ? "opacity-0 -translate-y-2 scale-[0.98] pointer-events-none"
-              : "athar-timer-bar-enter opacity-100"
+              : "tempo-timer-bar-enter opacity-100"
           } ${
             showCompletedBar
               ? "bg-[#091411]/95 border-b border-emerald-500/35 shadow-xl shadow-emerald-950/30"
@@ -235,11 +240,14 @@ export default function GlobalTaskTimerBar() {
                   <div className="space-y-0.5 text-right min-w-0 flex-1">
                     <div className="flex items-center gap-2">
                       <span className="text-[10px] sm:text-xs text-violet-400 font-bold uppercase tracking-wider truncate">
-                        {session.isRunning ? "المهمة الجارية الآن" : "المؤقت متوقف مؤقتاً"}
+                        {session.isRunning
+                          ? "المهمة الجارية الآن"
+                          : "المؤقت متوقف مؤقتاً"}
                       </span>
                       {isOvertime && (
                         <span className="px-1.5 py-0.5 rounded-md bg-amber-500/20 text-amber-300 text-[10px] font-bold border border-amber-500/30 shrink-0">
-                          +{Math.floor((elapsedSeconds - plannedSeconds) / 60)}د إضافي
+                          +{Math.floor((elapsedSeconds - plannedSeconds) / 60)}د
+                          إضافي
                         </span>
                       )}
                     </div>
@@ -549,7 +557,8 @@ export default function GlobalTaskTimerBar() {
 
             {isOvertime && (
               <div className="px-4 py-1.5 rounded-xl bg-amber-500/15 text-amber-300 border border-amber-500/30 text-xs sm:text-sm font-bold">
-                تجاوز الوقت المخطط (+{Math.floor((elapsedSeconds - plannedSeconds) / 60)} دقيقة)
+                تجاوز الوقت المخطط (+
+                {Math.floor((elapsedSeconds - plannedSeconds) / 60)} دقيقة)
               </div>
             )}
           </div>
@@ -655,7 +664,7 @@ export default function GlobalTaskTimerBar() {
           onConfirm={() => void confirmInterruptAndSwitch()}
           title="تبديل المهمة النشطة"
           description={`هناك مؤقت نشط لمهمة "${session.taskTitle}" (${formatTimerDuration(
-            elapsedSeconds
+            elapsedSeconds,
           )}). عند التبديل إلى "${
             pendingInterrupt.newTask.title
           }" سيتم حفظ الوقت المنقضي للمهمة الحالية ولن يضيع.`}

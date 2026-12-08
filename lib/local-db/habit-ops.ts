@@ -26,7 +26,7 @@ async function queueMutation(
   action: LocalMutation["action"],
   payload: any,
   version = 1,
-  baseUpdatedAt?: string | number
+  baseUpdatedAt?: string | number,
 ) {
   if (!userId || userId === "guest") return;
   const mutation: LocalMutation = {
@@ -52,13 +52,13 @@ async function queueMutation(
 export async function toggleBooleanEntryLocalFirst(
   userId: string,
   tracker: any,
-  localDate: string
+  localDate: string,
 ) {
   const effectiveUserId = userId || "guest";
   const existingList = await localEntryRepo.getByTrackerAndDate(
     effectiveUserId,
     tracker.id,
-    localDate
+    localDate,
   );
   const existing = existingList[existingList.length - 1];
 
@@ -80,12 +80,18 @@ export async function toggleBooleanEntryLocalFirst(
       timezone: resolveClientTimezone(effectiveUserId),
     }).catch(() => {});
     await localEntryRepo.save(updated);
-    await queueMutation(effectiveUserId, "tracker_entry", updated.id, "update", {
-      trackerId: tracker.id,
-      localDate,
-      valueBoolean: updated.valueBoolean,
-      occurredAt: updated.occurredAt,
-    });
+    await queueMutation(
+      effectiveUserId,
+      "tracker_entry",
+      updated.id,
+      "update",
+      {
+        trackerId: tracker.id,
+        localDate,
+        valueBoolean: updated.valueBoolean,
+        occurredAt: updated.occurredAt,
+      },
+    );
     return { success: true, data: updated };
   }
 
@@ -99,7 +105,13 @@ export async function toggleBooleanEntryLocalFirst(
     trackerVersion: tracker.version || 1,
   };
   await localEntryRepo.save(created);
-  await queueMutation(effectiveUserId, "tracker_entry", created.id, "create", created);
+  await queueMutation(
+    effectiveUserId,
+    "tracker_entry",
+    created.id,
+    "create",
+    created,
+  );
   return { success: true, data: created };
 }
 
@@ -111,7 +123,7 @@ export async function incrementCounterLocalFirst(
   tracker: any,
   amount: number,
   localDate: string,
-  notes?: string | null
+  notes?: string | null,
 ) {
   const effectiveUserId = userId || "guest";
   const created = {
@@ -125,7 +137,13 @@ export async function incrementCounterLocalFirst(
     trackerVersion: tracker.version || 1,
   };
   await localEntryRepo.save(created);
-  await queueMutation(effectiveUserId, "tracker_entry", created.id, "create", created);
+  await queueMutation(
+    effectiveUserId,
+    "tracker_entry",
+    created.id,
+    "create",
+    created,
+  );
   return { success: true, data: created };
 }
 
@@ -138,7 +156,7 @@ export async function logDurationLocalFirst(
   durationSeconds: number,
   localDate: string,
   subject?: string | null,
-  notes?: string | null
+  notes?: string | null,
 ) {
   const effectiveUserId = userId || "guest";
   const created = {
@@ -153,7 +171,13 @@ export async function logDurationLocalFirst(
     trackerVersion: tracker.version || 1,
   };
   await localEntryRepo.save(created);
-  await queueMutation(effectiveUserId, "tracker_entry", created.id, "create", created);
+  await queueMutation(
+    effectiveUserId,
+    "tracker_entry",
+    created.id,
+    "create",
+    created,
+  );
   return { success: true, data: created };
 }
 
@@ -164,13 +188,13 @@ export async function toggleChecklistItemLocalFirst(
   userId: string,
   tracker: any,
   itemId: string,
-  localDate: string
+  localDate: string,
 ) {
   const effectiveUserId = userId || "guest";
   const existingList = await localEntryRepo.getByTrackerAndDate(
     effectiveUserId,
     tracker.id,
-    localDate
+    localDate,
   );
   const existing = existingList[existingList.length - 1];
   let completedIds: string[] = existing?.entryPayload?.completedItemIds || [];
@@ -207,14 +231,20 @@ export async function toggleChecklistItemLocalFirst(
       timezone: resolveClientTimezone(effectiveUserId),
     }).catch(() => {});
     await localEntryRepo.save(updated);
-    await queueMutation(effectiveUserId, "tracker_entry", updated.id, "update", {
-      trackerId: tracker.id,
-      localDate,
-      valueNumeric: updated.valueNumeric,
-      valueBoolean: updated.valueBoolean,
-      entryPayload: updated.entryPayload,
-      occurredAt: updated.occurredAt,
-    });
+    await queueMutation(
+      effectiveUserId,
+      "tracker_entry",
+      updated.id,
+      "update",
+      {
+        trackerId: tracker.id,
+        localDate,
+        valueNumeric: updated.valueNumeric,
+        valueBoolean: updated.valueBoolean,
+        entryPayload: updated.entryPayload,
+        occurredAt: updated.occurredAt,
+      },
+    );
     return { success: true, data: updated };
   }
 
@@ -230,7 +260,13 @@ export async function toggleChecklistItemLocalFirst(
     trackerVersion: tracker.version || 1,
   };
   await localEntryRepo.save(created);
-  await queueMutation(effectiveUserId, "tracker_entry", created.id, "create", created);
+  await queueMutation(
+    effectiveUserId,
+    "tracker_entry",
+    created.id,
+    "create",
+    created,
+  );
   return { success: true, data: created };
 }
 
@@ -243,13 +279,13 @@ export async function logAvoidanceLocalFirst(
   isClean: boolean,
   localDate: string,
   urgeRating?: number | null,
-  notes?: string | null
+  notes?: string | null,
 ) {
   const effectiveUserId = userId || "guest";
   const existingList = await localEntryRepo.getByTrackerAndDate(
     effectiveUserId,
     tracker.id,
-    localDate
+    localDate,
   );
   const existing = existingList[existingList.length - 1];
   const entryPayload = { isClean, urgeRating: urgeRating ?? null };
@@ -274,14 +310,20 @@ export async function logAvoidanceLocalFirst(
       timezone: resolveClientTimezone(effectiveUserId),
     }).catch(() => {});
     await localEntryRepo.save(updated);
-    await queueMutation(effectiveUserId, "tracker_entry", updated.id, "update", {
-      trackerId: tracker.id,
-      localDate,
-      valueBoolean: updated.valueBoolean,
-      entryPayload,
-      notes: updated.notes,
-      occurredAt: updated.occurredAt,
-    });
+    await queueMutation(
+      effectiveUserId,
+      "tracker_entry",
+      updated.id,
+      "update",
+      {
+        trackerId: tracker.id,
+        localDate,
+        valueBoolean: updated.valueBoolean,
+        entryPayload,
+        notes: updated.notes,
+        occurredAt: updated.occurredAt,
+      },
+    );
     return { success: true, data: updated };
   }
 
@@ -297,7 +339,13 @@ export async function logAvoidanceLocalFirst(
     trackerVersion: tracker.version || 1,
   };
   await localEntryRepo.save(created);
-  await queueMutation(effectiveUserId, "tracker_entry", created.id, "create", created);
+  await queueMutation(
+    effectiveUserId,
+    "tracker_entry",
+    created.id,
+    "create",
+    created,
+  );
   return { success: true, data: created };
 }
 
@@ -307,14 +355,19 @@ export async function logAvoidanceLocalFirst(
 export async function logGenericEntryLocalFirst(
   userId: string,
   tracker: any,
-  payload: any
+  payload: any,
 ) {
   const effectiveUserId = userId || "guest";
 
   let computedDuration = payload.valueDuration ?? null;
-  if (payload.timeRangeStart && payload.timeRangeEnd && computedDuration === null) {
+  if (
+    payload.timeRangeStart &&
+    payload.timeRangeEnd &&
+    computedDuration === null
+  ) {
     const diff =
-      new Date(payload.timeRangeEnd).getTime() - new Date(payload.timeRangeStart).getTime();
+      new Date(payload.timeRangeEnd).getTime() -
+      new Date(payload.timeRangeStart).getTime();
     computedDuration = Math.max(0, Math.round(diff / 1000));
   }
 
@@ -334,14 +387,23 @@ export async function logGenericEntryLocalFirst(
     trackerVersion: tracker.version || 1,
   };
   await localEntryRepo.save(created);
-  await queueMutation(effectiveUserId, "tracker_entry", created.id, "create", created);
+  await queueMutation(
+    effectiveUserId,
+    "tracker_entry",
+    created.id,
+    "create",
+    created,
+  );
   return { success: true, data: created };
 }
 
 /**
  * Local-first Delete Tracker Entry
  */
-export async function deleteTrackerEntryLocalFirst(userId: string, entryId: string) {
+export async function deleteTrackerEntryLocalFirst(
+  userId: string,
+  entryId: string,
+) {
   const effectiveUserId = userId || "guest";
   await localEntryRepo.delete(entryId);
   await queueMutation(effectiveUserId, "tracker_entry", entryId, "delete", {});
@@ -355,7 +417,7 @@ export async function saveTrackerLocalFirst(
   userId: string,
   trackerData: any,
   isEditing: boolean,
-  existingId?: string
+  existingId?: string,
 ) {
   const effectiveUserId = userId || "guest";
   const isGuest = effectiveUserId === "guest";
@@ -364,7 +426,9 @@ export async function saveTrackerLocalFirst(
   if (isEditing && existingId) {
     const existing = await localTrackerRepo.getById(existingId);
     const nextVersion = (existing?.version || 1) + 1;
-    const prevHistory = Array.isArray(existing?.versions) ? existing.versions : [];
+    const prevHistory = Array.isArray(existing?.versions)
+      ? existing.versions
+      : [];
     const updated = {
       ...(existing || {}),
       ...trackerData,
@@ -379,9 +443,12 @@ export async function saveTrackerLocalFirst(
           metricType: trackerData.metricType ?? existing?.metricType,
           unit: trackerData.unit ?? existing?.unit ?? null,
           targetValue: trackerData.targetValue ?? existing?.targetValue ?? null,
-          targetFrequency: trackerData.targetFrequency ?? existing?.targetFrequency ?? "DAILY",
-          scheduleConfig: trackerData.scheduleConfig ?? existing?.scheduleConfig ?? {},
-          trackerConfig: trackerData.trackerConfig ?? existing?.trackerConfig ?? {},
+          targetFrequency:
+            trackerData.targetFrequency ?? existing?.targetFrequency ?? "DAILY",
+          scheduleConfig:
+            trackerData.scheduleConfig ?? existing?.scheduleConfig ?? {},
+          trackerConfig:
+            trackerData.trackerConfig ?? existing?.trackerConfig ?? {},
           validFrom: nowIso,
           validTo: null,
         },
@@ -396,7 +463,7 @@ export async function saveTrackerLocalFirst(
         existingId,
         "update",
         trackerData,
-        existing?.version || 1
+        existing?.version || 1,
       );
     }
     return { success: true, data: updated };
@@ -420,7 +487,14 @@ export async function saveTrackerLocalFirst(
   await localTrackerRepo.save(newTracker);
 
   if (!isGuest) {
-    await queueMutation(effectiveUserId, "tracker", newId, "create", newTracker, 1);
+    await queueMutation(
+      effectiveUserId,
+      "tracker",
+      newId,
+      "create",
+      newTracker,
+      1,
+    );
   }
   if (newTracker.metricType === "AVOIDANCE") {
     const absId = crypto.randomUUID();
@@ -432,7 +506,9 @@ export async function saveTrackerLocalFirst(
       description: newTracker.description || null,
       icon: newTracker.icon || "ShieldCheck",
       color: newTracker.color || "rose",
-      targetDays: newTracker.targetValue ? Math.round(newTracker.targetValue) : 30,
+      targetDays: newTracker.targetValue
+        ? Math.round(newTracker.targetValue)
+        : 30,
       isArchived: false,
       createdAt: nowIso,
       updatedAt: nowIso,
@@ -463,21 +539,37 @@ export async function saveTrackerLocalFirst(
  */
 export function enrichLocalAbstinenceTracker(tracker: any, sessions: any[]) {
   const sorted = [...sessions].sort(
-    (a, b) => new Date(b.startedAt || 0).getTime() - new Date(a.startedAt || 0).getTime()
+    (a, b) =>
+      new Date(b.startedAt || 0).getTime() -
+      new Date(a.startedAt || 0).getTime(),
   );
-  const activeSession = sorted.find((s) => !s.endedAt) || tracker.activeSession || null;
+  const activeSession =
+    sorted.find((s) => !s.endedAt) || tracker.activeSession || null;
   const pastSessions = sorted.filter((s) => Boolean(s.endedAt));
 
   const nowMs = Date.now();
   const currentDuration = activeSession
     ? calculateAbstinenceDuration(activeSession.startedAt, null, nowMs)
-    : { totalSeconds: 0, days: 0, hours: 0, minutes: 0, seconds: 0, formattedArabic: "0 ثانية" };
+    : {
+        totalSeconds: 0,
+        days: 0,
+        hours: 0,
+        minutes: 0,
+        seconds: 0,
+        formattedArabic: "0 ثانية",
+      };
 
   let longestStreakSeconds = currentDuration.totalSeconds;
   for (const s of pastSessions) {
     const dur =
       s.durationSeconds ??
-      Math.max(0, Math.floor((new Date(s.endedAt).getTime() - new Date(s.startedAt).getTime()) / 1000));
+      Math.max(
+        0,
+        Math.floor(
+          (new Date(s.endedAt).getTime() - new Date(s.startedAt).getTime()) /
+            1000,
+        ),
+      );
     if (dur > longestStreakSeconds) longestStreakSeconds = dur;
   }
 
@@ -485,7 +577,13 @@ export function enrichLocalAbstinenceTracker(tracker: any, sessions: any[]) {
   for (const s of pastSessions) {
     const dur =
       s.durationSeconds ??
-      Math.max(0, Math.floor((new Date(s.endedAt).getTime() - new Date(s.startedAt).getTime()) / 1000));
+      Math.max(
+        0,
+        Math.floor(
+          (new Date(s.endedAt).getTime() - new Date(s.startedAt).getTime()) /
+            1000,
+        ),
+      );
     totalAbstinentSeconds += dur;
   }
 
@@ -493,7 +591,9 @@ export function enrichLocalAbstinenceTracker(tracker: any, sessions: any[]) {
   if (tracker.targetDays && tracker.targetDays > 0) {
     targetProgressPercent = Math.min(
       100,
-      Math.round((currentDuration.totalSeconds / (tracker.targetDays * 86400)) * 100)
+      Math.round(
+        (currentDuration.totalSeconds / (tracker.targetDays * 86400)) * 100,
+      ),
     );
   }
 
@@ -516,7 +616,7 @@ export function enrichLocalAbstinenceTracker(tracker: any, sessions: any[]) {
 export async function toggleTaskCompletionLocalFirst(
   userId: string,
   taskId: string,
-  fallbackTask?: any
+  fallbackTask?: any,
 ) {
   const effectiveUserId = userId || "guest";
   const target = fallbackTask || (await localTaskRepo.getById(taskId));
@@ -524,8 +624,10 @@ export async function toggleTaskCompletionLocalFirst(
 
   const nextStatus = target.status === "COMPLETED" ? "TODO" : "COMPLETED";
   const hadActiveTimer =
-    nextStatus === "COMPLETED" && activeTimerEngine.hasActiveSessionForTask(taskId);
-  const completedAt = nextStatus === "COMPLETED" ? new Date().toISOString() : null;
+    nextStatus === "COMPLETED" &&
+    activeTimerEngine.hasActiveSessionForTask(taskId);
+  const completedAt =
+    nextStatus === "COMPLETED" ? new Date().toISOString() : null;
   const nowMs = Date.now();
 
   const updated = {
@@ -541,18 +643,20 @@ export async function toggleTaskCompletionLocalFirst(
 
   if (typeof window !== "undefined") {
     try {
-      const ch = new BroadcastChannel("athar_tasks_channel");
+      const ch = new BroadcastChannel("tempo_tasks_channel");
       ch.postMessage({ type: "TASKS_CHANGED", userId: effectiveUserId });
       ch.close();
     } catch {}
     window.dispatchEvent(
-      new CustomEvent("athar_tasks_updated", { detail: { userId: effectiveUserId } })
+      new CustomEvent("tempo_tasks_updated", {
+        detail: { userId: effectiveUserId },
+      }),
     );
     if (nextStatus === "COMPLETED") {
       window.dispatchEvent(
-        new CustomEvent("athar_task_completed_externally", {
+        new CustomEvent("tempo_task_completed_externally", {
           detail: { taskId, userId: effectiveUserId },
-        })
+        }),
       );
     }
   }
@@ -563,7 +667,7 @@ export async function toggleTaskCompletionLocalFirst(
     taskId,
     "update",
     { status: nextStatus, completedAt },
-    target.version || 1
+    target.version || 1,
   );
 
   if (nextStatus === "COMPLETED" && !hadActiveTimer && completedAt) {
@@ -574,7 +678,9 @@ export async function toggleTaskCompletionLocalFirst(
       timezone: resolveClientTimezone(effectiveUserId),
     }).catch(() => {});
   } else if (nextStatus === "TODO") {
-    await removeCheckboxCompletionSessions(taskId, effectiveUserId).catch(() => {});
+    await removeCheckboxCompletionSessions(taskId, effectiveUserId).catch(
+      () => {},
+    );
   }
 
   return updated;

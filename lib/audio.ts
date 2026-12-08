@@ -1,6 +1,6 @@
 /**
- * Athar (أثـر) — Web Audio Interaction & Feedback Synthesizer
- * 
+ * Tempo — Web Audio Interaction & Feedback Synthesizer
+ *
  * Features:
  * - 100% zero-asset Web Audio synthesis (0KB network, 0ms latency, works offline)
  * - Exact reference parity with: task-start, break-start, break-end, task-done
@@ -16,11 +16,11 @@ class SoundManager {
 
   constructor() {
     if (typeof window !== "undefined") {
-      const storedPref = localStorage.getItem("athar_audio_enabled");
+      const storedPref = localStorage.getItem("tempo_audio_enabled");
       if (storedPref !== null) {
         this.enabled = storedPref === "true";
       }
-      const storedVol = localStorage.getItem("athar_audio_volume");
+      const storedVol = localStorage.getItem("tempo_audio_volume");
       if (storedVol !== null) {
         this.volume = Math.max(0, Math.min(1, parseFloat(storedVol)));
       }
@@ -34,9 +34,18 @@ class SoundManager {
         window.removeEventListener("keydown", unlockAudio, true);
         window.removeEventListener("touchstart", unlockAudio, true);
       };
-      window.addEventListener("pointerdown", unlockAudio, { capture: true, passive: true });
-      window.addEventListener("keydown", unlockAudio, { capture: true, passive: true });
-      window.addEventListener("touchstart", unlockAudio, { capture: true, passive: true });
+      window.addEventListener("pointerdown", unlockAudio, {
+        capture: true,
+        passive: true,
+      });
+      window.addEventListener("keydown", unlockAudio, {
+        capture: true,
+        passive: true,
+      });
+      window.addEventListener("touchstart", unlockAudio, {
+        capture: true,
+        passive: true,
+      });
     }
   }
 
@@ -44,7 +53,8 @@ class SoundManager {
     if (typeof window === "undefined") return null;
 
     if (!this.ctx) {
-      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+      const AudioCtx =
+        window.AudioContext || (window as any).webkitAudioContext;
       if (AudioCtx) {
         this.ctx = new AudioCtx();
       }
@@ -60,7 +70,7 @@ class SoundManager {
   public setEnabled(val: boolean) {
     this.enabled = val;
     if (typeof window !== "undefined") {
-      localStorage.setItem("athar_audio_enabled", String(val));
+      localStorage.setItem("tempo_audio_enabled", String(val));
     }
   }
 
@@ -71,7 +81,7 @@ class SoundManager {
   public setVolume(vol: number) {
     this.volume = Math.max(0, Math.min(1, vol));
     if (typeof window !== "undefined") {
-      localStorage.setItem("athar_audio_volume", String(this.volume));
+      localStorage.setItem("tempo_audio_volume", String(this.volume));
     }
   }
 
@@ -195,7 +205,10 @@ class SoundManager {
       osc.frequency.setValueAtTime(freq, baseNow + i * 0.04);
 
       gain.gain.setValueAtTime(0, baseNow + i * 0.04);
-      gain.gain.linearRampToValueAtTime(0.28 * this.volume, baseNow + i * 0.04 + 0.02);
+      gain.gain.linearRampToValueAtTime(
+        0.28 * this.volume,
+        baseNow + i * 0.04 + 0.02,
+      );
       gain.gain.exponentialRampToValueAtTime(0.001, baseNow + 0.7);
 
       osc.connect(gain);
@@ -278,7 +291,7 @@ class SoundManager {
     const bufLen = Math.floor(ctx.sampleRate * 0.012); // 12 ms of noise
     const noiseBuffer = ctx.createBuffer(1, bufLen, ctx.sampleRate);
     const data = noiseBuffer.getChannelData(0);
-    for (let i = 0; i < bufLen; i++) data[i] = (Math.random() * 2 - 1);
+    for (let i = 0; i < bufLen; i++) data[i] = Math.random() * 2 - 1;
     const noiseSource = ctx.createBufferSource();
     noiseSource.buffer = noiseBuffer;
 
@@ -403,4 +416,3 @@ class SoundManager {
 }
 
 export const soundManager = new SoundManager();
-

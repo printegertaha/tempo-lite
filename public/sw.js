@@ -1,37 +1,38 @@
-// Athar (أثـر) — Offline-First Service Worker
-const CACHE_VERSION = 'athar-v1.2.0';
+// Tempo — Offline-First Service Worker
+const CACHE_VERSION = "tempo-v1.2.3";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 
 // Pre-cached assets for instant offline startup
 const PRECACHE_URLS = [
-  '/welcome',
-  '/manifest.json',
-  '/offline.html',
-  '/icon.svg',
-  '/icon-192.png',
-  '/icon-512.png',
+  "/welcome",
+  "/manifest.json",
+  "/offline.html",
+  "/icon.svg",
+  "/icon-192.png",
+  "/icon-512.png",
+  "/tempo_logo.jpeg",
 ];
 
 // Essential app routes to proactively pre-cache for offline navigation
 const CORE_ROUTES = [
-  '/welcome',
-  '/',
-  '/tasks',
-  '/habits',
-  '/habits/wheel',
-  '/journal',
-  '/abstinence',
-  '/analytics',
-  '/calendar',
-  '/gym',
-  '/nutrition',
-  '/expenses',
-  '/quran',
-  '/settings',
+  "/welcome",
+  "/",
+  "/tasks",
+  "/habits",
+  "/habits/wheel",
+  "/journal",
+  "/abstinence",
+  "/analytics",
+  "/calendar",
+  "/gym",
+  "/nutrition",
+  "/expenses",
+  "/quran",
+  "/settings",
 ];
 
-self.addEventListener('install', (event) => {
+self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(STATIC_CACHE).then(async (cache) => {
       // 1. Precache offline fallback and core static assets
@@ -40,7 +41,10 @@ self.addEventListener('install', (event) => {
       // 2. Precache core app routes gracefully (skip redirected responses)
       for (const route of CORE_ROUTES) {
         try {
-          const res = await fetch(route, { credentials: 'same-origin', redirect: 'manual' });
+          const res = await fetch(route, {
+            credentials: "same-origin",
+            redirect: "manual",
+          });
           if (res.status === 200) {
             await cache.put(route, res);
           }
@@ -48,7 +52,7 @@ self.addEventListener('install', (event) => {
           // If a route cannot be fetched now, it will be cached on first navigation
         }
       }
-    })
+    }),
   );
   // Activate immediately ONLY on fresh install; updates wait for user confirmation via SKIP_WAITING
   if (!self.registration.active) {
@@ -56,34 +60,37 @@ self.addEventListener('install', (event) => {
   }
 });
 
-self.addEventListener('activate', (event) => {
+self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys.map((key) => {
-          if (!key.startsWith(CACHE_VERSION)) {
-            return caches.delete(key);
-          }
-        })
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys.map((key) => {
+            if (!key.startsWith(CACHE_VERSION)) {
+              return caches.delete(key);
+            }
+          }),
+        ),
       )
-    ).then(() => self.clients.claim())
+      .then(() => self.clients.claim()),
   );
 });
 
-self.addEventListener('fetch', (event) => {
+self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
 
   // Only handle same-origin GET requests
-  if (request.method !== 'GET' || url.origin !== self.location.origin) {
+  if (request.method !== "GET" || url.origin !== self.location.origin) {
     return;
   }
 
   // 1. Never cache authentication endpoints, API routes, login, or register
   if (
-    url.pathname.startsWith('/api/') ||
-    url.pathname === '/login' ||
-    url.pathname === '/register'
+    url.pathname.startsWith("/api/") ||
+    url.pathname === "/login" ||
+    url.pathname === "/register"
   ) {
     return;
   }
@@ -91,10 +98,10 @@ self.addEventListener('fetch', (event) => {
   // 2. Next.js RSC Flight navigation & prefetch payloads for static app-shell routes:
   // Cache under a distinct synthetic URL prefix `/__rsc` so Flight data never collides with HTML documents.
   const isRscRequest =
-    url.searchParams.has('_rsc') ||
-    request.headers.get('RSC') === '1' ||
-    request.headers.has('Next-Router-Prefetch') ||
-    request.headers.has('Next-Router-Segment-Prefetch');
+    url.searchParams.has("_rsc") ||
+    request.headers.get("RSC") === "1" ||
+    request.headers.has("Next-Router-Prefetch") ||
+    request.headers.has("Next-Router-Segment-Prefetch");
 
   if (isRscRequest) {
     const rscCacheKey = new Request(`${url.origin}/__rsc${url.pathname}`);
@@ -112,14 +119,14 @@ self.addEventListener('fetch', (event) => {
         .catch(async () => {
           const cachedRsc = await caches.match(rscCacheKey);
           if (cachedRsc) return cachedRsc;
-          return new Response('', { status: 503, statusText: 'Offline' });
-        })
+          return new Response("", { status: 503, statusText: "Offline" });
+        }),
     );
     return;
   }
 
   // 3. Navigation requests (HTML page loads)
-  if (request.mode === 'navigate') {
+  if (request.mode === "navigate") {
     event.respondWith(
       fetch(request)
         .then((networkResponse) => {
@@ -140,15 +147,18 @@ self.addEventListener('fetch', (event) => {
           }
 
           // Attempt root '/' app shell cache
-          const rootCached = await caches.match('/');
+          const rootCached = await caches.match("/");
           if (rootCached) {
             return rootCached;
           }
 
           // First-time visit without internet: render offline.html
-          const offlinePage = await caches.match('/offline.html');
-          return offlinePage || new Response('Offline', { status: 503, statusText: 'Offline' });
-        })
+          const offlinePage = await caches.match("/offline.html");
+          return (
+            offlinePage ||
+            new Response("Offline", { status: 503, statusText: "Offline" })
+          );
+        }),
     );
     return;
   }
@@ -156,11 +166,11 @@ self.addEventListener('fetch', (event) => {
   // 4. Production Next.js hashed static bundles & static media assets (Cache-First)
   // PwaRegister only registers sw.js when NODE_ENV === 'production', where /_next/static/ files are content-hashed & immutable.
   if (
-    url.pathname.startsWith('/_next/static/') ||
-    url.pathname.endsWith('.svg') ||
-    url.pathname.endsWith('.png') ||
-    url.pathname.endsWith('.woff2') ||
-    url.pathname.endsWith('.woff')
+    url.pathname.startsWith("/_next/static/") ||
+    url.pathname.endsWith(".svg") ||
+    url.pathname.endsWith(".png") ||
+    url.pathname.endsWith(".woff2") ||
+    url.pathname.endsWith(".woff")
   ) {
     event.respondWith(
       caches.match(request).then((cachedResponse) => {
@@ -178,14 +188,14 @@ self.addEventListener('fetch', (event) => {
             }
             return networkResponse;
           })
-          .catch(() => new Response('Offline', { status: 503 }));
-      })
+          .catch(() => new Response("Offline", { status: 503 }));
+      }),
     );
     return;
   }
 
   // Other /_next/ requests (e.g. _next/image) — Network-First with cache fallback
-  if (url.pathname.startsWith('/_next/')) {
+  if (url.pathname.startsWith("/_next/")) {
     event.respondWith(
       fetch(request)
         .then((networkResponse) => {
@@ -199,8 +209,8 @@ self.addEventListener('fetch', (event) => {
         })
         .catch(async () => {
           const cachedResponse = await caches.match(request);
-          return cachedResponse || new Response('Offline', { status: 503 });
-        })
+          return cachedResponse || new Response("Offline", { status: 503 });
+        }),
     );
     return;
   }
@@ -221,27 +231,28 @@ self.addEventListener('fetch', (event) => {
         .catch(() => cachedResponse);
 
       return cachedResponse || fetchPromise;
-    })
+    }),
   );
 });
 
 // Background Sync fallback trigger (notifies open clients to flush IDB Outbox)
-self.addEventListener('sync', (event) => {
-  if (event.tag === 'athar-outbox-sync') {
+self.addEventListener("sync", (event) => {
+  if (event.tag === "tempo-outbox-sync") {
     event.waitUntil(
-      self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
-        for (const client of clients) {
-          client.postMessage({ type: 'SW_BACKGROUND_SYNC' });
-        }
-      })
+      self.clients
+        .matchAll({ type: "window", includeUncontrolled: true })
+        .then((clients) => {
+          for (const client of clients) {
+            client.postMessage({ type: "SW_BACKGROUND_SYNC" });
+          }
+        }),
     );
   }
 });
 
 // Update listener: promote waiting SW when user confirms update
-self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'SKIP_WAITING') {
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING") {
     self.skipWaiting();
   }
 });
-

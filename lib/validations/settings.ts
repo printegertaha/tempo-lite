@@ -1,9 +1,17 @@
 import { z } from "zod";
 
 /**
- * Valid color tokens aligned with Athar design tokens
+ * Valid color tokens aligned with tempo design tokens
  */
-export const THEME_ACCENTS = ["violet", "emerald", "amber", "cyan", "rose", "blue", "indigo"] as const;
+export const THEME_ACCENTS = [
+  "violet",
+  "emerald",
+  "amber",
+  "cyan",
+  "rose",
+  "blue",
+  "indigo",
+] as const;
 export const SALUTATION_VALUES = ["بشمهندس", "بشمهندسة"] as const;
 export const RELIGION_VALUES = ["muslim", "christian", "atheist"] as const;
 
@@ -56,7 +64,12 @@ export const DEFAULT_TECHNICAL_SETTINGS = {
  * Zod schema for updating user technical and interface preferences
  */
 export const UserProfileUpdateSchema = z.object({
-  name: z.string().trim().min(1, "يرجى إدخال الاسم المعروض").max(100).optional(),
+  name: z
+    .string()
+    .trim()
+    .min(1, "يرجى إدخال الاسم المعروض")
+    .max(100)
+    .optional(),
   image: z
     .string()
     .max(750_000, "حجم الصورة يتجاوز الحد المسموح")
@@ -65,11 +78,7 @@ export const UserProfileUpdateSchema = z.object({
 });
 
 export const UserSettingsUpdateSchema = z.object({
-  timezone: z
-    .string()
-    .min(1, "المنطقة الزمنية مطلوبة")
-    .max(100)
-    .optional(),
+  timezone: z.string().min(1, "المنطقة الزمنية مطلوبة").max(100).optional(),
   countryCode: z.string().max(10).nullable().optional(),
   governorate: z.string().max(120).nullable().optional(),
   city: z.string().max(120).nullable().optional(),

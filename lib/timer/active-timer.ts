@@ -13,11 +13,7 @@ import {
 import { syncEngine } from "@/lib/sync/sync-engine";
 
 export type TimerSessionStatus =
-  | "running"
-  | "paused"
-  | "completed"
-  | "cancelled"
-  | "interrupted";
+  "running" | "paused" | "completed" | "cancelled" | "interrupted";
 
 export type TimerMode = "stopwatch" | "zen_pomodoro";
 
@@ -75,10 +71,10 @@ export interface PendingInterruptRequest {
   mode: TimerMode;
 }
 
-const UNIFIED_TIMER_KEY = "athar_active_timer_unified_v1";
-const LEGACY_TASK_TIMER_KEY = "athar_active_task_timer_v2";
-const TIMER_HISTORY_KEY = "athar_timer_session_history_v1";
-const COMPLETED_TIMER_DISPLAY_KEY = "athar_completed_timer_display_v1";
+const UNIFIED_TIMER_KEY = "tempo_active_timer_unified_v1";
+const LEGACY_TASK_TIMER_KEY = "tempo_active_task_timer_v2";
+const TIMER_HISTORY_KEY = "tempo_timer_session_history_v1";
+const COMPLETED_TIMER_DISPLAY_KEY = "tempo_completed_timer_display_v1";
 
 type TimerListener = (snapshot: {
   session: ActiveTimerSession | null;
@@ -100,7 +96,7 @@ class ActiveTimerEngine {
   constructor() {
     if (typeof window !== "undefined") {
       this.initFromStorage();
-      this.channel = new BroadcastChannel("athar_timer_channel");
+      this.channel = new BroadcastChannel("tempo_timer_channel");
       this.channel.onmessage = (e) => {
         if (e.data?.type === "TIMER_STATE_UPDATED") {
           this.session = e.data.session || null;
@@ -112,20 +108,23 @@ class ActiveTimerEngine {
       };
 
       window.addEventListener("storage", (e) => {
-        if (e.key === UNIFIED_TIMER_KEY || e.key === COMPLETED_TIMER_DISPLAY_KEY) {
+        if (
+          e.key === UNIFIED_TIMER_KEY ||
+          e.key === COMPLETED_TIMER_DISPLAY_KEY
+        ) {
           this.loadRawSession();
           this.notify();
         }
       });
 
-      window.addEventListener("athar_task_completed_externally", (e: Event) => {
+      window.addEventListener("tempo_task_completed_externally", (e: Event) => {
         const taskId = (e as CustomEvent)?.detail?.taskId;
         if (taskId && this.session && this.session.taskId === taskId) {
           void this.finalizeCurrentSession("completed", false);
         }
       });
 
-      window.addEventListener("athar_task_deleted_externally", (e: Event) => {
+      window.addEventListener("tempo_task_deleted_externally", (e: Event) => {
         const taskId = (e as CustomEvent)?.detail?.taskId;
         if (taskId) {
           this.discardForDeletedTask(taskId);
@@ -139,7 +138,7 @@ class ActiveTimerEngine {
     this.initialized = true;
     this.loadRawSession();
 
-    // Migrate legacy athar_active_task_timer_v2 if present and unified key absent
+    // Migrate legacy tempo_active_task_timer_v2 if present and unified key absent
     if (!this.session) {
       try {
         const legacyRaw = localStorage.getItem(LEGACY_TASK_TIMER_KEY);
@@ -199,7 +198,11 @@ class ActiveTimerEngine {
         this.completedSession = null;
       } else {
         const parsedCompleted = JSON.parse(rawCompleted);
-        if (parsedCompleted && parsedCompleted.taskId && parsedCompleted.sessionId) {
+        if (
+          parsedCompleted &&
+          parsedCompleted.taskId &&
+          parsedCompleted.sessionId
+        ) {
           this.completedSession = parsedCompleted;
         } else {
           this.completedSession = null;
@@ -221,7 +224,7 @@ class ActiveTimerEngine {
       if (this.completedSession) {
         localStorage.setItem(
           COMPLETED_TIMER_DISPLAY_KEY,
-          JSON.stringify(this.completedSession)
+          JSON.stringify(this.completedSession),
         );
       } else {
         localStorage.removeItem(COMPLETED_TIMER_DISPLAY_KEY);
@@ -276,8 +279,14 @@ class ActiveTimerEngine {
   public computeElapsedSeconds(nowMs = Date.now()): number {
     if (!this.session) return 0;
     const base = this.session.accumulatedSeconds || 0;
-    if (this.session.isRunning && this.session.startedAt && !this.session.isBreak) {
-      return base + Math.max(0, Math.floor((nowMs - this.session.startedAt) / 1000));
+    if (
+      this.session.isRunning &&
+      this.session.startedAt &&
+      !this.session.isBreak
+    ) {
+      return (
+        base + Math.max(0, Math.floor((nowMs - this.session.startedAt) / 1000))
+      );
     }
     return base;
   }
@@ -301,7 +310,12 @@ class ActiveTimerEngine {
     progressPercent: number;
   } {
     if (!this.session) {
-      return { secondsRemaining: 25 * 60, isBreak: false, completedCycles: 0, progressPercent: 0 };
+      return {
+        secondsRemaining: 25 * 60,
+        isBreak: false,
+        completedCycles: 0,
+        progressPercent: 0,
+      };
     }
 
     const breakSecs = Math.max(60, (this.session.breakCycleMinutes || 5) * 60);
@@ -311,7 +325,10 @@ class ActiveTimerEngine {
     let phaseElapsed = this.session.phaseAccumulatedSeconds || 0;
 
     if (this.session.isRunning && this.session.phaseStartedAt) {
-      phaseElapsed += Math.max(0, Math.floor((nowMs - this.session.phaseStartedAt) / 1000));
+      phaseElapsed += Math.max(
+        0,
+        Math.floor((nowMs - this.session.phaseStartedAt) / 1000),
+      );
     }
 
     // Advance across phase boundaries accurately even after refresh / tab sleep
@@ -329,7 +346,8 @@ class ActiveTimerEngine {
         soundManager.playBreakStart();
       } else {
         isBreak = false;
-        currentPhaseDuration = this.getWorkDurationSecsForCycle(completedCycles);
+        currentPhaseDuration =
+          this.getWorkDurationSecsForCycle(completedCycles);
         soundManager.playBreakEnd();
       }
     }
@@ -352,7 +370,7 @@ class ActiveTimerEngine {
     const secondsRemaining = Math.max(0, currentPhaseDuration - phaseElapsed);
     const progressPercent = Math.min(
       100,
-      Math.round((phaseElapsed / currentPhaseDuration) * 100)
+      Math.round((phaseElapsed / currentPhaseDuration) * 100),
     );
 
     return { secondsRemaining, isBreak, completedCycles, progressPercent };
@@ -364,13 +382,20 @@ class ActiveTimerEngine {
    *   so existing tracked time is NEVER silently discarded.
    * - If the same task already has a session, resumes it or switches mode cleanly.
    */
-  public requestStart(task: any, mode: TimerMode = "stopwatch", userId?: string) {
+  public requestStart(
+    task: any,
+    mode: TimerMode = "stopwatch",
+    userId?: string,
+  ) {
     if (!task?.id) return;
     const now = Date.now();
 
     if (this.session && this.session.taskId !== task.id) {
       soundManager.playInterrupt();
-      this.pendingInterrupt = { newTask: { ...task, userId: userId || task.userId }, mode };
+      this.pendingInterrupt = {
+        newTask: { ...task, userId: userId || task.userId },
+        mode,
+      };
       this.notify();
       return;
     }
@@ -513,11 +538,13 @@ class ActiveTimerEngine {
       ...this.session,
       status: "paused",
       isRunning: false,
-      originalStartedAt: this.session.originalStartedAt || this.session.startedAt || now,
+      originalStartedAt:
+        this.session.originalStartedAt || this.session.startedAt || now,
       startedAt: null,
       accumulatedSeconds: totalWork,
       phaseStartedAt: null,
-      phaseAccumulatedSeconds: (this.session.phaseAccumulatedSeconds || 0) + phaseDelta,
+      phaseAccumulatedSeconds:
+        (this.session.phaseAccumulatedSeconds || 0) + phaseDelta,
       updatedAt: now,
     };
     this.persistSession();
@@ -614,8 +641,8 @@ class ActiveTimerEngine {
     if (typeof window !== "undefined") {
       try {
         const raw =
-          localStorage.getItem(`athar_user_settings:${userId}`) ||
-          localStorage.getItem("athar_user_settings");
+          localStorage.getItem(`tempo_user_settings:${userId}`) ||
+          localStorage.getItem("tempo_user_settings");
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed?.timezone) return String(parsed.timezone);
@@ -627,7 +654,7 @@ class ActiveTimerEngine {
 
   private async finalizeCurrentSession(
     finalStatus: "completed" | "cancelled" | "interrupted",
-    markTaskCompleted: boolean
+    markTaskCompleted: boolean,
   ) {
     const active = this.session;
     if (!active) return;
@@ -664,11 +691,16 @@ class ActiveTimerEngine {
     this.notify();
 
     try {
-      const taskRecord = await localTaskRepo.getById(active.taskId).catch(() => null);
-      const lifeAreaIdSnapshot = taskRecord?.lifeAreaId ?? active.lifeAreaId ?? null;
+      const taskRecord = await localTaskRepo
+        .getById(active.taskId)
+        .catch(() => null);
+      const lifeAreaIdSnapshot =
+        taskRecord?.lifeAreaId ?? active.lifeAreaId ?? null;
       let lifeAreaNameSnapshot = active.lifeAreaName ?? null;
       if (lifeAreaIdSnapshot && !lifeAreaNameSnapshot) {
-        const area = await localLifeAreaRepo.getById(lifeAreaIdSnapshot).catch(() => null);
+        const area = await localLifeAreaRepo
+          .getById(lifeAreaIdSnapshot)
+          .catch(() => null);
         lifeAreaNameSnapshot = area?.name || null;
       }
 
@@ -699,7 +731,8 @@ class ActiveTimerEngine {
           isEstimated: false,
           completedCycles: active.completedCycles || 0,
           taskTitleSnapshot: taskRecord?.title || active.taskTitle,
-          taskDescriptionSnapshot: taskRecord?.description ?? active.taskDescription ?? null,
+          taskDescriptionSnapshot:
+            taskRecord?.description ?? active.taskDescription ?? null,
           subtasksSnapshot: Array.isArray(taskRecord?.subtasks)
             ? taskRecord.subtasks
             : Array.isArray(active.subtasks)
@@ -736,13 +769,19 @@ class ActiveTimerEngine {
 
         if (typeof window !== "undefined") {
           window.dispatchEvent(
-            new CustomEvent("athar_task_sessions_updated", { detail: { userId: activeUserId } })
+            new CustomEvent("tempo_task_sessions_updated", {
+              detail: { userId: activeUserId },
+            }),
           );
         }
       }
 
       // If linked to a duration/habit tracker, log focused seconds idempotently by sessionId
-      if (active.trackerId && totalSeconds >= 10 && finalStatus !== "cancelled") {
+      if (
+        active.trackerId &&
+        totalSeconds >= 10 &&
+        finalStatus !== "cancelled"
+      ) {
         const entry = {
           id: active.sessionId, // Idempotent key prevents duplicate session entries!
           trackerId: active.trackerId,
@@ -777,7 +816,9 @@ class ActiveTimerEngine {
       // Mark task completed in localTaskRepo + outbox when user clicks Complete
       if (markTaskCompleted) {
         soundManager.playTaskDone();
-        const task = taskRecord || (await localTaskRepo.getById(active.taskId).catch(() => null));
+        const task =
+          taskRecord ||
+          (await localTaskRepo.getById(active.taskId).catch(() => null));
         if (task && task.status !== "COMPLETED") {
           const completedAt = endedAtIso;
           const updatedTask = {
@@ -786,7 +827,8 @@ class ActiveTimerEngine {
             completedAt,
             updatedAt: completedAt,
             clientUpdatedAt: now,
-            _syncStatus: (task.userId === "guest" ? "synced" : "pending") as "synced" | "pending",
+            _syncStatus: (task.userId === "guest" ? "synced" : "pending") as
+              "synced" | "pending",
           };
           await localTaskRepo.save(updatedTask).catch(() => {});
 
@@ -808,11 +850,13 @@ class ActiveTimerEngine {
             syncEngine.scheduleSync(3000);
           }
 
-          const ch = new BroadcastChannel("athar_tasks_channel");
+          const ch = new BroadcastChannel("tempo_tasks_channel");
           ch.postMessage({ type: "TASKS_CHANGED", userId: task.userId });
           ch.close();
           window.dispatchEvent(
-            new CustomEvent("athar_tasks_updated", { detail: { userId: task.userId } })
+            new CustomEvent("tempo_tasks_updated", {
+              detail: { userId: task.userId },
+            }),
           );
         }
       } else if (finalStatus === "cancelled") {
@@ -823,10 +867,13 @@ class ActiveTimerEngine {
     }
   }
 
-  public async migrateLegacyTimerHistory(userId: string, timezone?: string): Promise<number> {
+  public async migrateLegacyTimerHistory(
+    userId: string,
+    timezone?: string,
+  ): Promise<number> {
     if (typeof window === "undefined") return 0;
     const targetUser = userId || "guest";
-    const markerKey = `athar_legacy_timer_migrated_v1:${targetUser}`;
+    const markerKey = `tempo_legacy_timer_migrated_v1:${targetUser}`;
     try {
       if (localStorage.getItem(markerKey) === "1") return 0;
       const raw = localStorage.getItem(TIMER_HISTORY_KEY);
@@ -841,9 +888,13 @@ class ActiveTimerEngine {
       }
 
       const tz = timezone || this.resolveUserTimezone(targetUser);
-      const existing = await localTaskSessionRepo.getAllForUser(targetUser).catch(() => []);
+      const existing = await localTaskSessionRepo
+        .getAllForUser(targetUser)
+        .catch(() => []);
       const existingIds = new Set(existing.map((s) => s.id));
-      const tasks = await localTaskRepo.getAllForUser(targetUser, true).catch(() => []);
+      const tasks = await localTaskRepo
+        .getAllForUser(targetUser, true)
+        .catch(() => []);
       const taskMap = new Map(tasks.map((t) => [t.id, t]));
 
       const migrated: LocalTaskSession[] = [];
@@ -854,7 +905,9 @@ class ActiveTimerEngine {
         const endedIso = item.endedAt || new Date().toISOString();
         const linkedTask = item.taskId ? taskMap.get(item.taskId) : undefined;
         const durationSecs =
-          typeof item.durationSeconds === "number" ? item.durationSeconds : null;
+          typeof item.durationSeconds === "number"
+            ? item.durationSeconds
+            : null;
 
         migrated.push({
           id: item.sessionId,
@@ -872,9 +925,12 @@ class ActiveTimerEngine {
           completionSource: "legacy",
           isEstimated: true,
           completedCycles: Number(item.completedCycles) || 0,
-          taskTitleSnapshot: linkedTask?.title || item.taskTitle || "مهمة مسجلة",
+          taskTitleSnapshot:
+            linkedTask?.title || item.taskTitle || "مهمة مسجلة",
           taskDescriptionSnapshot: linkedTask?.description ?? null,
-          subtasksSnapshot: Array.isArray(linkedTask?.subtasks) ? linkedTask.subtasks : [],
+          subtasksSnapshot: Array.isArray(linkedTask?.subtasks)
+            ? linkedTask.subtasks
+            : [],
           lifeAreaIdSnapshot: linkedTask?.lifeAreaId ?? null,
           lifeAreaNameSnapshot: null,
           notes: null,

@@ -34,7 +34,7 @@ import {
   logAvoidanceLocalFirst,
   toggleChecklistItemLocalFirst,
 } from "@/lib/local-db/habit-ops";
-import { useAthar } from "@/components/context/AtharContext";
+import { useTempo } from "@/components/context/TempoContext";
 import {
   formatPersonalizedGreeting,
   isPrayerModuleVisible,
@@ -59,7 +59,7 @@ export default function HomeView({
   initialPrayers = [],
   initialLifeAreas = [],
 }) {
-  const { userPreferences, updatePreferences } = useAthar();
+  const { userPreferences, updatePreferences } = useTempo();
   const {
     user: localSessionUser,
     userId: sessionUserId,
@@ -113,10 +113,10 @@ export default function HomeView({
       const types = ev?.detail?.changedTypes || [];
       if (types.includes("life_area")) loadAreas();
     };
-    window.addEventListener("athar_data_synced", onSynced);
+    window.addEventListener("tempo_data_synced", onSynced);
     return () => {
       active = false;
-      window.removeEventListener("athar_data_synced", onSynced);
+      window.removeEventListener("tempo_data_synced", onSynced);
     };
   }, [userId, initialLifeAreas.length]);
 
@@ -183,7 +183,7 @@ export default function HomeView({
   const alertedTaskIdsRef = useRef(new Set());
   const [prevTodayStr, setPrevTodayStr] = useState(todayStr);
 
-  const doneStorageKey = `athar_day_done:${userId || "guest"}:${todayStr}`;
+  const doneStorageKey = `tempo_day_done:${userId || "guest"}:${todayStr}`;
   const [dayDeclaredDone, setDayDeclaredDone] = useState(false);
 
   useEffect(() => {
@@ -352,7 +352,7 @@ export default function HomeView({
 
       soundManager.playTaskDone();
       if (typeof window !== "undefined") {
-        window.dispatchEvent(new CustomEvent("athar_entries_updated"));
+        window.dispatchEvent(new CustomEvent("tempo_entries_updated"));
       }
       await refreshObligations();
     } catch (err) {
@@ -606,7 +606,7 @@ export default function HomeView({
         {/* 1. New User Getting Started Experience (Primary Focus) */}
         {isLoaded && auxLoaded && homeState === "new_user" && (
           <section
-            aria-label="بداية رحلتك في أثـر"
+            aria-label="بداية رحلتك في Tempo"
             data-testid="home-new-user-state"
             className="rounded-3xl border border-violet-500/20 bg-gradient-to-b from-violet-950/20 via-zinc-900/50 to-zinc-900/30 px-6 py-10 sm:py-12 text-center space-y-5"
           >
@@ -858,7 +858,8 @@ export default function HomeView({
         {/* 5B. All Today's Scheduled Obligations Completed (only after user clicks "خلصت") */}
         {isLoaded &&
           auxLoaded &&
-          (homeState === "all_completed" || homeState === "nothing_due_today") &&
+          (homeState === "all_completed" ||
+            homeState === "nothing_due_today") &&
           dayDeclaredDone && (
             <section
               aria-label="تم إنجاز جميع التزامات اليوم"
@@ -899,7 +900,8 @@ export default function HomeView({
         {/* 5C. No Pending Tasks Today — Always allow adding tasks or subtle "تأكيد" */}
         {isLoaded &&
           auxLoaded &&
-          (homeState === "all_completed" || homeState === "nothing_due_today") &&
+          (homeState === "all_completed" ||
+            homeState === "nothing_due_today") &&
           !dayDeclaredDone && (
             <section
               aria-label="لا توجد التزامات مجدولة اليوم"

@@ -2,20 +2,23 @@
 
 import { useState, Suspense } from "react";
 import { useParams } from "next/navigation";
-import { useAthar } from "@/components/context/AtharContext";
-import { formatDurationDetailed, formatDigitalClock } from "@/components/data/storage";
+import { useTempo } from "@/components/context/TempoContext";
+import {
+  formatDurationDetailed,
+  formatDigitalClock,
+} from "@/components/data/storage";
 import Link from "next/link";
-import { 
-  Flame, 
-  Dumbbell, 
-  Footprints, 
-  Code2, 
-  BookMarked, 
-  Smartphone, 
-  Cigarette, 
-  CigaretteOff, 
-  Wallet, 
-  Moon, 
+import {
+  Flame,
+  Dumbbell,
+  Footprints,
+  Code2,
+  BookMarked,
+  Smartphone,
+  Cigarette,
+  CigaretteOff,
+  Wallet,
+  Moon,
   Sparkles,
   ArrowRight,
   TrendingUp,
@@ -28,7 +31,7 @@ import {
   Trash2,
   MapPin,
   Heart,
-  ShieldCheck
+  ShieldCheck,
 } from "lucide-react";
 
 const SLUG_ICON_MAP = {
@@ -45,10 +48,10 @@ const SLUG_ICON_MAP = {
 function HabitDetailsContent() {
   const params = useParams();
   const slug = params?.slug || "programming";
-  const { 
-    habits, 
-    appState, 
-    selectedDate, 
+  const {
+    habits,
+    appState,
+    selectedDate,
     getDayRecords,
     startTimer,
     activeTimer,
@@ -65,17 +68,17 @@ function HabitDetailsContent() {
     addWaterCup,
     deleteWaterEntry,
     nutritionData,
-    showToast
-  } = useAthar();
+    showToast,
+  } = useTempo();
 
   const habit = habits.find((h) => h.slug === slug) || habits[0];
   const dayRecords = getDayRecords(selectedDate);
   const selectedDayWaterEntries = (nutritionData?.allWaterEntries || []).filter(
-    (w) => w.date === selectedDate
+    (w) => w.date === selectedDate,
   );
   const selectedDayWaterMl = selectedDayWaterEntries.reduce(
     (s, w) => s + Number(w.amountMl || 0),
-    0
+    0,
   );
 
   // Local quick manual log state for custom habits
@@ -85,9 +88,10 @@ function HabitDetailsContent() {
 
   const Icon = SLUG_ICON_MAP[habit?.slug] || Sparkles;
 
-
   // Aggregate historical records across all dates in recordsByDate
-  const allDates = Object.keys(appState.recordsByDate || {}).sort().reverse();
+  const allDates = Object.keys(appState.recordsByDate || {})
+    .sort()
+    .reverse();
 
   // Calculate habit-specific statistics
   let habitSpecificStats = {
@@ -97,13 +101,20 @@ function HabitDetailsContent() {
   };
 
   if (slug === "programming") {
-    const todayProg = dayRecords.sessions?.filter(s => s.type === "programming") || [];
-    const totalTodaySecs = todayProg.reduce((acc, s) => acc + (s.durationSeconds || 0), 0);
+    const todayProg =
+      dayRecords.sessions?.filter((s) => s.type === "programming") || [];
+    const totalTodaySecs = todayProg.reduce(
+      (acc, s) => acc + (s.durationSeconds || 0),
+      0,
+    );
     habitSpecificStats.todayValue = formatDurationDetailed(totalTodaySecs);
     habitSpecificStats.totalLogged = `${todayProg.length} جلسات اليوم`;
   } else if (slug === "gym") {
     const todayGym = dayRecords.gymSessions || [];
-    const totalGymMins = todayGym.reduce((acc, s) => acc + (s.durationMinutes || 0), 0);
+    const totalGymMins = todayGym.reduce(
+      (acc, s) => acc + (s.durationMinutes || 0),
+      0,
+    );
     habitSpecificStats.todayValue = `${totalGymMins} دقيقة`;
     habitSpecificStats.totalLogged = `${todayGym.length} تمارين`;
   } else if (slug === "running") {
@@ -113,19 +124,23 @@ function HabitDetailsContent() {
     habitSpecificStats.totalLogged = `${todayRun.length} جولات`;
   } else if (slug === "prayer") {
     const prayers = dayRecords.prayers || {};
-    const count = Object.values(prayers).filter(p => p.done).length;
+    const count = Object.values(prayers).filter((p) => p.done).length;
     habitSpecificStats.todayValue = `${count}/5 فروض`;
     habitSpecificStats.totalLogged = "الصلاة لوقتها";
   } else if (slug === "social-media") {
     const todaySocial = dayRecords.socialMediaSessions || [];
-    const totalMins = todaySocial.reduce((acc, s) => acc + (s.durationMinutes || 0), 0);
+    const totalMins = todaySocial.reduce(
+      (acc, s) => acc + (s.durationMinutes || 0),
+      0,
+    );
     habitSpecificStats.todayValue = `${totalMins} دقيقة`;
     habitSpecificStats.totalLogged = `${todaySocial.length} جلسات`;
   } else if (slug === "smoking") {
     const todaySmoke = dayRecords.smokingEvents || [];
     const totalCigs = todaySmoke.reduce((acc, s) => acc + (s.count || 1), 0);
     habitSpecificStats.todayValue = `${totalCigs} سجائر`;
-    habitSpecificStats.totalLogged = totalCigs === 0 ? "يوم ناصع نقي 🌿" : `${todaySmoke.length} أحداث`;
+    habitSpecificStats.totalLogged =
+      totalCigs === 0 ? "يوم ناصع نقي 🌿" : `${todaySmoke.length} أحداث`;
   } else if (slug === "water") {
     const cups = Math.round(selectedDayWaterMl / 250);
     const liters = (selectedDayWaterMl / 1000).toFixed(2);
@@ -135,7 +150,6 @@ function HabitDetailsContent() {
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-      
       {/* 1. Breadcrumb & Back */}
       <div className="flex items-center justify-between">
         <Link
@@ -164,7 +178,9 @@ function HabitDetailsContent() {
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-2xl sm:text-3xl font-black text-zinc-100">{habit.name}</h1>
+                <h1 className="text-2xl sm:text-3xl font-black text-zinc-100">
+                  {habit.name}
+                </h1>
                 <span className="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-violet-500/15 text-violet-300 border border-violet-500/25">
                   {habit.categoryLabel}
                 </span>
@@ -181,8 +197,12 @@ function HabitDetailsContent() {
               <Flame className="w-5 h-5 fill-amber-400" />
             </div>
             <div>
-              <span className="text-xs text-zinc-400 block font-medium">سلسلة المواظبة</span>
-              <span className="text-lg font-black font-mono text-amber-400">{habit.streak || 14} يوماً</span>
+              <span className="text-xs text-zinc-400 block font-medium">
+                سلسلة المواظبة
+              </span>
+              <span className="text-lg font-black font-mono text-amber-400">
+                {habit.streak || 14} يوماً
+              </span>
             </div>
           </div>
         </div>
@@ -197,17 +217,25 @@ function HabitDetailsContent() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="p-3 rounded-xl bg-zinc-900/60 border border-zinc-800 text-xs">
                 <span className="text-zinc-500 block mb-1">نوع التتبع</span>
-                <span className="font-mono text-zinc-200 font-bold">{habit.trackingType}</span>
+                <span className="font-mono text-zinc-200 font-bold">
+                  {habit.trackingType}
+                </span>
               </div>
               <div className="p-3 rounded-xl bg-zinc-900/60 border border-zinc-800 text-xs">
                 <span className="text-zinc-500 block mb-1">المستهدف</span>
                 <span className="text-emerald-400 font-bold font-mono">
-                  {habit.targetDailyMinutes ? `${habit.targetDailyMinutes} دقيقة` : habit.targetDailyCount ? `${habit.targetDailyCount} مرات` : "يومياً"}
+                  {habit.targetDailyMinutes
+                    ? `${habit.targetDailyMinutes} دقيقة`
+                    : habit.targetDailyCount
+                      ? `${habit.targetDailyCount} مرات`
+                      : "يومياً"}
                 </span>
               </div>
               <div className="p-3 rounded-xl bg-zinc-900/60 border border-zinc-800 text-xs">
                 <span className="text-zinc-500 block mb-1">حفظ البيانات</span>
-                <span className="text-zinc-200 font-mono">محلي (localStorage)</span>
+                <span className="text-zinc-200 font-mono">
+                  محلي (localStorage)
+                </span>
               </div>
             </div>
           </div>
@@ -253,16 +281,21 @@ function HabitDetailsContent() {
             <Plus className="w-4 h-4 text-violet-400" />
             <span>توثيق نشاط جديد لهذه العادة</span>
           </h3>
-          <span className="text-xs font-mono text-zinc-400">{selectedDate}</span>
+          <span className="text-xs font-mono text-zinc-400">
+            {selectedDate}
+          </span>
         </div>
 
         {/* PROGRAMMING & STUDY: Start session timer or finish */}
         {(slug === "programming" || habit.trackingType === "duration") && (
           <div className="p-5 rounded-2xl bg-cyan-950/20 border border-cyan-500/30 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div>
-              <span className="text-xs font-bold text-cyan-300 block">مؤقت الجلسات الحية (Timestamp-Based Timer)</span>
+              <span className="text-xs font-bold text-cyan-300 block">
+                مؤقت الجلسات الحية (Timestamp-Based Timer)
+              </span>
               <p className="text-xs text-zinc-400 mt-0.5">
-                سجل جلسة عمل حقيقية دقيقة لا تتأثر بالانتقال أو إعادة التحميل، مع نافذة تأكيد ومراجعة المدة عند الانتهاء.
+                سجل جلسة عمل حقيقية دقيقة لا تتأثر بالانتقال أو إعادة التحميل،
+                مع نافذة تأكيد ومراجعة المدة عند الانتهاء.
               </p>
             </div>
 
@@ -281,7 +314,9 @@ function HabitDetailsContent() {
         {slug === "gym" && (
           <div className="p-5 rounded-2xl bg-orange-950/20 border border-orange-500/30 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div>
-              <span className="text-xs font-bold text-orange-300 block">تسجيل تمرين القوة والجيم</span>
+              <span className="text-xs font-bold text-orange-300 block">
+                تسجيل تمرين القوة والجيم
+              </span>
               <p className="text-xs text-zinc-400 mt-0.5">
                 وثّق اسم النادي ونوع التمرين والمدة وملاحظات الأوزان.
               </p>
@@ -312,9 +347,12 @@ function HabitDetailsContent() {
         {slug === "running" && (
           <div className="p-5 rounded-2xl bg-lime-950/20 border border-lime-500/30 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div>
-              <span className="text-xs font-bold text-lime-300 block">توثيق تمرين الجري وحساب الوتيرة</span>
+              <span className="text-xs font-bold text-lime-300 block">
+                توثيق تمرين الجري وحساب الوتيرة
+              </span>
               <p className="text-xs text-zinc-400 mt-0.5">
-                سجل الكيلومترات المقطوعة والمدة ليتم حساب الوتيرة (Pace) والسعرات تلقائياً.
+                سجل الكيلومترات المقطوعة والمدة ليتم حساب الوتيرة (Pace)
+                والسعرات تلقائياً.
               </p>
             </div>
 
@@ -342,7 +380,9 @@ function HabitDetailsContent() {
         {/* PRAYER: 5 prayers interactive matrix */}
         {slug === "prayer" && (
           <div className="p-5 rounded-2xl bg-emerald-950/20 border border-emerald-500/30 space-y-3">
-            <span className="text-xs font-bold text-emerald-300 block">فروض اليوم والتوثيق التفصيلي</span>
+            <span className="text-xs font-bold text-emerald-300 block">
+              فروض اليوم والتوثيق التفصيلي
+            </span>
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
               {["fajr", "dhuhr", "asr", "maghrib", "isha"].map((key) => {
                 const p = dayRecords.prayers?.[key] || {};
@@ -359,9 +399,13 @@ function HabitDetailsContent() {
                   >
                     <div className="flex items-center justify-between mb-1">
                       <span className="font-bold">{p.name || key}</span>
-                      <CheckCircle2 className={`w-3.5 h-3.5 ${p.done ? "text-emerald-400" : "text-zinc-600"}`} />
+                      <CheckCircle2
+                        className={`w-3.5 h-3.5 ${p.done ? "text-emerald-400" : "text-zinc-600"}`}
+                      />
                     </div>
-                    <span className="text-[10px] font-mono text-zinc-400 block">{p.actualTime || p.scheduledTime}</span>
+                    <span className="text-[10px] font-mono text-zinc-400 block">
+                      {p.actualTime || p.scheduledTime}
+                    </span>
                   </button>
                 );
               })}
@@ -373,9 +417,12 @@ function HabitDetailsContent() {
         {slug === "smoking" && (
           <div className="p-5 rounded-2xl bg-rose-950/20 border border-rose-500/30 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div>
-              <span className="text-xs font-bold text-rose-300 block">سجل التدخين والامتناع الدقيق</span>
+              <span className="text-xs font-bold text-rose-300 block">
+                سجل التدخين والامتناع الدقيق
+              </span>
               <p className="text-xs text-zinc-400 mt-0.5">
-                تتبع مدة الامتناع بالثواني وتسجيل الانتكاسات ومحفزاتها عبر نظام الامتناع.
+                تتبع مدة الامتناع بالثواني وتسجيل الانتكاسات ومحفزاتها عبر نظام
+                الامتناع.
               </p>
             </div>
 
@@ -393,9 +440,12 @@ function HabitDetailsContent() {
         {slug === "social-media" && (
           <div className="p-5 rounded-2xl bg-pink-950/20 border border-pink-500/30 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div>
-              <span className="text-xs font-bold text-pink-300 block">توثيق وقت الشاشة والسوشيال ميديا</span>
+              <span className="text-xs font-bold text-pink-300 block">
+                توثيق وقت الشاشة والسوشيال ميديا
+              </span>
               <p className="text-xs text-zinc-400 mt-0.5">
-                سجل يدوي للمنصة والمدة والدافع لحماية تركيزك من الاستهلاك السلبي.
+                سجل يدوي للمنصة والمدة والدافع لحماية تركيزك من الاستهلاك
+                السلبي.
               </p>
             </div>
 
@@ -414,9 +464,12 @@ function HabitDetailsContent() {
         {slug === "water" && (
           <div className="p-5 rounded-2xl bg-teal-950/20 border border-teal-500/30 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div>
-              <span className="text-xs font-bold text-teal-300 block">تسجيل شرب الماء (موحد مع صفحة التغذية)</span>
+              <span className="text-xs font-bold text-teal-300 block">
+                تسجيل شرب الماء (موحد مع صفحة التغذية)
+              </span>
               <p className="text-xs text-zinc-400 mt-0.5">
-                يُحفظ كل سجل ماء في المخزن الموحد ويتزامن مع صفحة التغذية دون تكرار الحساب.
+                يُحفظ كل سجل ماء في المخزن الموحد ويتزامن مع صفحة التغذية دون
+                تكرار الحساب.
               </p>
             </div>
 
@@ -454,17 +507,24 @@ function HabitDetailsContent() {
 
         {/* Render relevant historical records */}
         <div className="divide-y divide-zinc-850">
-          {slug === "programming" && (
+          {slug === "programming" &&
             dayRecords.sessions?.map((s) => (
-              <div key={s.id} className="py-3 flex items-center justify-between group">
+              <div
+                key={s.id}
+                className="py-3 flex items-center justify-between group"
+              >
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-zinc-200">{s.projectName}</span>
+                    <span className="text-xs font-bold text-zinc-200">
+                      {s.projectName}
+                    </span>
                     <span className="text-xs font-mono font-bold text-cyan-400">
                       {formatDurationDetailed(s.durationSeconds)}
                     </span>
                   </div>
-                  {s.task && <p className="text-xs text-zinc-400 mt-0.5">{s.task}</p>}
+                  {s.task && (
+                    <p className="text-xs text-zinc-400 mt-0.5">{s.task}</p>
+                  )}
                 </div>
                 <button
                   type="button"
@@ -475,18 +535,26 @@ function HabitDetailsContent() {
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
               </div>
-            ))
-          )}
+            ))}
 
-          {slug === "gym" && (
+          {slug === "gym" &&
             dayRecords.gymSessions?.map((g) => (
-              <div key={g.id} className="py-3 flex items-center justify-between group">
+              <div
+                key={g.id}
+                className="py-3 flex items-center justify-between group"
+              >
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-zinc-200">{g.workoutType}</span>
-                    <span className="text-xs font-mono font-bold text-orange-400">{g.durationMinutes} دقيقة</span>
+                    <span className="text-xs font-bold text-zinc-200">
+                      {g.workoutType}
+                    </span>
+                    <span className="text-xs font-mono font-bold text-orange-400">
+                      {g.durationMinutes} دقيقة
+                    </span>
                   </div>
-                  <p className="text-xs text-zinc-400 mt-0.5">{g.gymName} {g.notes ? `• ${g.notes}` : ""}</p>
+                  <p className="text-xs text-zinc-400 mt-0.5">
+                    {g.gymName} {g.notes ? `• ${g.notes}` : ""}
+                  </p>
                 </div>
                 <button
                   type="button"
@@ -497,19 +565,29 @@ function HabitDetailsContent() {
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
               </div>
-            ))
-          )}
+            ))}
 
-          {slug === "running" && (
+          {slug === "running" &&
             dayRecords.runningSessions?.map((r) => (
-              <div key={r.id} className="py-3 flex items-center justify-between group">
+              <div
+                key={r.id}
+                className="py-3 flex items-center justify-between group"
+              >
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-zinc-200">{r.distanceKm} كم</span>
-                    <span className="text-xs font-mono font-bold text-lime-400">{r.pace}</span>
-                    <span className="text-xs text-zinc-400">({Math.round(r.durationSeconds / 60)} دقيقة)</span>
+                    <span className="text-xs font-bold text-zinc-200">
+                      {r.distanceKm} كم
+                    </span>
+                    <span className="text-xs font-mono font-bold text-lime-400">
+                      {r.pace}
+                    </span>
+                    <span className="text-xs text-zinc-400">
+                      ({Math.round(r.durationSeconds / 60)} دقيقة)
+                    </span>
                   </div>
-                  <p className="text-xs text-zinc-400 mt-0.5">{r.location} {r.notes ? `• ${r.notes}` : ""}</p>
+                  <p className="text-xs text-zinc-400 mt-0.5">
+                    {r.location} {r.notes ? `• ${r.notes}` : ""}
+                  </p>
                 </div>
                 <button
                   type="button"
@@ -520,18 +598,26 @@ function HabitDetailsContent() {
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
               </div>
-            ))
-          )}
+            ))}
 
-          {slug === "social-media" && (
+          {slug === "social-media" &&
             dayRecords.socialMediaSessions?.map((sm) => (
-              <div key={sm.id} className="py-3 flex items-center justify-between group">
+              <div
+                key={sm.id}
+                className="py-3 flex items-center justify-between group"
+              >
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-zinc-200">{sm.platform}</span>
-                    <span className="text-xs font-mono font-bold text-pink-400">{sm.durationMinutes} دقيقة</span>
+                    <span className="text-xs font-bold text-zinc-200">
+                      {sm.platform}
+                    </span>
+                    <span className="text-xs font-mono font-bold text-pink-400">
+                      {sm.durationMinutes} دقيقة
+                    </span>
                   </div>
-                  <p className="text-xs text-zinc-400 mt-0.5">الدافع: {sm.reason}</p>
+                  <p className="text-xs text-zinc-400 mt-0.5">
+                    الدافع: {sm.reason}
+                  </p>
                 </div>
                 <button
                   type="button"
@@ -542,18 +628,26 @@ function HabitDetailsContent() {
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
               </div>
-            ))
-          )}
+            ))}
 
-          {slug === "smoking" && (
+          {slug === "smoking" &&
             dayRecords.smokingEvents?.map((ev) => (
-              <div key={ev.id} className="py-3 flex items-center justify-between group">
+              <div
+                key={ev.id}
+                className="py-3 flex items-center justify-between group"
+              >
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-rose-300">{ev.count} سيجارة</span>
-                    <span className="text-xs font-mono text-zinc-400">{ev.time}</span>
+                    <span className="text-xs font-bold text-rose-300">
+                      {ev.count} سيجارة
+                    </span>
+                    <span className="text-xs font-mono text-zinc-400">
+                      {ev.time}
+                    </span>
                   </div>
-                  <p className="text-xs text-zinc-400 mt-0.5">المحفز: {ev.trigger} • {ev.location}</p>
+                  <p className="text-xs text-zinc-400 mt-0.5">
+                    المحفز: {ev.trigger} • {ev.location}
+                  </p>
                 </div>
                 <button
                   type="button"
@@ -564,22 +658,28 @@ function HabitDetailsContent() {
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
               </div>
-            ))
-          )}
+            ))}
 
-          {slug === "water" && (
-            selectedDayWaterEntries.length === 0 ? (
+          {slug === "water" &&
+            (selectedDayWaterEntries.length === 0 ? (
               <p className="py-4 text-xs text-zinc-500 text-center">
                 لا توجد سجلات ماء موثقة لهذا اليوم.
               </p>
             ) : (
               selectedDayWaterEntries.map((w) => (
-                <div key={w.id} className="py-3 flex items-center justify-between group">
+                <div
+                  key={w.id}
+                  className="py-3 flex items-center justify-between group"
+                >
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-mono font-bold text-teal-300">{w.amountMl} مل</span>
+                      <span className="text-xs font-mono font-bold text-teal-300">
+                        {w.amountMl} مل
+                      </span>
                       <span className="text-[11px] text-zinc-400">
-                        {w.source === "habit_water" ? "من عادة الماء" : "من سجل التغذية"}
+                        {w.source === "habit_water"
+                          ? "من عادة الماء"
+                          : "من سجل التغذية"}
                       </span>
                     </div>
                   </div>
@@ -593,18 +693,22 @@ function HabitDetailsContent() {
                   </button>
                 </div>
               ))
-            )
-          )}
+            ))}
         </div>
       </div>
-
     </div>
   );
 }
 
 export default function HabitDetailsPage() {
   return (
-    <Suspense fallback={<div className="max-w-5xl mx-auto p-12 text-center text-zinc-400">جاري تحميل بيانات العادة...</div>}>
+    <Suspense
+      fallback={
+        <div className="max-w-5xl mx-auto p-12 text-center text-zinc-400">
+          جاري تحميل بيانات العادة...
+        </div>
+      }
+    >
       <HabitDetailsContent />
     </Suspense>
   );

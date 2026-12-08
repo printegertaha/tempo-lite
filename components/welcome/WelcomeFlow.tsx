@@ -3,7 +3,7 @@
 import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import { useProgressRouter } from "@/hooks/useProgressRouter";
-import { useAthar } from "@/components/context/AtharContext";
+import { useTempo } from "@/components/context/TempoContext";
 import { useLocalSession } from "@/hooks/useLocalSession";
 import { localOnboardingRepo } from "@/lib/local-db";
 import {
@@ -29,19 +29,24 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
-  Flame,
   User,
   LogIn,
   ShieldCheck,
 } from "lucide-react";
+import TempoLogo from "@/components/ui/TempoLogo";
 
 export default function WelcomeFlow() {
   const router = useProgressRouter();
-  const { updatePreferences, userPreferences } = (useAthar() || {}) as any;
-  const { user, userId, isGuest, isPending: sessionPending } = useLocalSession();
+  const { updatePreferences, userPreferences } = (useTempo() || {}) as any;
+  const {
+    user,
+    userId,
+    isGuest,
+    isPending: sessionPending,
+  } = useLocalSession();
 
   const [state, setState] = useState<OnboardingState>(() =>
-    createEmptyOnboardingState("guest")
+    createEmptyOnboardingState("guest"),
   );
   const [hydrated, setHydrated] = useState(false);
   const [nameError, setNameError] = useState("");
@@ -54,7 +59,9 @@ export default function WelcomeFlow() {
 
     async function hydrateOnboarding() {
       const ownerKey = userId || "guest";
-      const existing = await localOnboardingRepo.get(ownerKey).catch(() => null);
+      const existing = await localOnboardingRepo
+        .get(ownerKey)
+        .catch(() => null);
       const guestFallback =
         ownerKey !== "guest"
           ? await localOnboardingRepo.get("guest").catch(() => null)
@@ -80,7 +87,7 @@ export default function WelcomeFlow() {
         "";
 
       const isAlreadyDone = Boolean(
-        existing?.completed || userPreferences?.onboardingCompleted
+        existing?.completed || userPreferences?.onboardingCompleted,
       );
       if (isAlreadyDone) {
         setOnboardingCookie(true);
@@ -92,7 +99,7 @@ export default function WelcomeFlow() {
         existing?.currentStep ??
           (userPreferences?.onboardingStep as number | undefined) ??
           (guestFallback?.currentStep as number | undefined) ??
-          1
+          1,
       );
 
       const mergedState: OnboardingState = {
@@ -103,7 +110,7 @@ export default function WelcomeFlow() {
         currentStep: initialStep,
         completed: false,
         sawAtheistHumor: Boolean(
-          existing?.sawAtheistHumor || resolvedReligion === "atheist"
+          existing?.sawAtheistHumor || resolvedReligion === "atheist",
         ),
         completedAt: null,
         updatedAt: new Date().toISOString(),
@@ -141,7 +148,7 @@ export default function WelcomeFlow() {
 
   const persistProgress = async (
     patch: Partial<OnboardingState>,
-    syncServer = true
+    syncServer = true,
   ) => {
     const ownerKey = userId || "guest";
     const next: OnboardingState = {
@@ -199,8 +206,8 @@ export default function WelcomeFlow() {
     if (typeof window !== "undefined") {
       try {
         localStorage.setItem(
-          `athar_onboarding_state:${nextState.ownerKey}`,
-          JSON.stringify(nextState)
+          `tempo_onboarding_state:${nextState.ownerKey}`,
+          JSON.stringify(nextState),
         );
       } catch {}
     }
@@ -283,9 +290,10 @@ export default function WelcomeFlow() {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#08090d] px-4">
         <div className="flex flex-col items-center gap-4 text-center">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-violet-600 to-indigo-700 flex items-center justify-center shadow-lg shadow-violet-600/30 animate-pulse">
-            <Flame className="w-6 h-6 text-white fill-white" />
-          </div>
+          <TempoLogo
+            size={48}
+            className="w-12 h-12 rounded-2xl shadow-lg shadow-black/40 animate-pulse"
+          />
           <p className="text-sm text-zinc-400">جاري تجهيز تجربتك...</p>
         </div>
       </div>
@@ -301,12 +309,13 @@ export default function WelcomeFlow() {
         {/* Top bar */}
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <span className="flex items-center justify-center w-10 h-10 rounded-2xl bg-gradient-to-br from-violet-600 to-indigo-700 text-white shadow-lg shadow-violet-600/30">
-              <Flame className="w-5 h-5 fill-white" />
-            </span>
+            <TempoLogo
+              size={40}
+              className="w-10 h-10 rounded-2xl shadow-lg shadow-black/40"
+            />
             <div>
               <span className="text-lg font-black text-zinc-100 block leading-tight">
-                أثـر
+                Tempo
               </span>
               <span className="text-[11px] text-zinc-400 block">
                 بداية مخصصة ليومك
@@ -362,11 +371,9 @@ export default function WelcomeFlow() {
           {state.currentStep === 1 && (
             <div className="space-y-6">
               <div className="space-y-2">
-             
                 <h1 className="text-2xl sm:text-3xl font-black text-zinc-100">
                   إزيك يا ...
                 </h1>
-             
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -384,7 +391,9 @@ export default function WelcomeFlow() {
                           : "bg-zinc-900/60 border-zinc-800 hover:border-zinc-700 hover:bg-zinc-900"
                       }`}
                     >
-                      <div className={`flex items-center justify-between ${item.hint ? "mb-2" : ""}`}>
+                      <div
+                        className={`flex items-center justify-between ${item.hint ? "mb-2" : ""}`}
+                      >
                         <span className="text-xl font-black text-zinc-100">
                           {item.label}
                         </span>
@@ -440,21 +449,20 @@ export default function WelcomeFlow() {
 
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-xs font-semibold">
-                  <label
-                    htmlFor="welcome-name-input"
-                    className="text-zinc-300"
-                  >
+                  <label htmlFor="welcome-name-input" className="text-zinc-300">
                     الاسم الأول
                   </label>
                   <span
                     dir="ltr"
                     className={`font-mono text-[11px] ${
-                      countDisplayCharacters(state.guestName) > WELCOME_NAME_MAX_LENGTH
+                      countDisplayCharacters(state.guestName) >
+                      WELCOME_NAME_MAX_LENGTH
                         ? "text-rose-400"
                         : "text-zinc-500"
                     }`}
                   >
-                    {countDisplayCharacters(state.guestName)}/{WELCOME_NAME_MAX_LENGTH}
+                    {countDisplayCharacters(state.guestName)}/
+                    {WELCOME_NAME_MAX_LENGTH}
                   </span>
                 </div>
                 <input
@@ -474,7 +482,9 @@ export default function WelcomeFlow() {
                   className="w-full px-4 py-3.5 rounded-2xl bg-zinc-900/90 border border-zinc-800 focus:border-violet-500 focus:outline-none text-base font-semibold text-zinc-100 placeholder:text-zinc-500 transition-colors"
                 />
                 {nameError && (
-                  <p className="text-xs text-rose-400 font-medium">{nameError}</p>
+                  <p className="text-xs text-rose-400 font-medium">
+                    {nameError}
+                  </p>
                 )}
               </div>
 
@@ -515,7 +525,10 @@ export default function WelcomeFlow() {
                     <button
                       type="button"
                       onClick={() =>
-                        persistProgress({ religion: null, sawAtheistHumor: false })
+                        persistProgress({
+                          religion: null,
+                          sawAtheistHumor: false,
+                        })
                       }
                       className="px-5 py-3 rounded-2xl bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-800 hover:border-zinc-700 text-zinc-300 text-sm font-semibold transition-all cursor-pointer"
                     >
@@ -536,12 +549,15 @@ export default function WelcomeFlow() {
               ) : (
                 <>
                   <div className="space-y-2">
-                 
                     <h1 className="text-2xl sm:text-3xl font-black text-zinc-100">
-                      {formatWelcomeReligionQuestion(state.salutation, state.guestName)}
+                      {formatWelcomeReligionQuestion(
+                        state.salutation,
+                        state.guestName,
+                      )}
                     </h1>
                     <p className="text-sm text-zinc-400">
-                      لنخصّص واجهة التطبيق والأقسام المعروضة بما يناسبك، ويمكنك تغيير ذلك في أي وقت من الإعدادات.
+                      لنخصّص واجهة التطبيق والأقسام المعروضة بما يناسبك، ويمكنك
+                      تغيير ذلك في أي وقت من الإعدادات.
                     </p>
                   </div>
 
@@ -599,7 +615,9 @@ export default function WelcomeFlow() {
                       data-testid="welcome-complete-btn"
                       className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-sm shadow-lg shadow-emerald-600/25 transition-all cursor-pointer"
                     >
-                      <span>{saving ? "جاري الحفظ..." : "ابدأ يومك في أثـر"}</span>
+                      <span>
+                        {saving ? "جاري الحفظ..." : "ابدأ يومك في Tempo"}
+                      </span>
                       <ArrowLeft className="w-4 h-4" />
                     </button>
                   </div>
@@ -611,7 +629,8 @@ export default function WelcomeFlow() {
       </div>
 
       <p className="text-center text-[11px] text-zinc-500 mt-8 relative z-10">
-        بياناتك تُحفظ محلياً فوراً وتعمل دون اتصال، ويمكنك مزامنتها مع حسابك وقتما تشاء.
+        بياناتك تُحفظ محلياً فوراً وتعمل دون اتصال، ويمكنك مزامنتها مع حسابك
+        وقتما تشاء.
       </p>
     </div>
   );

@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, useMemo } from "react";
 import { useSearchParams, usePathname } from "next/navigation";
 import { useProgressRouter } from "@/hooks/useProgressRouter";
 import { useLocalSession } from "@/hooks/useLocalSession";
-import { useAthar } from "@/components/context/AtharContext";
+import { useTempo } from "@/components/context/TempoContext";
 import {
   addDaysToDateString,
   getLocalDateString,
@@ -20,10 +20,7 @@ function formatShortActiveDuration(seconds) {
   return formatDurationArabic(safe);
 }
 import { formatCurrency } from "@/lib/localization";
-import {
-  isIslamicFeatureVisible,
-  normalizeSalutation,
-} from "@/lib/onboarding";
+import { isIslamicFeatureVisible, normalizeSalutation } from "@/lib/onboarding";
 import {
   isRecordOlderThanSevenDays,
   recordRevisionIfOlderThanSevenDays,
@@ -93,7 +90,9 @@ function resolveTrackerSnapshotForDate(tracker, dateStr) {
   const versions = Array.isArray(tracker.versions) ? tracker.versions : [];
   if (versions.length === 0) return tracker;
 
-  const sorted = [...versions].sort((a, b) => a.versionNumber - b.versionNumber);
+  const sorted = [...versions].sort(
+    (a, b) => a.versionNumber - b.versionNumber,
+  );
   // Find latest version whose validFrom date <= dateStr (or latest validTo >= dateStr)
   let chosen = sorted[0];
   for (const v of sorted) {
@@ -123,7 +122,7 @@ export default function JournalClient({
   const router = useProgressRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const { userPreferences } = useAthar();
+  const { userPreferences } = useTempo();
   const {
     user: localUser,
     userId: sessionUserId,
@@ -140,10 +139,14 @@ export default function JournalClient({
 
   const urlDateParam = searchParams?.get("date");
   const validUrlDate =
-    urlDateParam && /^\d{4}-\d{2}-\d{2}$/.test(urlDateParam) ? urlDateParam : null;
+    urlDateParam && /^\d{4}-\d{2}-\d{2}$/.test(urlDateParam)
+      ? urlDateParam
+      : null;
 
   const todayStr = getLocalDateString(new Date(), effectiveTimezone);
-  const [fallbackDate, setFallbackDate] = useState(() => initialDate || todayStr);
+  const [fallbackDate, setFallbackDate] = useState(
+    () => initialDate || todayStr,
+  );
   const selectedDate = validUrlDate || fallbackDate;
 
   const navigateToDate = useCallback(
@@ -153,13 +156,15 @@ export default function JournalClient({
       params.set("date", nextDate);
       router.replace(`${pathname}?${params.toString()}`, { scroll: false });
     },
-    [pathname, router, searchParams]
+    [pathname, router, searchParams],
   );
 
   const [isLoading, setIsLoading] = useState(true);
   const [dayPayload, setDayPayload] = useState(null);
   const [expandedTaskKeys, setExpandedTaskKeys] = useState(() => new Set());
-  const [expandedRevisionKeys, setExpandedRevisionKeys] = useState(() => new Set());
+  const [expandedRevisionKeys, setExpandedRevisionKeys] = useState(
+    () => new Set(),
+  );
 
   // Edit modals with >7-day revision preservation
   const [editingTaskItem, setEditingTaskItem] = useState(null);
@@ -197,18 +202,24 @@ export default function JournalClient({
         dayNote,
         allRevisions,
       ] = await Promise.all([
-        localTaskSessionRepo.getByDate(effectiveUserId, selectedDate).catch(() => []),
+        localTaskSessionRepo
+          .getByDate(effectiveUserId, selectedDate)
+          .catch(() => []),
         localTaskRepo.getAllForUser(effectiveUserId, true).catch(() => []),
         localTrackerRepo.getAllForUser(effectiveUserId, true).catch(() => []),
         localEntryRepo.getByDate(effectiveUserId, selectedDate).catch(() => []),
         localLifeAreaRepo.getAllForUser(effectiveUserId, true).catch(() => []),
-        localPrayerRepo.getByDate(effectiveUserId, selectedDate).catch(() => []),
+        localPrayerRepo
+          .getByDate(effectiveUserId, selectedDate)
+          .catch(() => []),
         localDomainRepo.getGymWorkouts(effectiveUserId).catch(() => []),
         localDomainRepo.getMealEntries(effectiveUserId).catch(() => []),
         localDomainRepo.getExpenseEntries(effectiveUserId).catch(() => []),
         localAbstinenceRepo.getAllTrackers(effectiveUserId).catch(() => []),
         localAbstinenceRepo.getAllSessions(effectiveUserId).catch(() => []),
-        localNoteRepo.getByDate(effectiveUserId, selectedDate).catch(() => null),
+        localNoteRepo
+          .getByDate(effectiveUserId, selectedDate)
+          .catch(() => null),
         localRevisionRepo.getAllForUser(effectiveUserId).catch(() => []),
       ]);
 
@@ -242,14 +253,18 @@ export default function JournalClient({
         const combinedRevs = [
           ...(revisionMap.get(revKeyTask) || []),
           ...(revisionMap.get(revKeySession) || []),
-        ].sort((a, b) => new Date(b.editedAt).getTime() - new Date(a.editedAt).getTime());
+        ].sort(
+          (a, b) =>
+            new Date(b.editedAt).getTime() - new Date(a.editedAt).getTime(),
+        );
 
         achievementTasks.push({
           recordKey: sess.id,
           taskId: sess.taskId,
           sessionId: sess.id,
           title: sess.taskTitleSnapshot || liveTask?.title || "مهمة منجزة",
-          description: sess.taskDescriptionSnapshot ?? liveTask?.description ?? null,
+          description:
+            sess.taskDescriptionSnapshot ?? liveTask?.description ?? null,
           notes: sess.notes ?? null,
           status: sess.status,
           completionSource: sess.completionSource,
@@ -276,7 +291,9 @@ export default function JournalClient({
           : t.dueDate || "";
         if (completedLocal !== selectedDate) continue;
 
-        const areaName = t.lifeAreaId ? areaMap.get(t.lifeAreaId)?.name || "المهام" : "المهام";
+        const areaName = t.lifeAreaId
+          ? areaMap.get(t.lifeAreaId)?.name || "المهام"
+          : "المهام";
         const combinedRevs = revisionMap.get(`task:${t.id}`) || [];
 
         achievementTasks.push({
@@ -320,8 +337,14 @@ export default function JournalClient({
       for (const rawTracker of allTrackers) {
         const tEntries = entriesByTracker.get(rawTracker.id) || [];
         if (tEntries.length === 0) continue;
-        const snapshotTracker = resolveTrackerSnapshotForDate(rawTracker, selectedDate);
-        const progress = evaluateTrackerProgressForDate(snapshotTracker, tEntries);
+        const snapshotTracker = resolveTrackerSnapshotForDate(
+          rawTracker,
+          selectedDate,
+        );
+        const progress = evaluateTrackerProgressForDate(
+          snapshotTracker,
+          tEntries,
+        );
         // Show only trackers with actual positive activity/completion logged
         const hasPositiveRecord =
           progress.isCompleted ||
@@ -330,7 +353,7 @@ export default function JournalClient({
         if (!hasPositiveRecord) continue;
 
         const entryRevs = tEntries.flatMap(
-          (e) => revisionMap.get(`tracker_entry:${e.id}`) || []
+          (e) => revisionMap.get(`tracker_entry:${e.id}`) || [],
         );
 
         habitRecords.push({
@@ -353,7 +376,8 @@ export default function JournalClient({
         }
       }
       const completedPrayers = Array.from(prayerByKey.values()).sort(
-        (a, b) => prayerOrder.indexOf(a.prayerKey) - prayerOrder.indexOf(b.prayerKey)
+        (a, b) =>
+          prayerOrder.indexOf(a.prayerKey) - prayerOrder.indexOf(b.prayerKey),
       );
 
       const gymToday = allGym.filter((g) => g.date === selectedDate);
@@ -373,7 +397,7 @@ export default function JournalClient({
 
       setDayPayload({
         taskCategories: Array.from(taskCategoriesMap.entries()).map(
-          ([categoryName, items]) => ({ categoryName, items })
+          ([categoryName, items]) => ({ categoryName, items }),
         ),
         habits: habitRecords,
         prayers: completedPrayers,
@@ -381,7 +405,10 @@ export default function JournalClient({
         meals: mealsToday,
         expenses: expensesToday,
         abstinence: absRecords,
-        dailyNote: dayNote && dayNote.content?.trim() ? { ...dayNote, revisions: noteRevs } : null,
+        dailyNote:
+          dayNote && dayNote.content?.trim()
+            ? { ...dayNote, revisions: noteRevs }
+            : null,
       });
     } finally {
       setIsLoading(false);
@@ -394,18 +421,18 @@ export default function JournalClient({
       if (active) void loadDayData();
     });
     const refresh = () => void loadDayData();
-    window.addEventListener("athar_data_synced", refresh);
-    window.addEventListener("athar_tasks_updated", refresh);
-    window.addEventListener("athar_task_sessions_updated", refresh);
-    window.addEventListener("athar_revisions_updated", refresh);
-    window.addEventListener("athar_prayers_updated", refresh);
+    window.addEventListener("tempo_data_synced", refresh);
+    window.addEventListener("tempo_tasks_updated", refresh);
+    window.addEventListener("tempo_task_sessions_updated", refresh);
+    window.addEventListener("tempo_revisions_updated", refresh);
+    window.addEventListener("tempo_prayers_updated", refresh);
     return () => {
       active = false;
-      window.removeEventListener("athar_data_synced", refresh);
-      window.removeEventListener("athar_tasks_updated", refresh);
-      window.removeEventListener("athar_task_sessions_updated", refresh);
-      window.removeEventListener("athar_revisions_updated", refresh);
-      window.removeEventListener("athar_prayers_updated", refresh);
+      window.removeEventListener("tempo_data_synced", refresh);
+      window.removeEventListener("tempo_tasks_updated", refresh);
+      window.removeEventListener("tempo_task_sessions_updated", refresh);
+      window.removeEventListener("tempo_revisions_updated", refresh);
+      window.removeEventListener("tempo_prayers_updated", refresh);
     };
   }, [loadDayData]);
 
@@ -442,7 +469,9 @@ export default function JournalClient({
     const editorIdentity = localUser?.name || effectiveUserId;
 
     if (editingTaskItem.sessionId) {
-      const prevSess = await localTaskSessionRepo.getById(editingTaskItem.sessionId);
+      const prevSess = await localTaskSessionRepo.getById(
+        editingTaskItem.sessionId,
+      );
       if (prevSess) {
         const nextSess = {
           ...prevSess,
@@ -597,17 +626,20 @@ export default function JournalClient({
 
   const hasAnyAchievement = Boolean(
     dayPayload &&
-      (dayPayload.taskCategories.length > 0 ||
-        dayPayload.habits.length > 0 ||
-        dayPayload.prayers.length > 0 ||
-        dayPayload.gym.length > 0 ||
-        dayPayload.meals.length > 0 ||
-        dayPayload.expenses.length > 0 ||
-        dayPayload.abstinence.length > 0 ||
-        dayPayload.dailyNote)
+    (dayPayload.taskCategories.length > 0 ||
+      dayPayload.habits.length > 0 ||
+      dayPayload.prayers.length > 0 ||
+      dayPayload.gym.length > 0 ||
+      dayPayload.meals.length > 0 ||
+      dayPayload.expenses.length > 0 ||
+      dayPayload.abstinence.length > 0 ||
+      dayPayload.dailyNote),
   );
 
-  const isDateOlderThan7 = isRecordOlderThanSevenDays(selectedDate, effectiveTimezone);
+  const isDateOlderThan7 = isRecordOlderThanSevenDays(
+    selectedDate,
+    effectiveTimezone,
+  );
   const isTodaySelected = selectedDate === todayStr;
 
   const openPrayerModal = (prayer) => {
@@ -644,9 +676,9 @@ export default function JournalClient({
     }
     if (typeof window !== "undefined") {
       window.dispatchEvent(
-        new CustomEvent("athar_prayers_updated", {
+        new CustomEvent("tempo_prayers_updated", {
           detail: { userId: effectiveUserId, dateStr: selectedDate },
-        })
+        }),
       );
     }
   };
@@ -671,10 +703,10 @@ export default function JournalClient({
         ? {
             ...prev,
             prayers: prev.prayers.map((item) =>
-              item.prayerKey === updatedRecord.prayerKey ? updatedRecord : item
+              item.prayerKey === updatedRecord.prayerKey ? updatedRecord : item,
             ),
           }
-        : prev
+        : prev,
     );
     setActivePrayerModal(null);
     await persistPrayerUpdate(updatedRecord);
@@ -696,10 +728,10 @@ export default function JournalClient({
         ? {
             ...prev,
             prayers: prev.prayers.filter(
-              (item) => item.prayerKey !== updatedRecord.prayerKey
+              (item) => item.prayerKey !== updatedRecord.prayerKey,
             ),
           }
-        : prev
+        : prev,
     );
     if (activePrayerModal?.prayerKey === updatedRecord.prayerKey) {
       setActivePrayerModal(null);
@@ -725,7 +757,9 @@ export default function JournalClient({
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => navigateToDate(addDaysToDateString(selectedDate, -1))}
+            onClick={() =>
+              navigateToDate(addDaysToDateString(selectedDate, -1))
+            }
             className="p-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 cursor-pointer"
             aria-label="اليوم السابق"
           >
@@ -833,8 +867,22 @@ export default function JournalClient({
                     strokeLinecap="round"
                   />
                   {/* Blank checklist lines */}
-                  <rect x="80" y="96" width="60" height="5" rx="2.5" fill="#27272a" />
-                  <rect x="88" y="108" width="44" height="5" rx="2.5" fill="#27272a" />
+                  <rect
+                    x="80"
+                    y="96"
+                    width="60"
+                    height="5"
+                    rx="2.5"
+                    fill="#27272a"
+                  />
+                  <rect
+                    x="88"
+                    y="108"
+                    width="44"
+                    height="5"
+                    rx="2.5"
+                    fill="#27272a"
+                  />
                   {/* Floating "0%" / Empty Status Pill (404-style badge) */}
                   <g transform="translate(136 22) rotate(8)">
                     <rect
@@ -861,7 +909,13 @@ export default function JournalClient({
                   </g>
                   {/* Little floating sparkles/dots */}
                   <circle cx="44" cy="52" r="3" fill="#3f3f46" />
-                  <circle cx="176" cy="96" r="2.5" fill="#6366f1" fillOpacity="0.6" />
+                  <circle
+                    cx="176"
+                    cy="96"
+                    r="2.5"
+                    fill="#6366f1"
+                    fillOpacity="0.6"
+                  />
                   <path
                     d="M46 96L52 102M52 96L46 102"
                     stroke="#52525b"
@@ -876,7 +930,8 @@ export default function JournalClient({
                   {emptyHeadline}
                 </p>
                 <p className="text-xs text-zinc-500 max-w-md mx-auto leading-relaxed">
-                  عند إتمام المهام أو العادات أو الأنشطة سيظهر حصادك مصنفاً هنا تلقائياً.
+                  عند إتمام المهام أو العادات أو الأنشطة سيظهر حصادك مصنفاً هنا
+                  تلقائياً.
                 </p>
               </div>
             </div>
@@ -975,7 +1030,10 @@ export default function JournalClient({
                               </span>
                               <span className="font-mono text-zinc-200">
                                 {item.startedAt
-                                  ? formatArabicDateTime(item.startedAt, effectiveTimezone).fullStr
+                                  ? formatArabicDateTime(
+                                      item.startedAt,
+                                      effectiveTimezone,
+                                    ).fullStr
                                   : "غير مسجل"}
                               </span>
                             </div>
@@ -986,7 +1044,10 @@ export default function JournalClient({
                               </span>
                               <span className="font-mono text-zinc-200">
                                 {item.endedAt
-                                  ? formatArabicDateTime(item.endedAt, effectiveTimezone).fullStr
+                                  ? formatArabicDateTime(
+                                      item.endedAt,
+                                      effectiveTimezone,
+                                    ).fullStr
                                   : "—"}
                               </span>
                             </div>
@@ -998,7 +1059,9 @@ export default function JournalClient({
                               <span>
                                 المدة الفعلية:{" "}
                                 {item.durationSeconds !== null
-                                  ? formatShortActiveDuration(item.durationSeconds)
+                                  ? formatShortActiveDuration(
+                                      item.durationSeconds,
+                                    )
                                   : "غير متتبعة"}
                               </span>
                             </span>
@@ -1038,7 +1101,9 @@ export default function JournalClient({
                                     />
                                     <span
                                       className={
-                                        st.completed ? "text-zinc-300" : "text-zinc-500"
+                                        st.completed
+                                          ? "text-zinc-300"
+                                          : "text-zinc-500"
                                       }
                                     >
                                       {st.title}
@@ -1053,7 +1118,9 @@ export default function JournalClient({
                             <div className="pt-1">
                               <button
                                 type="button"
-                                onClick={() => toggleExpandRevisions(item.recordKey)}
+                                onClick={() =>
+                                  toggleExpandRevisions(item.recordKey)
+                                }
                                 className="inline-flex items-center gap-1.5 text-[11px] font-bold text-amber-300 hover:text-amber-200 cursor-pointer"
                               >
                                 <History className="w-3.5 h-3.5" />
@@ -1069,9 +1136,16 @@ export default function JournalClient({
                                       className="p-2.5 rounded-xl bg-amber-950/20 border border-amber-500/20 text-[11px] space-y-1"
                                     >
                                       <div className="flex items-center justify-between text-amber-300">
-                                        <span>تعديل رقم {rev.revisionNumber}</span>
+                                        <span>
+                                          تعديل رقم {rev.revisionNumber}
+                                        </span>
                                         <span className="font-mono">
-                                          {formatArabicDateTime(rev.editedAt, effectiveTimezone).fullStr}
+                                          {
+                                            formatArabicDateTime(
+                                              rev.editedAt,
+                                              effectiveTimezone,
+                                            ).fullStr
+                                          }
                                         </span>
                                       </div>
                                       <div className="text-zinc-400">
@@ -1101,12 +1175,16 @@ export default function JournalClient({
                             >
                               <Pencil className="w-3 h-3" />
                               <span>
-                                {isDateOlderThan7 ? "تعديل (يحفظ النسخة)" : "تعديل"}
+                                {isDateOlderThan7
+                                  ? "تعديل (يحفظ النسخة)"
+                                  : "تعديل"}
                               </span>
                             </button>
                             <button
                               type="button"
-                              onClick={() => setDeleteTaskCandidateId(item.taskId)}
+                              onClick={() =>
+                                setDeleteTaskCandidateId(item.taskId)
+                              }
                               className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-950/30 hover:bg-rose-900/40 border border-rose-500/25 text-rose-300 text-[11px] cursor-pointer"
                             >
                               <Trash2 className="w-3 h-3" />
@@ -1168,7 +1246,12 @@ export default function JournalClient({
 
                       {latestEntry?.occurredAt && (
                         <span className="text-[11px] font-mono text-zinc-500">
-                          {formatArabicDateTime(latestEntry.occurredAt, effectiveTimezone).timeStr}
+                          {
+                            formatArabicDateTime(
+                              latestEntry.occurredAt,
+                              effectiveTimezone,
+                            ).timeStr
+                          }
                         </span>
                       )}
                     </div>
@@ -1203,7 +1286,9 @@ export default function JournalClient({
                       </span>
                       <span className="text-[11px] text-zinc-400 block truncate">
                         {[
-                          p.location ? LOCATION_AR[p.location] || p.location : null,
+                          p.location
+                            ? LOCATION_AR[p.location] || p.location
+                            : null,
                           p.withSunnah ? "مع السنة" : null,
                           p.notes || null,
                         ]
@@ -1224,8 +1309,16 @@ export default function JournalClient({
                       <button
                         type="button"
                         onClick={() => openPrayerModal(p)}
-                        title={isTodaySelected ? "تعديل تفاصيل الصلاة" : "عرض تفاصيل الصلاة"}
-                        aria-label={isTodaySelected ? "تعديل تفاصيل الصلاة" : "عرض تفاصيل الصلاة"}
+                        title={
+                          isTodaySelected
+                            ? "تعديل تفاصيل الصلاة"
+                            : "عرض تفاصيل الصلاة"
+                        }
+                        aria-label={
+                          isTodaySelected
+                            ? "تعديل تفاصيل الصلاة"
+                            : "عرض تفاصيل الصلاة"
+                        }
                         className={`rounded-lg bg-zinc-800/80 hover:bg-zinc-700 text-zinc-300 transition-colors cursor-pointer ${
                           isTodaySelected
                             ? "p-1.5"
@@ -1281,7 +1374,13 @@ export default function JournalClient({
                         {g.title}
                       </span>
                       <span className="text-zinc-400 text-[11px]">
-                        {[g.muscleGroup, g.durationMinutes ? `${g.durationMinutes} دقيقة` : null, g.notes]
+                        {[
+                          g.muscleGroup,
+                          g.durationMinutes
+                            ? `${g.durationMinutes} دقيقة`
+                            : null,
+                          g.notes,
+                        ]
                           .filter(Boolean)
                           .join(" • ")}
                       </span>
@@ -1349,7 +1448,7 @@ export default function JournalClient({
                       {ex.type === "income" ? "+" : "-"}
                       {formatCurrency(
                         ex.amount,
-                        ex.currency || userPreferences?.currency || "EGP"
+                        ex.currency || userPreferences?.currency || "EGP",
                       )}
                     </span>
                   </div>
@@ -1401,7 +1500,9 @@ export default function JournalClient({
                 <div className="space-y-1.5 pt-2 border-t border-zinc-800/60">
                   <span className="text-[11px] font-bold text-amber-300 flex items-center gap-1">
                     <History className="w-3.5 h-3.5" />
-                    <span>سجل التعديلات ({dayPayload.dailyNote.revisions.length})</span>
+                    <span>
+                      سجل التعديلات ({dayPayload.dailyNote.revisions.length})
+                    </span>
                   </span>
                   {dayPayload.dailyNote.revisions.map((rev) => (
                     <div
@@ -1409,7 +1510,11 @@ export default function JournalClient({
                       className="p-2 rounded-xl bg-amber-950/20 border border-amber-500/20 text-[11px] text-zinc-300"
                     >
                       السابق: {rev.previousValues?.content || "—"} (
-                      {formatArabicDateTime(rev.editedAt, effectiveTimezone).fullStr})
+                      {
+                        formatArabicDateTime(rev.editedAt, effectiveTimezone)
+                          .fullStr
+                      }
+                      )
                     </div>
                   ))}
                 </div>
@@ -1431,9 +1536,14 @@ export default function JournalClient({
           }
           maxWidth="md"
         >
-          <form onSubmit={handleSaveTaskRevisionEdit} className="space-y-4 text-right text-xs">
+          <form
+            onSubmit={handleSaveTaskRevisionEdit}
+            className="space-y-4 text-right text-xs"
+          >
             <div className="space-y-1.5">
-              <label className="font-bold text-zinc-300 block">عنوان المهمة</label>
+              <label className="font-bold text-zinc-300 block">
+                عنوان المهمة
+              </label>
               <input
                 type="text"
                 required
@@ -1443,7 +1553,9 @@ export default function JournalClient({
               />
             </div>
             <div className="space-y-1.5">
-              <label className="font-bold text-zinc-300 block">الوصف / الملاحظات</label>
+              <label className="font-bold text-zinc-300 block">
+                الوصف / الملاحظات
+              </label>
               <textarea
                 rows={3}
                 value={editTaskNotes}
@@ -1489,10 +1601,15 @@ export default function JournalClient({
         <Modal
           isOpen={true}
           onClose={() => setEditingNoteModal(false)}
-          title={isDateOlderThan7 ? "تعديل التأمل (مع حفظ المراجعة)" : "تعديل التأمل"}
+          title={
+            isDateOlderThan7 ? "تعديل التأمل (مع حفظ المراجعة)" : "تعديل التأمل"
+          }
           maxWidth="md"
         >
-          <form onSubmit={handleSaveHistoricalNoteEdit} className="space-y-4 text-right text-xs">
+          <form
+            onSubmit={handleSaveHistoricalNoteEdit}
+            className="space-y-4 text-right text-xs"
+          >
             <div className="space-y-1.5">
               <label className="font-bold text-zinc-300 block">العنوان</label>
               <input
@@ -1550,7 +1667,7 @@ export default function JournalClient({
                 {activePrayerModal.completedAt
                   ? new Date(activePrayerModal.completedAt).toLocaleTimeString(
                       "ar-EG",
-                      { hour: "2-digit", minute: "2-digit" }
+                      { hour: "2-digit", minute: "2-digit" },
                     )
                   : "—"}
               </span>
@@ -1623,7 +1740,9 @@ export default function JournalClient({
                 <div className="flex items-center gap-2 pt-2 border-t border-zinc-800/80">
                   <button
                     type="button"
-                    onClick={() => handleUndoPrayerCompletion(activePrayerModal)}
+                    onClick={() =>
+                      handleUndoPrayerCompletion(activePrayerModal)
+                    }
                     className="px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 text-rose-300 font-semibold transition-colors cursor-pointer"
                   >
                     تراجع عن الإتمام
@@ -1679,7 +1798,7 @@ export default function JournalClient({
           onConfirm={async () => {
             await permanentlyDeleteTaskLocalCascade(
               deleteTaskCandidateId,
-              effectiveUserId
+              effectiveUserId,
             );
             setDeleteTaskCandidateId(null);
             await loadDayData();

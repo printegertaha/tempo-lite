@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useAthar } from "@/components/context/AtharContext";
+import { useTempo } from "@/components/context/TempoContext";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import DatePickerField from "@/components/ui/DatePickerField";
 import NutritionProfileModal from "@/components/nutrition/NutritionProfileModal";
@@ -31,13 +31,28 @@ const OFF_PLAN_REASONS = [
 ];
 
 const MEAL_TYPE_META = {
-  breakfast: { label: "إفطار", badgeClass: "text-amber-300 bg-amber-500/10 border-amber-500/20" },
-  lunch: { label: "غداء", badgeClass: "text-orange-300 bg-orange-500/10 border-orange-500/20" },
-  dinner: { label: "عشاء", badgeClass: "text-indigo-300 bg-indigo-500/10 border-indigo-500/20" },
-  snacks: { label: "سناك", badgeClass: "text-lime-300 bg-lime-500/10 border-lime-500/20" },
+  breakfast: {
+    label: "إفطار",
+    badgeClass: "text-amber-300 bg-amber-500/10 border-amber-500/20",
+  },
+  lunch: {
+    label: "غداء",
+    badgeClass: "text-orange-300 bg-orange-500/10 border-orange-500/20",
+  },
+  dinner: {
+    label: "عشاء",
+    badgeClass: "text-indigo-300 bg-indigo-500/10 border-indigo-500/20",
+  },
+  snacks: {
+    label: "سناك",
+    badgeClass: "text-lime-300 bg-lime-500/10 border-lime-500/20",
+  },
 };
 
-export default function NutritionSection({ subSection = "log", onSelectSubSection }) {
+export default function NutritionSection({
+  subSection = "log",
+  onSelectSubSection,
+}) {
   const {
     nutritionData,
     gymData,
@@ -55,7 +70,7 @@ export default function NutritionSection({ subSection = "log", onSelectSubSectio
     saveFavoriteMeals,
     saveCustomFoods,
     saveNutritionDayStatus,
-  } = useAthar();
+  } = useTempo();
 
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [mealModalState, setMealModalState] = useState({
@@ -86,7 +101,9 @@ export default function NutritionSection({ subSection = "log", onSelectSubSectio
   } = nutritionData;
 
   const isToday = activeDate === todayDate;
-  const latestGymWeight = Array.isArray(gymData?.bodyWeights) ? gymData.bodyWeights[0] || null : null;
+  const latestGymWeight = Array.isArray(gymData?.bodyWeights)
+    ? gymData.bodyWeights[0] || null
+    : null;
 
   const dailySummary = useMemo(
     () =>
@@ -95,7 +112,7 @@ export default function NutritionSection({ subSection = "log", onSelectSubSectio
         plannedMeals: nutritionPlans || [],
         actualMeals: meals || [],
       }),
-    [dailyTargets, nutritionPlans, meals]
+    [dailyTargets, nutritionPlans, meals],
   );
 
   const handleMealModalSubmit = (mealObj) => {
@@ -121,7 +138,9 @@ export default function NutritionSection({ subSection = "log", onSelectSubSectio
       <div className="py-16 flex items-center justify-center">
         <div className="p-8 rounded-3xl bg-[#0c0e17]/90 border border-zinc-800/80 text-center space-y-3 max-w-sm w-full">
           <div className="mx-auto w-10 h-10 rounded-full border-2 border-teal-500 border-t-transparent animate-spin" />
-          <p className="text-xs font-semibold text-zinc-400">جاري تحميل بيانات التغذية...</p>
+          <p className="text-xs font-semibold text-zinc-400">
+            جاري تحميل بيانات التغذية...
+          </p>
         </div>
       </div>
     );
@@ -133,9 +152,12 @@ export default function NutritionSection({ subSection = "log", onSelectSubSectio
         <div className="p-8 rounded-3xl bg-[#0c0e17]/90 border border-rose-500/30 text-center space-y-4 max-w-md w-full">
           <AlertCircle className="w-8 h-8 text-rose-400 mx-auto" />
           <div className="space-y-1">
-            <h2 className="text-sm font-bold text-zinc-100">تعذر تحميل بيانات التغذية مؤقتاً</h2>
+            <h2 className="text-sm font-bold text-zinc-100">
+              تعذر تحميل بيانات التغذية مؤقتاً
+            </h2>
             <p className="text-xs text-zinc-400">
-              حدث خطأ مؤقت أثناء قراءة التخزين المحلي. أعد المحاولة دون فقدان بياناتك.
+              حدث خطأ مؤقت أثناء قراءة التخزين المحلي. أعد المحاولة دون فقدان
+              بياناتك.
             </p>
           </div>
           <button
@@ -249,7 +271,9 @@ export default function NutritionSection({ subSection = "log", onSelectSubSectio
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-lg sm:text-xl font-black text-zinc-100">متابعة وتسجيل الأكل</h2>
+              <h2 className="text-lg sm:text-xl font-black text-zinc-100">
+                متابعة وتسجيل الأكل
+              </h2>
               <span className="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-teal-500/15 text-teal-300 border border-teal-500/25">
                 {isToday ? "اليوم" : activeDate}
               </span>
@@ -288,7 +312,9 @@ export default function NutritionSection({ subSection = "log", onSelectSubSectio
               }`}
             >
               <Compass className="w-3.5 h-3.5" />
-              <span>{dayStatus?.offPlan ? "خارج الخطة" : "اليوم خارج خطتي"}</span>
+              <span>
+                {dayStatus?.offPlan ? "خارج الخطة" : "اليوم خارج خطتي"}
+              </span>
             </button>
           )}
 
@@ -296,7 +322,11 @@ export default function NutritionSection({ subSection = "log", onSelectSubSectio
             <button
               type="button"
               onClick={() =>
-                setMealModalState({ isOpen: true, mode: "log", initialMeal: null })
+                setMealModalState({
+                  isOpen: true,
+                  mode: "log",
+                  initialMeal: null,
+                })
               }
               className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold shadow-lg shadow-teal-600/30 transition-all cursor-pointer"
             >
@@ -334,7 +364,10 @@ export default function NutritionSection({ subSection = "log", onSelectSubSectio
                 <button
                   type="button"
                   onClick={() => {
-                    void saveNutritionDayStatus(activeDate, { offPlan: false, reason: "" });
+                    void saveNutritionDayStatus(activeDate, {
+                      offPlan: false,
+                      reason: "",
+                    });
                     setShowOffPlanEditor(false);
                   }}
                   className="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-bold cursor-pointer"
@@ -426,7 +459,11 @@ export default function NutritionSection({ subSection = "log", onSelectSubSectio
               <button
                 type="button"
                 onClick={() =>
-                  setMealModalState({ isOpen: true, mode: "log", initialMeal: null })
+                  setMealModalState({
+                    isOpen: true,
+                    mode: "log",
+                    initialMeal: null,
+                  })
                 }
                 className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold cursor-pointer"
               >
@@ -442,7 +479,9 @@ export default function NutritionSection({ subSection = "log", onSelectSubSectio
           {hasPlanForDay && !dayStatus?.offPlan && (
             <div className="p-5 rounded-3xl bg-[#0c0e17]/90 border border-zinc-800/80 shadow-xl space-y-3">
               <div className="flex items-center justify-between gap-2 text-xs">
-                <span className="font-bold text-zinc-200">وجبات خطتك للنهارده</span>
+                <span className="font-bold text-zinc-200">
+                  وجبات خطتك للنهارده
+                </span>
                 <button
                   type="button"
                   onClick={() => onSelectSubSection?.("diet")}
@@ -462,7 +501,9 @@ export default function NutritionSection({ subSection = "log", onSelectSubSectio
                     >
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5">
-                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded border shrink-0 ${mt.badgeClass}`}>
+                          <span
+                            className={`text-[10px] font-bold px-2 py-0.5 rounded border shrink-0 ${mt.badgeClass}`}
+                          >
                             {mt.label}
                           </span>
                           <span className="text-xs font-bold text-zinc-100 truncate">
@@ -470,7 +511,8 @@ export default function NutritionSection({ subSection = "log", onSelectSubSectio
                           </span>
                         </div>
                         <div className="text-[11px] font-mono text-zinc-400 mt-1">
-                          {p.calories} kcal · ب:{p.protein} · ك:{p.carbs} · د:{p.fat}
+                          {p.calories} kcal · ب:{p.protein} · ك:{p.carbs} · د:
+                          {p.fat}
                         </div>
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
@@ -495,7 +537,11 @@ export default function NutritionSection({ subSection = "log", onSelectSubSectio
                                 setMealModalState({
                                   isOpen: true,
                                   mode: "log",
-                                  initialMeal: { ...p, id: undefined, sourcePlanId: p.id },
+                                  initialMeal: {
+                                    ...p,
+                                    id: undefined,
+                                    sourcePlanId: p.id,
+                                  },
                                 })
                               }
                               className="px-2 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 text-[11px] font-bold cursor-pointer"
@@ -516,11 +562,14 @@ export default function NutritionSection({ subSection = "log", onSelectSubSectio
           <div className="p-6 rounded-3xl bg-[#0c0e17]/90 border border-zinc-800/80 shadow-xl space-y-4">
             <div className="flex items-center justify-between gap-2 pb-3 border-b border-zinc-800">
               <h3 className="text-sm font-bold text-zinc-100">
-                {isToday ? `الوجبات المسجلة اليوم (${meals.length})` : `الوجبات المسجلة ليوم ${activeDate} (${meals.length})`}
+                {isToday
+                  ? `الوجبات المسجلة اليوم (${meals.length})`
+                  : `الوجبات المسجلة ليوم ${activeDate} (${meals.length})`}
               </h3>
               {meals.length > 0 && (
                 <span className="text-xs font-mono text-zinc-400">
-                  الإجمالي: <b className="text-amber-400">{todayLogged.calories} kcal</b>
+                  الإجمالي:{" "}
+                  <b className="text-amber-400">{todayLogged.calories} kcal</b>
                 </span>
               )}
             </div>
@@ -536,7 +585,11 @@ export default function NutritionSection({ subSection = "log", onSelectSubSectio
                   <button
                     type="button"
                     onClick={() =>
-                      setMealModalState({ isOpen: true, mode: "log", initialMeal: null })
+                      setMealModalState({
+                        isOpen: true,
+                        mode: "log",
+                        initialMeal: null,
+                      })
                     }
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold cursor-pointer"
                   >
@@ -549,9 +602,13 @@ export default function NutritionSection({ subSection = "log", onSelectSubSectio
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {meals.map((meal) => {
                   const itemsList = Array.isArray(meal.items) ? meal.items : [];
-                  const mt = MEAL_TYPE_META[meal.mealType] || MEAL_TYPE_META.lunch;
+                  const mt =
+                    MEAL_TYPE_META[meal.mealType] || MEAL_TYPE_META.lunch;
                   return (
-                    <div key={meal.id} className="p-4 rounded-2xl bg-zinc-900/50 border border-zinc-800 flex flex-col justify-between">
+                    <div
+                      key={meal.id}
+                      className="p-4 rounded-2xl bg-zinc-900/50 border border-zinc-800 flex flex-col justify-between"
+                    >
                       <div>
                         <div className="flex items-center justify-between gap-2 mb-2">
                           <div className="flex items-center gap-2 min-w-0">
@@ -560,15 +617,21 @@ export default function NutritionSection({ subSection = "log", onSelectSubSectio
                                 {meal.time}
                               </span>
                             )}
-                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded border shrink-0 ${mt.badgeClass}`}>
+                            <span
+                              className={`text-[10px] font-bold px-2 py-0.5 rounded border shrink-0 ${mt.badgeClass}`}
+                            >
                               {mt.label}
                             </span>
                             {meal.isEstimated && (
                               <span className="text-[10px] font-bold px-2 py-0.5 rounded border bg-amber-500/15 text-amber-300 border-amber-500/30 shrink-0">
-                                {meal.entrySource === "restaurant" ? "مطعم · تقدير تقريبي" : "تقدير تقريبي"}
+                                {meal.entrySource === "restaurant"
+                                  ? "مطعم · تقدير تقريبي"
+                                  : "تقدير تقريبي"}
                               </span>
                             )}
-                            <h4 className="text-sm font-bold text-zinc-100 truncate">{meal.name || meal.title}</h4>
+                            <h4 className="text-sm font-bold text-zinc-100 truncate">
+                              {meal.name || meal.title}
+                            </h4>
                           </div>
                           <div className="flex items-center gap-1 shrink-0">
                             <span className="px-2 py-0.5 rounded-lg text-xs font-mono font-bold bg-zinc-800 text-zinc-200">
@@ -577,7 +640,11 @@ export default function NutritionSection({ subSection = "log", onSelectSubSectio
                             <button
                               type="button"
                               onClick={() =>
-                                setMealModalState({ isOpen: true, mode: "edit", initialMeal: meal })
+                                setMealModalState({
+                                  isOpen: true,
+                                  mode: "edit",
+                                  initialMeal: meal,
+                                })
                               }
                               className="p-1.5 rounded-lg text-zinc-400 hover:text-teal-300 hover:bg-zinc-800 cursor-pointer"
                               aria-label={`تعديل ${meal.name || meal.title}`}
@@ -601,15 +668,21 @@ export default function NutritionSection({ subSection = "log", onSelectSubSectio
                               typeof item === "string" ? (
                                 <li key={idx}>{item}</li>
                               ) : (
-                                <li key={item.id || idx} className="flex flex-wrap items-center justify-between gap-1">
+                                <li
+                                  key={item.id || idx}
+                                  className="flex flex-wrap items-center justify-between gap-1"
+                                >
                                   <span>
-                                    {item.nameAr} — <b className="font-mono text-teal-300">{item.grams} جم</b>
+                                    {item.nameAr} —{" "}
+                                    <b className="font-mono text-teal-300">
+                                      {item.grams} جم
+                                    </b>
                                   </span>
                                   <span className="text-[10px] font-mono text-zinc-500">
                                     {item.calories} kcal
                                   </span>
                                 </li>
-                              )
+                              ),
                             )}
                           </ul>
                         )}
@@ -622,9 +695,16 @@ export default function NutritionSection({ subSection = "log", onSelectSubSectio
                       </div>
 
                       <div className="pt-2.5 border-t border-zinc-850 flex items-center justify-between text-[11px] font-mono text-zinc-400">
-                        <span>ب: <b className="text-emerald-400">{meal.protein} جم</b></span>
-                        <span>ك: <b className="text-cyan-400">{meal.carbs} جم</b></span>
-                        <span>د: <b className="text-orange-400">{meal.fat} جم</b></span>
+                        <span>
+                          ب:{" "}
+                          <b className="text-emerald-400">{meal.protein} جم</b>
+                        </span>
+                        <span>
+                          ك: <b className="text-cyan-400">{meal.carbs} جم</b>
+                        </span>
+                        <span>
+                          د: <b className="text-orange-400">{meal.fat} جم</b>
+                        </span>
                       </div>
                     </div>
                   );
@@ -638,7 +718,9 @@ export default function NutritionSection({ subSection = "log", onSelectSubSectio
       {/* Modals */}
       <MealBuilderModal
         isOpen={mealModalState.isOpen}
-        onClose={() => setMealModalState({ isOpen: false, mode: "log", initialMeal: null })}
+        onClose={() =>
+          setMealModalState({ isOpen: false, mode: "log", initialMeal: null })
+        }
         mode={mealModalState.mode}
         initialMeal={mealModalState.initialMeal}
         dailyLogged={todayLogged}

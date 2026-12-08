@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { useAthar } from "@/components/context/AtharContext";
+import { useTempo } from "@/components/context/TempoContext";
 import {
   Wallet,
   Plus,
@@ -32,11 +32,22 @@ const EXPENSE_CATEGORIES = [
   "عام",
 ];
 
-const INCOME_CATEGORIES = ["راتب", "عمل حر ومشاريع", "استثمار", "هدية / دخل آخر"];
+const INCOME_CATEGORIES = [
+  "راتب",
+  "عمل حر ومشاريع",
+  "استثمار",
+  "هدية / دخل آخر",
+];
 
 export default function ExpensesPage() {
-  const { expensesData, addExpense, deleteExpense, userPreferences, updatePreferences, showToast } =
-    useAthar();
+  const {
+    expensesData,
+    addExpense,
+    deleteExpense,
+    userPreferences,
+    updatePreferences,
+    showToast,
+  } = useTempo();
   const preferredCurrency = userPreferences?.currency || "EGP";
   const preferredCurrencyDef = getCurrencyDefinition(preferredCurrency);
   const monthlySalary = Number(userPreferences?.monthlySalary || 0);
@@ -56,7 +67,7 @@ export default function ExpensesPage() {
 
   const transactions = useMemo(
     () => expensesData?.transactions || [],
-    [expensesData?.transactions]
+    [expensesData?.transactions],
   );
   const monthlyBudget = Number(expensesData?.monthlyBudget || 0);
 
@@ -77,7 +88,7 @@ export default function ExpensesPage() {
         numeric > 0
           ? `تم حفظ الراتب الشهري (${formatCurrency(numeric, preferredCurrency)}) بنجاح`
           : "تم مسح قيمة الراتب الشهري",
-        "success"
+        "success",
       );
     } finally {
       setSavingSalary(false);
@@ -98,7 +109,12 @@ export default function ExpensesPage() {
   const handleSubmit = (e) => {
     e.preventDefault();
     const numericAmount = Number(form.amount);
-    if (!form.title.trim() || !Number.isFinite(numericAmount) || numericAmount <= 0) return;
+    if (
+      !form.title.trim() ||
+      !Number.isFinite(numericAmount) ||
+      numericAmount <= 0
+    )
+      return;
 
     addExpense({
       title: form.title.trim(),
@@ -121,7 +137,7 @@ export default function ExpensesPage() {
   const summary = useMemo(() => {
     const now = new Date();
     const todayPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(
-      now.getDate()
+      now.getDate(),
     ).padStart(2, "0")}`;
     const monthPrefix = todayPrefix.slice(0, 7);
 
@@ -130,7 +146,7 @@ export default function ExpensesPage() {
         (t) =>
           (t.type || "expense") === "expense" &&
           (t.currency || preferredCurrency) === preferredCurrency &&
-          (t.date || "").startsWith(monthPrefix)
+          (t.date || "").startsWith(monthPrefix),
       )
       .reduce((acc, t) => acc + Number(t.amount || 0), 0);
 
@@ -139,7 +155,7 @@ export default function ExpensesPage() {
         (t) =>
           (t.type || "expense") === "expense" &&
           (t.currency || preferredCurrency) === preferredCurrency &&
-          t.date === todayPrefix
+          t.date === todayPrefix,
       )
       .reduce((acc, t) => acc + Number(t.amount || 0), 0);
 
@@ -148,7 +164,7 @@ export default function ExpensesPage() {
         (t) =>
           t.type === "income" &&
           (t.currency || preferredCurrency) === preferredCurrency &&
-          (t.date || "").startsWith(monthPrefix)
+          (t.date || "").startsWith(monthPrefix),
       )
       .reduce((acc, t) => acc + Number(t.amount || 0), 0);
 
@@ -169,7 +185,9 @@ export default function ExpensesPage() {
 
     const dayOfMonth = Math.max(1, now.getDate());
     const dailyAverage =
-      primarySpend > 0 ? Math.round((primarySpend / dayOfMonth) * 100) / 100 : 0;
+      primarySpend > 0
+        ? Math.round((primarySpend / dayOfMonth) * 100) / 100
+        : 0;
 
     return {
       primarySpend,
@@ -186,13 +204,17 @@ export default function ExpensesPage() {
       if ((tx.type || "expense") !== "expense") continue;
       const code = tx.currency || preferredCurrency;
       if (code !== preferredCurrency) continue;
-      map.set(tx.category, (map.get(tx.category) || 0) + Number(tx.amount || 0));
+      map.set(
+        tx.category,
+        (map.get(tx.category) || 0) + Number(tx.amount || 0),
+      );
     }
     return Array.from(map.entries()).map(([name, spent]) => ({ name, spent }));
   }, [transactions, preferredCurrency]);
 
   const totalMonthlyInflow = monthlySalary + summary.primaryIncome;
-  const effectiveCeiling = monthlySalary > 0 ? totalMonthlyInflow : monthlyBudget;
+  const effectiveCeiling =
+    monthlySalary > 0 ? totalMonthlyInflow : monthlyBudget;
   const hasCeiling = effectiveCeiling > 0;
   const remainingFromCeiling = effectiveCeiling - summary.primarySpend;
   const monthlyPercent = hasCeiling
@@ -217,7 +239,8 @@ export default function ExpensesPage() {
               </span>
             </div>
             <p className="text-zinc-400 text-xs mt-1">
-              متابعة عملياتك المالية الفعلية بعملتك الأساسية مع حفظ عملة كل معاملة كما أُنشئت
+              متابعة عملياتك المالية الفعلية بعملتك الأساسية مع حفظ عملة كل
+              معاملة كما أُنشئت
             </p>
           </div>
         </div>
@@ -261,10 +284,14 @@ export default function ExpensesPage() {
             </div>
             {hasCeiling ? (
               <p className="text-xs text-zinc-400 mt-2">
-                {monthlySalary > 0 ? "المتبقي من الراتب والدخل:" : "المتبقي للشهر:"}{" "}
+                {monthlySalary > 0
+                  ? "المتبقي من الراتب والدخل:"
+                  : "المتبقي للشهر:"}{" "}
                 <span
                   className={`font-mono font-bold ${
-                    remainingFromCeiling >= 0 ? "text-emerald-400" : "text-rose-400"
+                    remainingFromCeiling >= 0
+                      ? "text-emerald-400"
+                      : "text-rose-400"
                   }`}
                 >
                   {formatCurrency(remainingFromCeiling, preferredCurrency)}
@@ -277,7 +304,7 @@ export default function ExpensesPage() {
                   ? "رصيد البداية نظيف — لم يتم تسجيل مصروفات أو دخل بعد"
                   : `إجمالي الدخل المسجل هذا الشهر: ${formatCurrency(
                       summary.primaryIncome,
-                      preferredCurrency
+                      preferredCurrency,
                     )}`}
               </p>
             )}
@@ -305,7 +332,10 @@ export default function ExpensesPage() {
                   <Edit2 className="w-3 h-3 opacity-70 group-hover:opacity-100" />
                 </button>
               ) : (
-                <form onSubmit={handleSaveSalary} className="flex items-center gap-1 mt-0.5">
+                <form
+                  onSubmit={handleSaveSalary}
+                  className="flex items-center gap-1 mt-0.5"
+                >
                   <input
                     type="number"
                     min="0"
@@ -337,19 +367,25 @@ export default function ExpensesPage() {
             </div>
 
             <div className="p-3.5 rounded-2xl bg-zinc-900/80 border border-zinc-800 text-center">
-              <span className="text-xs text-zinc-400 block mb-0.5">صرف اليوم</span>
+              <span className="text-xs text-zinc-400 block mb-0.5">
+                صرف اليوم
+              </span>
               <span className="text-lg sm:text-xl font-black font-mono text-amber-400">
                 {formatCurrency(summary.primaryTodaySpend, preferredCurrency)}
               </span>
             </div>
             <div className="p-3.5 rounded-2xl bg-zinc-900/80 border border-zinc-800 text-center">
-              <span className="text-xs text-zinc-400 block mb-0.5">دخل إضافي</span>
+              <span className="text-xs text-zinc-400 block mb-0.5">
+                دخل إضافي
+              </span>
               <span className="text-lg sm:text-xl font-black font-mono text-emerald-400">
                 {formatCurrency(summary.primaryIncome, preferredCurrency)}
               </span>
             </div>
             <div className="p-3.5 rounded-2xl bg-zinc-900/80 border border-zinc-800 text-center">
-              <span className="text-xs text-zinc-400 block mb-0.5">المعدل اليومي</span>
+              <span className="text-xs text-zinc-400 block mb-0.5">
+                المعدل اليومي
+              </span>
               <span className="text-lg sm:text-xl font-black font-mono text-zinc-200">
                 {formatCurrency(summary.dailyAverage, preferredCurrency)}
               </span>
@@ -372,14 +408,18 @@ export default function ExpensesPage() {
 
         {summary.otherCurrencyEntries.length > 0 && (
           <div className="mt-4 pt-4 border-t border-white/10 flex flex-wrap items-center gap-2 text-xs text-zinc-300">
-            <span className="text-zinc-400">عمليات مسجلة بعملات أخرى (محفوظة بعملتها الأصلية):</span>
+            <span className="text-zinc-400">
+              عمليات مسجلة بعملات أخرى (محفوظة بعملتها الأصلية):
+            </span>
             {summary.otherCurrencyEntries.map(([code, vals]) => (
               <span
                 key={code}
                 className="px-2.5 py-1 rounded-lg bg-zinc-900/90 border border-zinc-700/70 font-mono text-[11px]"
               >
                 {code}: مصروف {formatCurrency(vals.expense, code)}
-                {vals.income > 0 ? ` • دخل ${formatCurrency(vals.income, code)}` : ""}
+                {vals.income > 0
+                  ? ` • دخل ${formatCurrency(vals.income, code)}`
+                  : ""}
               </span>
             ))}
           </div>
@@ -390,8 +430,12 @@ export default function ExpensesPage() {
       {categoryTotals.length > 0 && (
         <div className="p-6 rounded-3xl bg-[#0c0e17]/90 border border-zinc-800/80 shadow-xl space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-zinc-800">
-            <h3 className="text-sm font-bold text-zinc-100">توزيع المصاريف حسب التصنيف</h3>
-            <span className="text-xs text-zinc-400">{categoryTotals.length} تصنيفات نشطة</span>
+            <h3 className="text-sm font-bold text-zinc-100">
+              توزيع المصاريف حسب التصنيف
+            </h3>
+            <span className="text-xs text-zinc-400">
+              {categoryTotals.length} تصنيفات نشطة
+            </span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -400,7 +444,9 @@ export default function ExpensesPage() {
                 key={cat.name}
                 className="p-4 rounded-2xl bg-zinc-900/50 border border-zinc-800 flex items-center justify-between"
               >
-                <span className="text-xs font-bold text-zinc-200">{cat.name}</span>
+                <span className="text-xs font-bold text-zinc-200">
+                  {cat.name}
+                </span>
                 <span className="font-mono text-sm font-bold text-amber-300">
                   {formatCurrency(cat.spent, preferredCurrency)}
                 </span>
@@ -413,8 +459,12 @@ export default function ExpensesPage() {
       {/* 4. Transactions Ledger OR Clean Empty State */}
       <div className="p-6 rounded-3xl bg-[#0c0e17]/90 border border-zinc-800/80 shadow-xl">
         <div className="flex items-center justify-between pb-4 border-b border-zinc-800">
-          <h3 className="text-sm font-bold text-zinc-100">سجل العمليات المالية</h3>
-          <span className="text-xs font-mono text-zinc-400">{transactions.length} عمليات</span>
+          <h3 className="text-sm font-bold text-zinc-100">
+            سجل العمليات المالية
+          </h3>
+          <span className="text-xs font-mono text-zinc-400">
+            {transactions.length} عمليات
+          </span>
         </div>
 
         {transactions.length === 0 ? (
@@ -423,9 +473,13 @@ export default function ExpensesPage() {
               <Wallet className="w-7 h-7" />
             </div>
             <div className="space-y-1.5 max-w-md mx-auto">
-              <h4 className="text-base font-bold text-zinc-100">لسه مفيش عمليات مالية</h4>
+              <h4 className="text-base font-bold text-zinc-100">
+                لسه مفيش عمليات مالية
+              </h4>
               <p className="text-xs text-zinc-400 leading-relaxed">
-                مساحتك المالية تبدأ نظيفة تماماً دون أي معاملات وهمية. أضف أول مصروف أو دخل لتبدأ التتبع بعملتك ({preferredCurrencyDef.nameAr}).
+                مساحتك المالية تبدأ نظيفة تماماً دون أي معاملات وهمية. أضف أول
+                مصروف أو دخل لتبدأ التتبع بعملتك ({preferredCurrencyDef.nameAr}
+                ).
               </p>
             </div>
             <div className="flex items-center justify-center gap-3 flex-wrap pt-2">
@@ -453,7 +507,10 @@ export default function ExpensesPage() {
               const isIncome = tx.type === "income";
               const txCurrency = tx.currency || preferredCurrency;
               return (
-                <div key={tx.id} className="py-3.5 flex items-center justify-between gap-4 group">
+                <div
+                  key={tx.id}
+                  className="py-3.5 flex items-center justify-between gap-4 group"
+                >
                   <div className="flex items-center gap-3">
                     <span
                       className={`flex items-center justify-center w-9 h-9 rounded-xl border ${
@@ -469,7 +526,9 @@ export default function ExpensesPage() {
                       )}
                     </span>
                     <div>
-                      <h4 className="text-xs sm:text-sm font-bold text-zinc-200">{tx.title}</h4>
+                      <h4 className="text-xs sm:text-sm font-bold text-zinc-200">
+                        {tx.title}
+                      </h4>
                       <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                         <span className="text-[11px] font-mono text-zinc-500">
                           {tx.date}
@@ -601,7 +660,9 @@ export default function ExpensesPage() {
                     step="0.01"
                     min="0.01"
                     value={form.amount}
-                    onChange={(e) => setForm({ ...form, amount: e.target.value })}
+                    onChange={(e) =>
+                      setForm({ ...form, amount: e.target.value })
+                    }
                     placeholder="0.00"
                     className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-xs text-zinc-100 font-mono"
                     required
@@ -609,10 +670,14 @@ export default function ExpensesPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-300 mb-1">العملة</label>
+                  <label className="block text-xs font-semibold text-zinc-300 mb-1">
+                    العملة
+                  </label>
                   <select
                     value={form.currency}
-                    onChange={(e) => setForm({ ...form, currency: e.target.value })}
+                    onChange={(e) =>
+                      setForm({ ...form, currency: e.target.value })
+                    }
                     className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-xs text-zinc-200"
                   >
                     {CURRENCIES.map((c) => (
@@ -625,13 +690,20 @@ export default function ExpensesPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-zinc-300 mb-1">التصنيف</label>
+                <label className="block text-xs font-semibold text-zinc-300 mb-1">
+                  التصنيف
+                </label>
                 <select
                   value={form.category}
-                  onChange={(e) => setForm({ ...form, category: e.target.value })}
+                  onChange={(e) =>
+                    setForm({ ...form, category: e.target.value })
+                  }
                   className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-xs text-zinc-200"
                 >
-                  {(form.type === "income" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES).map((cat) => (
+                  {(form.type === "income"
+                    ? INCOME_CATEGORIES
+                    : EXPENSE_CATEGORIES
+                  ).map((cat) => (
                     <option key={cat} value={cat}>
                       {cat}
                     </option>

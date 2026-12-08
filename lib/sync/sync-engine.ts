@@ -60,7 +60,7 @@ class SyncEngine {
 
   constructor() {
     if (typeof window !== "undefined") {
-      this.channel = new BroadcastChannel("athar_sync_channel");
+      this.channel = new BroadcastChannel("tempo_sync_channel");
       this.channel.onmessage = (event) => {
         if (event.data?.type === "SYNC_COMPLETED") {
           this.lastSyncedAt = event.data.timestamp;
@@ -86,7 +86,11 @@ class SyncEngine {
       });
 
       document.addEventListener("visibilitychange", () => {
-        if (document.visibilityState === "visible" && this.userId && navigator.onLine) {
+        if (
+          document.visibilityState === "visible" &&
+          this.userId &&
+          navigator.onLine
+        ) {
           this.scheduleSync(800);
         }
       });
@@ -147,7 +151,9 @@ class SyncEngine {
       ? await Promise.all([
           localOutboxRepo.countPending(this.userId).catch(() => 0),
           localOutboxRepo.countFailed(this.userId).catch(() => 0),
-          localSyncMetaRepo.getConflicts(this.userId).catch(() => [] as LocalConflictRecord[]),
+          localSyncMetaRepo
+            .getConflicts(this.userId)
+            .catch(() => [] as LocalConflictRecord[]),
         ])
       : [0, 0, [] as LocalConflictRecord[]];
 
@@ -156,10 +162,10 @@ class SyncEngine {
     const effectiveStatus: SyncState = isOffline
       ? "offline"
       : conflictCount > 0 && this.status !== "syncing"
-      ? "conflict"
-      : failedCount > 0 && this.status === "idle"
-      ? "error"
-      : this.status;
+        ? "conflict"
+        : failedCount > 0 && this.status === "idle"
+          ? "error"
+          : this.status;
 
     listener({
       status: effectiveStatus,
@@ -173,11 +179,12 @@ class SyncEngine {
   }
 
   private requestBackgroundSyncTag() {
-    if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
+    if (typeof navigator === "undefined" || !("serviceWorker" in navigator))
+      return;
     navigator.serviceWorker.ready
       .then((reg: any) => {
         if (reg?.sync?.register) {
-          return reg.sync.register("athar-outbox-sync");
+          return reg.sync.register("tempo-outbox-sync");
         }
       })
       .catch(() => {});
@@ -229,14 +236,18 @@ class SyncEngine {
   }
 
   public async retryFailed(): Promise<boolean> {
-    if (!this.userId || (typeof navigator !== "undefined" && !navigator.onLine)) return false;
+    if (!this.userId || (typeof navigator !== "undefined" && !navigator.onLine))
+      return false;
     await localOutboxRepo.resetFailedForRetry(this.userId);
     this.lastError = undefined;
     this.status = "idle";
     return this.flushNow({ ignoreBackoff: true });
   }
 
-  private async getLocalEntitySnapshot(entityType: LocalEntityType, entityId: string) {
+  private async getLocalEntitySnapshot(
+    entityType: LocalEntityType,
+    entityId: string,
+  ) {
     switch (entityType) {
       case "task":
         return localTaskRepo.getById(entityId);
@@ -257,7 +268,7 @@ class SyncEngine {
     entityType: LocalEntityType,
     entityId: string,
     serverVersion?: number,
-    serverUpdatedAt?: string
+    serverUpdatedAt?: string,
   ) {
     if (entityType === "task") {
       const existing = await localTaskRepo.getById(entityId);
@@ -285,14 +296,19 @@ class SyncEngine {
   /**
    * Push Outbox -> Pull Incremental Changes safely under a single-flight lock.
    */
-  public async flushNow(options: { ignoreBackoff?: boolean; skipPull?: boolean } = {}): Promise<boolean> {
+  public async flushNow(
+    options: { ignoreBackoff?: boolean; skipPull?: boolean } = {},
+  ): Promise<boolean> {
     if (this.debounceTimer) clearTimeout(this.debounceTimer);
     if (this.maxIntervalTimer) clearTimeout(this.maxIntervalTimer);
     this.debounceTimer = null;
     this.maxIntervalTimer = null;
     this.lastMutationTime = 0;
 
-    if (!this.userId || (typeof navigator !== "undefined" && !navigator.onLine)) {
+    if (
+      !this.userId ||
+      (typeof navigator !== "undefined" && !navigator.onLine)
+    ) {
       this.notify();
       return false;
     }
@@ -313,10 +329,14 @@ class SyncEngine {
 
       const userId = this.userId;
       const respectBackoff = !options.ignoreBackoff;
-      const rawPending = await localOutboxRepo.getPending(userId, respectBackoff);
+      const rawPending = await localOutboxRepo.getPending(
+        userId,
+        respectBackoff,
+      );
 
       if (rawPending.length > 0) {
-        const { coalesced, cancelledIds } = coalesceMutationsWithDropped(rawPending);
+        const { coalesced, cancelledIds } =
+          coalesceMutationsWithDropped(rawPending);
 
         if (cancelledIds.length > 0) {
           await localOutboxRepo.removeBatch(cancelledIds);
@@ -325,7 +345,10 @@ class SyncEngine {
         if (coalesced.length > 0) {
           const batchWithMeta = coalesced.slice(0, 50);
           attemptedIds = batchWithMeta.flatMap((b) => b.coalescedIds);
-          const coalescedMap = new Map<string, (typeof batchWithMeta)[number]>();
+          const coalescedMap = new Map<
+            string,
+            (typeof batchWithMeta)[number]
+          >();
           const batchPayload = batchWithMeta.map((item) => {
             coalescedMap.set(item.mutationId, item);
             const { coalescedIds: _omit, ...wireMut } = item;
@@ -363,14 +386,16 @@ class SyncEngine {
                   origMut.entityType,
                   origMut.entityId,
                   item.serverVersion,
-                  item.serverUpdatedAt
+                  item.serverUpdatedAt,
                 ).catch(() => {});
               }
             } else if (item.status === "conflict" && origMut) {
               // Conflict detected: preserve BOTH versions safely and remove from active retry loop
               const localSnapshot =
-                (await this.getLocalEntitySnapshot(origMut.entityType, origMut.entityId)) ||
-                origMut.payload;
+                (await this.getLocalEntitySnapshot(
+                  origMut.entityType,
+                  origMut.entityId,
+                )) || origMut.payload;
               await localSyncMetaRepo.addConflict({
                 id: crypto.randomUUID(),
                 userId,
@@ -393,14 +418,23 @@ class SyncEngine {
               if (item.permanent) {
                 permanentErrorCount++;
                 for (const id of allIdsForItem) {
-                  await localOutboxRepo.updateStatus(id, "permanent_error", item.error);
+                  await localOutboxRepo.updateStatus(
+                    id,
+                    "permanent_error",
+                    item.error,
+                  );
                 }
               } else {
                 transientErrorCount++;
                 const backoffMs = Math.min(60000, this.retryDelayMs);
                 const nextRetryAt = Date.now() + backoffMs;
                 for (const id of allIdsForItem) {
-                  await localOutboxRepo.updateStatus(id, "failed", item.error, nextRetryAt);
+                  await localOutboxRepo.updateStatus(
+                    id,
+                    "failed",
+                    item.error,
+                    nextRetryAt,
+                  );
                 }
               }
             }
@@ -441,7 +475,9 @@ class SyncEngine {
       const remainingPending = await localOutboxRepo.countPending(userId);
       if (remainingPending > 0) {
         const jitter = Math.floor(Math.random() * 1000);
-        scheduledNextDelay = pushSuccess ? 500 : Math.min(30000, this.retryDelayMs + jitter);
+        scheduledNextDelay = pushSuccess
+          ? 500
+          : Math.min(30000, this.retryDelayMs + jitter);
         if (!pushSuccess) {
           this.retryDelayMs = Math.min(30000, this.retryDelayMs * 1.5);
         }
@@ -460,13 +496,17 @@ class SyncEngine {
 
       if (attemptedIds.length > 0) {
         for (const id of attemptedIds) {
-          await localOutboxRepo.updateStatus(id, "failed", errMsg, nextRetryAt).catch(() => {});
+          await localOutboxRepo
+            .updateStatus(id, "failed", errMsg, nextRetryAt)
+            .catch(() => {});
         }
       }
 
       this.notify();
 
-      const remaining = this.userId ? await localOutboxRepo.countPending(this.userId) : 0;
+      const remaining = this.userId
+        ? await localOutboxRepo.countPending(this.userId)
+        : 0;
       if (remaining > 0 && MAX_OUTBOX_RETRIES > 0) {
         scheduledNextDelay = nextDelay;
         this.retryDelayMs = Math.min(30000, this.retryDelayMs * 1.5);
@@ -485,7 +525,8 @@ class SyncEngine {
   }
 
   public async pullNow(forceFull = false): Promise<boolean> {
-    if (!this.userId || (typeof navigator !== "undefined" && !navigator.onLine)) return false;
+    if (!this.userId || (typeof navigator !== "undefined" && !navigator.onLine))
+      return false;
     if (forceFull) {
       await localSyncMetaRepo.setCursor(this.userId, 0);
     }
@@ -504,8 +545,14 @@ class SyncEngine {
     const protectedEntityKeys = new Set<string>();
     for (const m of pendingMutations) {
       protectedEntityKeys.add(`${m.entityType}:${m.entityId}`);
-      if (m.entityType === "prayer_record" && m.payload?.date && m.payload?.prayerKey) {
-        protectedEntityKeys.add(`prayer_record_key:${m.payload.date}:${m.payload.prayerKey}`);
+      if (
+        m.entityType === "prayer_record" &&
+        m.payload?.date &&
+        m.payload?.prayerKey
+      ) {
+        protectedEntityKeys.add(
+          `prayer_record_key:${m.payload.date}:${m.payload.prayerKey}`,
+        );
       }
     }
     for (const c of existingConflicts) {
@@ -553,7 +600,10 @@ class SyncEngine {
       const payload = await res.json();
       if (!payload?.success || !payload?.changes) return;
 
-      if (snapshotTimestamp === null && typeof payload.serverTimestamp === "number") {
+      if (
+        snapshotTimestamp === null &&
+        typeof payload.serverTimestamp === "number"
+      ) {
         snapshotTimestamp = payload.serverTimestamp;
       }
       isFullSync = Boolean(payload.isFullSync);
@@ -567,11 +617,17 @@ class SyncEngine {
         changedTypes.add(del.entityType);
         if (del.entityType === "task") {
           await localTaskRepo.delete(del.entityId);
-          await localTaskSessionRepo.deleteByTaskId(userId, del.entityId).catch(() => {});
-          await localRevisionRepo.deleteByEntity(userId, "task", del.entityId).catch(() => {});
+          await localTaskSessionRepo
+            .deleteByTaskId(userId, del.entityId)
+            .catch(() => {});
+          await localRevisionRepo
+            .deleteByEntity(userId, "task", del.entityId)
+            .catch(() => {});
         } else if (del.entityType === "task_session") {
           await localTaskSessionRepo.delete(del.entityId);
-          await localRevisionRepo.deleteByEntity(userId, "task_session", del.entityId).catch(() => {});
+          await localRevisionRepo
+            .deleteByEntity(userId, "task_session", del.entityId)
+            .catch(() => {});
         } else if (del.entityType === "entity_revision") {
           await localRevisionRepo.delete(del.entityId);
         } else if (del.entityType === "tracker") {
@@ -638,7 +694,9 @@ class SyncEngine {
             endedAt: toOptionalIso(s.endedAt),
             createdAt: toIsoStringSafe(s.createdAt),
             updatedAt: toIsoStringSafe(s.updatedAt),
-            subtasksSnapshot: Array.isArray(s.subtasksSnapshot) ? s.subtasksSnapshot : [],
+            subtasksSnapshot: Array.isArray(s.subtasksSnapshot)
+              ? s.subtasksSnapshot
+              : [],
             clientUpdatedAt: Date.now(),
             _syncStatus: "synced",
           });
@@ -650,9 +708,15 @@ class SyncEngine {
       }
 
       // 2c. Entity Revisions merge
-      if (Array.isArray(changes.entityRevisions) && changes.entityRevisions.length > 0) {
+      if (
+        Array.isArray(changes.entityRevisions) &&
+        changes.entityRevisions.length > 0
+      ) {
         const toSave = changes.entityRevisions
-          .filter((r: any) => r?.id && !protectedEntityKeys.has(`entity_revision:${r.id}`))
+          .filter(
+            (r: any) =>
+              r?.id && !protectedEntityKeys.has(`entity_revision:${r.id}`),
+          )
           .map((r: any) => ({
             ...r,
             userId,
@@ -699,9 +763,15 @@ class SyncEngine {
       }
 
       // 5. Tracker entries merge
-      if (Array.isArray(changes.trackerEntries) && changes.trackerEntries.length > 0) {
+      if (
+        Array.isArray(changes.trackerEntries) &&
+        changes.trackerEntries.length > 0
+      ) {
         const toSave = changes.trackerEntries
-          .filter((e: any) => e?.id && !protectedEntityKeys.has(`tracker_entry:${e.id}`))
+          .filter(
+            (e: any) =>
+              e?.id && !protectedEntityKeys.has(`tracker_entry:${e.id}`),
+          )
           .map((e: any) => ({
             ...e,
             userId,
@@ -716,7 +786,9 @@ class SyncEngine {
       // 6. Daily notes merge
       if (Array.isArray(changes.dailyNotes) && changes.dailyNotes.length > 0) {
         const toSave = changes.dailyNotes
-          .filter((n: any) => n?.id && !protectedEntityKeys.has(`daily_note:${n.id}`))
+          .filter(
+            (n: any) => n?.id && !protectedEntityKeys.has(`daily_note:${n.id}`),
+          )
           .map((n: any) => ({
             ...n,
             userId,
@@ -729,15 +801,24 @@ class SyncEngine {
       }
 
       // 7. Prayer records merge
-      if (Array.isArray(changes.prayerRecords) && changes.prayerRecords.length > 0) {
+      if (
+        Array.isArray(changes.prayerRecords) &&
+        changes.prayerRecords.length > 0
+      ) {
         // Re-read pending outbox right before saving so an in-flight pull that started
         // before a user toggled a prayer cannot overwrite their fresh local state.
         const latestPending = await localOutboxRepo.getPending(userId, false);
         const latestProtectedIds = new Set(protectedEntityKeys);
         for (const m of latestPending) {
           latestProtectedIds.add(`${m.entityType}:${m.entityId}`);
-          if (m.entityType === "prayer_record" && m.payload?.date && m.payload?.prayerKey) {
-            latestProtectedIds.add(`prayer_record_key:${m.payload.date}:${m.payload.prayerKey}`);
+          if (
+            m.entityType === "prayer_record" &&
+            m.payload?.date &&
+            m.payload?.prayerKey
+          ) {
+            latestProtectedIds.add(
+              `prayer_record_key:${m.payload.date}:${m.payload.prayerKey}`,
+            );
           }
         }
 
@@ -746,7 +827,9 @@ class SyncEngine {
             (p: any) =>
               p?.id &&
               !latestProtectedIds.has(`prayer_record:${p.id}`) &&
-              !latestProtectedIds.has(`prayer_record_key:${p.date}:${p.prayerKey}`)
+              !latestProtectedIds.has(
+                `prayer_record_key:${p.date}:${p.prayerKey}`,
+              ),
           )
           .map((p: any) => ({
             ...p,
@@ -761,7 +844,10 @@ class SyncEngine {
       }
 
       // 8. Abstinence trackers & sessions
-      if (Array.isArray(changes.abstinenceTrackers) && changes.abstinenceTrackers.length > 0) {
+      if (
+        Array.isArray(changes.abstinenceTrackers) &&
+        changes.abstinenceTrackers.length > 0
+      ) {
         for (const a of changes.abstinenceTrackers) {
           if (a?.id && !protectedEntityKeys.has(`abstinence:${a.id}`)) {
             await localAbstinenceRepo.saveTracker({ ...a, userId });
@@ -769,7 +855,10 @@ class SyncEngine {
           }
         }
       }
-      if (Array.isArray(changes.abstinenceSessions) && changes.abstinenceSessions.length > 0) {
+      if (
+        Array.isArray(changes.abstinenceSessions) &&
+        changes.abstinenceSessions.length > 0
+      ) {
         for (const s of changes.abstinenceSessions) {
           if (s?.id && !protectedEntityKeys.has(`abstinence_session:${s.id}`)) {
             await localAbstinenceRepo.saveSession({
@@ -842,7 +931,10 @@ class SyncEngine {
       }
 
       // 10. User Settings (returned on page 1)
-      if (changes.userSettings && !protectedEntityKeys.has(`user_settings:${userId}`)) {
+      if (
+        changes.userSettings &&
+        !protectedEntityKeys.has(`user_settings:${userId}`)
+      ) {
         await localSyncMetaRepo.saveUserSettings(userId, changes.userSettings);
         changedTypes.add("user_settings");
       }
@@ -859,17 +951,24 @@ class SyncEngine {
     if (isFullSync && completeSnapshot) {
       const localTasks = await localTaskRepo.getAllForUser(userId, true);
       const staleTaskIds = localTasks
-        .filter((l) => !seenTaskIds.has(l.id) && !protectedEntityKeys.has(`task:${l.id}`))
+        .filter(
+          (l) =>
+            !seenTaskIds.has(l.id) && !protectedEntityKeys.has(`task:${l.id}`),
+        )
         .map((l) => l.id);
       if (staleTaskIds.length > 0) {
         await localTaskRepo.deleteBatch(staleTaskIds);
         changedTypes.add("task");
       }
 
-      const localTaskSessions = await localTaskSessionRepo.getAllForUser(userId).catch(() => []);
+      const localTaskSessions = await localTaskSessionRepo
+        .getAllForUser(userId)
+        .catch(() => []);
       const staleSessionIds = localTaskSessions
         .filter(
-          (l) => !seenTaskSessionIds.has(l.id) && !protectedEntityKeys.has(`task_session:${l.id}`)
+          (l) =>
+            !seenTaskSessionIds.has(l.id) &&
+            !protectedEntityKeys.has(`task_session:${l.id}`),
         )
         .map((l) => l.id);
       if (staleSessionIds.length > 0) {
@@ -879,7 +978,11 @@ class SyncEngine {
 
       const localAreas = await localLifeAreaRepo.getAllForUser(userId, true);
       const staleAreaIds = localAreas
-        .filter((l) => !seenLifeAreaIds.has(l.id) && !protectedEntityKeys.has(`life_area:${l.id}`))
+        .filter(
+          (l) =>
+            !seenLifeAreaIds.has(l.id) &&
+            !protectedEntityKeys.has(`life_area:${l.id}`),
+        )
         .map((l) => l.id);
       if (staleAreaIds.length > 0) {
         await localLifeAreaRepo.deleteBatch(staleAreaIds);
@@ -888,7 +991,11 @@ class SyncEngine {
 
       const localTrackers = await localTrackerRepo.getAllForUser(userId, true);
       const staleTrackerIds = localTrackers
-        .filter((l) => !seenTrackerIds.has(l.id) && !protectedEntityKeys.has(`tracker:${l.id}`))
+        .filter(
+          (l) =>
+            !seenTrackerIds.has(l.id) &&
+            !protectedEntityKeys.has(`tracker:${l.id}`),
+        )
         .map((l) => l.id);
       if (staleTrackerIds.length > 0) {
         await localTrackerRepo.deleteBatch(staleTrackerIds);
@@ -897,7 +1004,10 @@ class SyncEngine {
 
       const localGym = await localDomainRepo.getGymWorkouts(userId);
       for (const l of localGym) {
-        if (!seenGymIds.has(l.id) && !protectedEntityKeys.has(`gym_workout:${l.id}`)) {
+        if (
+          !seenGymIds.has(l.id) &&
+          !protectedEntityKeys.has(`gym_workout:${l.id}`)
+        ) {
           await localDomainRepo.deleteGymWorkout(l.id);
           changedTypes.add("gym_workout");
         }
@@ -905,7 +1015,10 @@ class SyncEngine {
 
       const localMeals = await localDomainRepo.getMealEntries(userId);
       for (const l of localMeals) {
-        if (!seenMealIds.has(l.id) && !protectedEntityKeys.has(`meal_entry:${l.id}`)) {
+        if (
+          !seenMealIds.has(l.id) &&
+          !protectedEntityKeys.has(`meal_entry:${l.id}`)
+        ) {
           await localDomainRepo.deleteMealEntry(l.id);
           changedTypes.add("meal_entry");
         }
@@ -913,7 +1026,10 @@ class SyncEngine {
 
       const localWaters = await localDomainRepo.getWaterEntries(userId);
       for (const l of localWaters) {
-        if (!seenWaterIds.has(l.id) && !protectedEntityKeys.has(`water_entry:${l.id}`)) {
+        if (
+          !seenWaterIds.has(l.id) &&
+          !protectedEntityKeys.has(`water_entry:${l.id}`)
+        ) {
           await localDomainRepo.deleteWaterEntry(l.id);
           changedTypes.add("water_entry");
         }
@@ -921,7 +1037,10 @@ class SyncEngine {
 
       const localExpenses = await localDomainRepo.getExpenseEntries(userId);
       for (const l of localExpenses) {
-        if (!seenExpenseIds.has(l.id) && !protectedEntityKeys.has(`expense_entry:${l.id}`)) {
+        if (
+          !seenExpenseIds.has(l.id) &&
+          !protectedEntityKeys.has(`expense_entry:${l.id}`)
+        ) {
           await localDomainRepo.deleteExpenseEntry(l.id);
           changedTypes.add("expense_entry");
         }
@@ -936,23 +1055,25 @@ class SyncEngine {
     if (changedTypes.size > 0 && typeof window !== "undefined") {
       const typesArray = Array.from(changedTypes);
       window.dispatchEvent(
-        new CustomEvent("athar_data_synced", {
+        new CustomEvent("tempo_data_synced", {
           detail: { userId, changedTypes: typesArray },
-        })
+        }),
       );
       if (changedTypes.has("task")) {
         window.dispatchEvent(
-          new CustomEvent("athar_tasks_updated", { detail: { userId } })
+          new CustomEvent("tempo_tasks_updated", { detail: { userId } }),
         );
       }
       if (changedTypes.has("task_session")) {
         window.dispatchEvent(
-          new CustomEvent("athar_task_sessions_updated", { detail: { userId } })
+          new CustomEvent("tempo_task_sessions_updated", {
+            detail: { userId },
+          }),
         );
       }
       if (changedTypes.has("entity_revision")) {
         window.dispatchEvent(
-          new CustomEvent("athar_revisions_updated", { detail: { userId } })
+          new CustomEvent("tempo_revisions_updated", { detail: { userId } }),
         );
       }
     }
@@ -963,7 +1084,7 @@ class SyncEngine {
    */
   public async resolveConflict(
     conflictId: string,
-    strategy: "keep_local" | "keep_remote" | "keep_both"
+    strategy: "keep_local" | "keep_remote" | "keep_both",
   ): Promise<void> {
     if (!this.userId) return;
     const conflicts = await localSyncMetaRepo.getConflicts(this.userId);
@@ -1061,13 +1182,15 @@ class SyncEngine {
 
     if (typeof window !== "undefined") {
       window.dispatchEvent(
-        new CustomEvent("athar_data_synced", {
+        new CustomEvent("tempo_data_synced", {
           detail: { userId: this.userId, changedTypes: [entityType] },
-        })
+        }),
       );
       if (entityType === "task") {
         window.dispatchEvent(
-          new CustomEvent("athar_tasks_updated", { detail: { userId: this.userId } })
+          new CustomEvent("tempo_tasks_updated", {
+            detail: { userId: this.userId },
+          }),
         );
       }
     }
