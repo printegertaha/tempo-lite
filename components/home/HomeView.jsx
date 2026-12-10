@@ -363,6 +363,8 @@ export default function HomeView({
   const handleSaveFromEditor = async (taskData) => {
     if (editingTask) {
       await updateTask(editingTask.id, taskData);
+    } else {
+      await addTask(taskData);
     }
     setIsEditorOpen(false);
     setEditingTask(null);

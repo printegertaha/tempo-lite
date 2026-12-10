@@ -1,5 +1,5 @@
 // Tempo — Offline-First Service Worker
-const CACHE_VERSION = "tempo-v1.2.3";
+const CACHE_VERSION = "tempo-v1.2.4";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 
@@ -86,11 +86,14 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // 1. Never cache authentication endpoints, API routes, login, or register
+  // 1. Never cache authentication endpoints, API routes, login, register,
+  //    or range/media streaming requests (e.g. large background audio files)
   if (
+    request.headers.has("range") ||
     url.pathname.startsWith("/api/") ||
     url.pathname === "/login" ||
-    url.pathname === "/register"
+    url.pathname === "/register" ||
+    /\.(mp3|wav|ogg|m4a|flac|aac|mp4|webm)$/i.test(url.pathname)
   ) {
     return;
   }

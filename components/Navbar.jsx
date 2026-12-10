@@ -34,6 +34,7 @@ import { clearBrowserCacheOnSignOut } from "@/lib/auth-cleanup";
 import { getSafeReturnUrl } from "@/lib/auth-redirect";
 import { useTempo } from "@/components/context/TempoContext";
 import TempoLogo from "@/components/ui/TempoLogo";
+import BackgroundMusicControl from "@/components/audio/BackgroundMusicControl";
 import SignOutConfirmDialog from "@/components/auth/SignOutConfirmDialog";
 import { isIslamicFeatureVisible } from "@/lib/onboarding";
 
@@ -432,12 +433,15 @@ export default function Navbar() {
               </div>
             </nav>
 
-            {/* 3. Left side (Sync Status, User / Login, Mobile Menu) */}
+            {/* 3. Left side (Sync Status, Background Music, User / Login, Mobile Menu) */}
             <div className="flex items-center gap-2 sm:gap-2.5">
               {/* Live Local-First Sync / Guest Status */}
               <div className="hidden sm:flex items-center">
                 <SyncStatusBadge />
               </div>
+
+              {/* Compact Background Jazz Music Controller */}
+              <BackgroundMusicControl variant="navbar" />
 
               {/* User Profile / Login / Skeleton Loading */}
               {isPending ? (

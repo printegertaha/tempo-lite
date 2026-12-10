@@ -59,7 +59,7 @@ export const SETTINGS_SECTIONS = [
   {
     id: "preferences",
     label: "الواجهة والتنبيهات",
-    description: "التذكيرات والأصوات والحكمة اليومية",
+    description: "التذكيرات والموسيقى والأصوات",
     group: "التفضيلات والتخصيص",
     icon: Sliders,
     accentClass: "text-cyan-400",

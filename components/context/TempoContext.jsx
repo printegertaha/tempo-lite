@@ -285,6 +285,27 @@ function normalizeUserPreferences(rawSettings) {
       Number(rawSettings.onboardingStep ?? cfg.onboardingStep ?? 1) || 1,
     onboardingCompletedAt:
       rawSettings.onboardingCompletedAt ?? cfg.onboardingCompletedAt ?? null,
+    backgroundMusicEnabled:
+      cfg.backgroundMusicEnabled !== undefined
+        ? Boolean(cfg.backgroundMusicEnabled)
+        : rawSettings.backgroundMusicEnabled !== undefined
+          ? Boolean(rawSettings.backgroundMusicEnabled)
+          : undefined,
+    backgroundMusicMode:
+      cfg.backgroundMusicMode === "always" || cfg.backgroundMusicMode === "task"
+        ? cfg.backgroundMusicMode
+        : rawSettings.backgroundMusicMode === "always" ||
+            rawSettings.backgroundMusicMode === "task"
+          ? rawSettings.backgroundMusicMode
+          : undefined,
+    backgroundMusicVolume:
+      typeof cfg.backgroundMusicVolume === "number" &&
+      Number.isFinite(cfg.backgroundMusicVolume)
+        ? Math.max(0, Math.min(1, cfg.backgroundMusicVolume))
+        : typeof rawSettings.backgroundMusicVolume === "number" &&
+            Number.isFinite(rawSettings.backgroundMusicVolume)
+          ? Math.max(0, Math.min(1, rawSettings.backgroundMusicVolume))
+          : undefined,
   };
 }
 

@@ -13,12 +13,13 @@ import {
   PictureInPicture2,
   Info,
   Trash2,
+  Sparkles,
 } from "lucide-react";
 import { useActiveTimer } from "@/hooks/useActiveTimer";
 import { formatTimerDuration } from "@/lib/timer/active-timer";
 import { loadBubblePrefs, saveBubblePrefs } from "@/lib/timer/bubble-physics";
-import { soundManager } from "@/lib/audio";
 import { normalizeYouTubeMetaList } from "@/components/tasks/YouTubePreviewCard";
+import BackgroundMusicControl from "@/components/audio/BackgroundMusicControl";
 import FloatingTaskBubble from "@/components/timer/FloatingTaskBubble";
 import ZenFocusModal from "@/components/timer/ZenFocusModal";
 import TaskTimerInfoModal from "@/components/timer/TaskTimerInfoModal";
@@ -78,21 +79,6 @@ export default function GlobalTaskTimerBar() {
   );
   const [isCollapsingToBubble, setIsCollapsingToBubble] = useState(false);
   const collapseTimerRef = useRef(null);
-  const tickAccentRef = useRef(false);
-
-  const isSessionRunningForAudio = Boolean(
-    session && session.status === "running" && session.isRunning,
-  );
-
-  // Subtle mechanical clock tick sound every second while a task timer is running
-  useEffect(() => {
-    if (!isSessionRunningForAudio) return;
-    const interval = setInterval(() => {
-      tickAccentRef.current = !tickAccentRef.current;
-      soundManager.playClockTick(tickAccentRef.current);
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [isSessionRunningForAudio]);
 
   // Lock background scroll in Fullscreen Stopwatch Mode
   useEffect(() => {
@@ -512,6 +498,7 @@ export default function GlobalTaskTimerBar() {
               <span>وضع التركيز العميق</span>
             </div>
             <div className="flex items-center gap-2">
+              <BackgroundMusicControl variant="overlay" />
               {showInfoButton && (
                 <button
                   type="button"

@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Navbar from "@/components/Navbar";
 import MobileBottomNav from "@/components/ui/MobileBottomNav";
 import GlobalTaskTimerBar from "@/components/timer/GlobalTaskTimerBar";
+import BackgroundMusicManager from "@/components/audio/BackgroundMusicManager";
 import NavigationProgressBar from "@/components/NavigationProgressBar";
 import { TempoProvider } from "@/components/context/TempoContext";
 import Toast from "@/components/Toast";
@@ -87,6 +88,7 @@ export default function RootLayout({ children }) {
           </OnboardingGate>
 
           <Toast />
+          <BackgroundMusicManager />
           <PwaRegister />
           <GuestImportModal />
         </TempoProvider>

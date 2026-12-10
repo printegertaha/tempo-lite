@@ -26,6 +26,9 @@ export const WEEK_START_DAYS = [0, 1, 6] as const;
 export const DEFAULT_DASHBOARD_CONFIG = {
   density: "comfortable" as const,
   soundEffects: true,
+  backgroundMusicEnabled: true,
+  backgroundMusicMode: "task" as const,
+  backgroundMusicVolume: 0.35,
   dailyQuote: true,
   countryCode: "EG",
   country: "جمهورية مصر العربية",
@@ -97,6 +100,9 @@ export const UserSettingsUpdateSchema = z.object({
     .object({
       density: z.enum(["comfortable", "compact"]).optional(),
       soundEffects: z.boolean().optional(),
+      backgroundMusicEnabled: z.boolean().optional(),
+      backgroundMusicMode: z.enum(["task", "always"]).optional(),
+      backgroundMusicVolume: z.number().min(0).max(1).optional(),
       dailyQuote: z.boolean().optional(),
       countryCode: z.string().max(10).optional(),
       country: z.string().max(100).optional(),

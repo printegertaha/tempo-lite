@@ -13,6 +13,7 @@ import {
 import { useActiveTimer } from "@/hooks/useActiveTimer";
 import { normalizeYouTubeMetaList } from "@/components/tasks/YouTubePreviewCard";
 import TaskTimerInfoModal from "@/components/timer/TaskTimerInfoModal";
+import BackgroundMusicControl from "@/components/audio/BackgroundMusicControl";
 
 interface ZenFocusModalProps {
   isOpen: boolean;
@@ -110,6 +111,7 @@ export default function ZenFocusModal({
         </div>
 
         <div className="flex items-center gap-2">
+          <BackgroundMusicControl variant="overlay" />
           {showInfoButton && (
             <button
               type="button"

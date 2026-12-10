@@ -52,6 +52,14 @@ import {
   getCountryByCodeOrName,
   getCountryFromTimezone,
 } from "@/lib/localization";
+import {
+  DEFAULT_BG_MUSIC_ENABLED,
+  DEFAULT_BG_MUSIC_MODE,
+  DEFAULT_BG_MUSIC_VOLUME,
+  backgroundMusicEngine,
+  normalizeBackgroundMusicMode,
+  readStoredBackgroundMusicPrefs,
+} from "@/lib/background-music";
 import { AlertTriangle, Loader2, LogIn, X } from "lucide-react";
 
 async function resizeAvatarImage(file) {
@@ -179,6 +187,24 @@ function mapSettingsRecordToProfile(rawSettings, prev, userObj) {
     density: cfg.density || rawSettings.density || prev.density,
     soundEffects:
       cfg.soundEffects ?? rawSettings.soundEffects ?? prev.soundEffects,
+    backgroundMusicEnabled:
+      cfg.backgroundMusicEnabled !== undefined
+        ? Boolean(cfg.backgroundMusicEnabled)
+        : rawSettings.backgroundMusicEnabled !== undefined
+          ? Boolean(rawSettings.backgroundMusicEnabled)
+          : prev.backgroundMusicEnabled,
+    backgroundMusicMode: normalizeBackgroundMusicMode(
+      cfg.backgroundMusicMode ?? rawSettings.backgroundMusicMode,
+      prev.backgroundMusicMode,
+    ),
+    backgroundMusicVolume:
+      typeof cfg.backgroundMusicVolume === "number" &&
+      Number.isFinite(cfg.backgroundMusicVolume)
+        ? Math.max(0, Math.min(1, cfg.backgroundMusicVolume))
+        : typeof rawSettings.backgroundMusicVolume === "number" &&
+            Number.isFinite(rawSettings.backgroundMusicVolume)
+          ? Math.max(0, Math.min(1, rawSettings.backgroundMusicVolume))
+          : prev.backgroundMusicVolume,
     dailyQuote: cfg.dailyQuote ?? rawSettings.dailyQuote ?? prev.dailyQuote,
     tagline: cfg.tagline || rawSettings.tagline || prev.tagline,
     role: cfg.role || rawSettings.role || prev.role,
@@ -289,6 +315,9 @@ function SettingsWorkspace() {
     themeAccent: "violet",
     density: "comfortable",
     soundEffects: true,
+    backgroundMusicEnabled: DEFAULT_BG_MUSIC_ENABLED,
+    backgroundMusicMode: DEFAULT_BG_MUSIC_MODE,
+    backgroundMusicVolume: DEFAULT_BG_MUSIC_VOLUME,
     reminders: true,
     dailyQuote: true,
   }));
@@ -327,11 +356,17 @@ function SettingsWorkspace() {
         }
 
         if (resolvedRaw) {
+          const storedMusic = readStoredBackgroundMusicPrefs();
           let computedNext = null;
           setProfile((prev) => {
             const next = mapSettingsRecordToProfile(
               resolvedRaw,
-              prev,
+              {
+                ...prev,
+                backgroundMusicEnabled: storedMusic.backgroundMusicEnabled,
+                backgroundMusicMode: storedMusic.backgroundMusicMode,
+                backgroundMusicVolume: storedMusic.backgroundMusicVolume,
+              },
               localUser,
             );
             computedNext = next;
@@ -343,6 +378,7 @@ function SettingsWorkspace() {
             }
           });
         } else if (isGuest) {
+          const storedMusic = readStoredBackgroundMusicPrefs();
           const browserTz =
             typeof Intl !== "undefined"
               ? Intl.DateTimeFormat().resolvedOptions().timeZone
@@ -351,12 +387,15 @@ function SettingsWorkspace() {
           setProfile((prev) => ({
             ...prev,
             ...detected,
+            ...storedMusic,
             prayerTrackingEnabled: false,
             prayerPreferenceConfigured: false,
           }));
         } else if (localUser) {
+          const storedMusic = readStoredBackgroundMusicPrefs();
           setProfile((prev) => ({
             ...prev,
+            ...storedMusic,
             name: localUser.name || prev.name,
             email: localUser.email || prev.email,
             image: localUser.image !== undefined ? localUser.image : prev.image,
@@ -445,6 +484,29 @@ function SettingsWorkspace() {
     };
   }, [activeUserId, isGuest, localUser]);
 
+  // Keep Settings form synced if background music controls are adjusted from the Navbar popover
+  useEffect(() => {
+    const syncFromEngine = () => {
+      const snap = backgroundMusicEngine.getSnapshot();
+      setProfile((prev) => {
+        if (
+          prev.backgroundMusicEnabled === snap.enabled &&
+          prev.backgroundMusicMode === snap.mode &&
+          Math.abs((prev.backgroundMusicVolume ?? DEFAULT_BG_MUSIC_VOLUME) - snap.volume) < 0.005
+        ) {
+          return prev;
+        }
+        return {
+          ...prev,
+          backgroundMusicEnabled: snap.enabled,
+          backgroundMusicMode: snap.mode,
+          backgroundMusicVolume: snap.volume,
+        };
+      });
+    };
+    return backgroundMusicEngine.subscribe(syncFromEngine);
+  }, []);
+
   const persistProfileSnapshot = async (nextProfile, successMessage) => {
     const trimmedName = (nextProfile.name || "").trim() || "مستخدم Tempo";
     const nextImage = nextProfile.image || null;
@@ -515,6 +577,15 @@ function SettingsWorkspace() {
         dashboardConfig: {
           density: cleanProfile.density,
           soundEffects: Boolean(cleanProfile.soundEffects),
+          backgroundMusicEnabled: Boolean(cleanProfile.backgroundMusicEnabled),
+          backgroundMusicMode: normalizeBackgroundMusicMode(
+            cleanProfile.backgroundMusicMode,
+          ),
+          backgroundMusicVolume:
+            typeof cleanProfile.backgroundMusicVolume === "number" &&
+            Number.isFinite(cleanProfile.backgroundMusicVolume)
+              ? Math.max(0, Math.min(1, cleanProfile.backgroundMusicVolume))
+              : DEFAULT_BG_MUSIC_VOLUME,
           dailyQuote: Boolean(cleanProfile.dailyQuote),
           countryCode: cleanProfile.countryCode,
           country: cleanProfile.country,
