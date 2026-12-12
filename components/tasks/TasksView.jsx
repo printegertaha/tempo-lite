@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect, useRef } from "react";
+import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import {
   Plus,
   Search,
@@ -20,9 +20,11 @@ import {
   Trash2,
   ChevronDown,
   Check,
+  XCircle,
 } from "lucide-react";
 import TaskCard from "./TaskCard";
 import TaskModal from "./TaskModal";
+import TaskOutcomeModal from "./TaskOutcomeModal";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { activeTimerEngine } from "@/lib/timer/active-timer";
 import { useActiveTimer } from "@/hooks/useActiveTimer";
@@ -30,10 +32,15 @@ import SyncStatusBadge from "@/components/sync/SyncStatusBadge";
 import { useLocalTasks } from "@/hooks/useLocalTasks";
 import { useLocalSession } from "@/hooks/useLocalSession";
 import { useTempo } from "@/components/context/TempoContext";
-import { localLifeAreaRepo, localTrackerRepo } from "@/lib/local-db";
+import {
+  localLifeAreaRepo,
+  localTrackerRepo,
+  localTaskSessionRepo,
+} from "@/lib/local-db";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { soundManager } from "@/lib/audio";
 import { getLocalDateString, getDefaultTimezone } from "@/lib/dates";
+import { groupTasksBySeries, parseTaskSeriesMeta } from "@/lib/tasks/multi-day";
 
 export default function TasksView({
   userId: propUserId,
@@ -56,6 +63,7 @@ export default function TasksView({
   const {
     session: timerSession,
     elapsedSeconds: timerElapsedSeconds,
+    pause: pauseActiveTimer,
     resume: resumeActiveTimer,
   } = useActiveTimer();
 
@@ -63,9 +71,14 @@ export default function TasksView({
     tasks,
     isLoaded,
     addTask,
+    addTasksBatch,
     updateTask,
+    updateSeriesTasks,
     toggleTaskStatus,
+    markTaskNotDone,
+    reopenTask,
     deleteTask,
+    deleteSeriesTasks,
     deleteAllTasks,
     postponeTask,
   } = useLocalTasks(userId, initialTasks, {
@@ -146,7 +159,44 @@ export default function TasksView({
   // Modal State
   const [modalOpen, setModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState(null);
+  const [taskOutcomeTarget, setTaskOutcomeTarget] = useState(null); // { task, mode: "done" | "not_done" }
+  const [notDoneReasonsByTaskId, setNotDoneReasonsByTaskId] = useState({});
   const [isDeletingAll, setIsDeletingAll] = useState(false);
+
+  const loadNotDoneReasons = useCallback(async () => {
+    try {
+      const uid = userId || "guest";
+      const sessions = await localTaskSessionRepo.getAllForUser(uid);
+      const map = {};
+      const sorted = [...sessions].sort((a, b) =>
+        String(b.updatedAt || b.createdAt || "").localeCompare(
+          String(a.updatedAt || a.createdAt || ""),
+        ),
+      );
+      for (const s of sorted) {
+        if (
+          s?.taskId &&
+          !map[s.taskId] &&
+          (s.status === "not_done" || s.completionSource === "not_done") &&
+          s.notes
+        ) {
+          map[s.taskId] = s.notes;
+        }
+      }
+      setNotDoneReasonsByTaskId(map);
+    } catch (err) {
+      console.error("[TasksView] Failed to load not-done reasons:", err);
+    }
+  }, [userId]);
+
+  useEffect(() => {
+    loadNotDoneReasons();
+    const handleUpdated = () => {
+      loadNotDoneReasons();
+    };
+    window.addEventListener("tempo_tasks_updated", handleUpdated);
+    return () => window.removeEventListener("tempo_tasks_updated", handleUpdated);
+  }, [loadNotDoneReasons]);
 
   // Sound toggle state
   const [soundEnabled, setSoundEnabled] = useState(() =>
@@ -187,8 +237,11 @@ export default function TasksView({
     let overdueCount = 0;
     let upcomingCount = 0;
     let completedCount = 0;
+    let notDoneCount = 0;
     let allActiveCount = 0;
     let archivedCount = 0;
+    const seenAllSeries = new Set();
+    const seenUpcomingSeries = new Set();
 
     for (const t of list) {
       if (t.isArchived) {
@@ -199,7 +252,17 @@ export default function TasksView({
         completedCount++;
         continue;
       }
-      allActiveCount++;
+      if (t.status === "CANCELLED") {
+        notDoneCount++;
+        continue;
+      }
+      const meta = parseTaskSeriesMeta(t);
+      if (!meta) {
+        allActiveCount++;
+      } else if (!seenAllSeries.has(meta.seriesId)) {
+        seenAllSeries.add(meta.seriesId);
+        allActiveCount++;
+      }
       if (!t.dueDate) {
         continue;
       }
@@ -208,7 +271,12 @@ export default function TasksView({
       } else if (t.dueDate < todayStr) {
         overdueCount++;
       } else if (t.dueDate > todayStr) {
-        upcomingCount++;
+        if (!meta) {
+          upcomingCount++;
+        } else if (!seenUpcomingSeries.has(meta.seriesId)) {
+          seenUpcomingSeries.add(meta.seriesId);
+          upcomingCount++;
+        }
       }
     }
 
@@ -219,6 +287,7 @@ export default function TasksView({
         overdueCount,
         upcomingCount,
         completedCount,
+        notDoneCount,
         allActiveCount,
         archivedCount,
       },
@@ -258,24 +327,38 @@ export default function TasksView({
         return task.status === "COMPLETED";
       }
 
+      if (activeTab === "not_done") {
+        return task.status === "CANCELLED";
+      }
+
       if (activeTab === "today") {
-        return task.dueDate === todayStr && task.status !== "COMPLETED";
+        return (
+          task.dueDate === todayStr &&
+          task.status !== "COMPLETED" &&
+          task.status !== "CANCELLED"
+        );
       }
 
       if (activeTab === "overdue") {
         return (
-          task.dueDate && task.dueDate < todayStr && task.status !== "COMPLETED"
+          task.dueDate &&
+          task.dueDate < todayStr &&
+          task.status !== "COMPLETED" &&
+          task.status !== "CANCELLED"
         );
       }
 
       if (activeTab === "upcoming") {
         return (
-          task.dueDate && task.dueDate > todayStr && task.status !== "COMPLETED"
+          task.dueDate &&
+          task.dueDate > todayStr &&
+          task.status !== "COMPLETED" &&
+          task.status !== "CANCELLED"
         );
       }
 
       // "all"
-      return task.status !== "COMPLETED";
+      return task.status !== "COMPLETED" && task.status !== "CANCELLED";
     });
   }, [
     uniqueTaskList,
@@ -285,6 +368,16 @@ export default function TasksView({
     searchQuery,
     todayStr,
   ]);
+
+  const groupedTasks = useMemo(
+    () =>
+      groupTasksBySeries(filteredTasks, {
+        allTasks: uniqueTaskList,
+        todayStr,
+        groupSeries: activeTab === "all" || activeTab === "upcoming",
+      }),
+    [filteredTasks, uniqueTaskList, todayStr, activeTab],
+  );
 
   const [deleteAllDialogOpen, setDeleteAllDialogOpen] = useState(false);
 
@@ -299,10 +392,21 @@ export default function TasksView({
     }
   };
 
-  // Handle Modal Save (both Create and Edit)
+  // Handle Modal Save (Create single/multi-day and Edit single/series)
   const handleModalSave = async (data) => {
-    if (editingTask) {
-      await updateTask(editingTask.id, data);
+    if (Array.isArray(data)) {
+      await addTasksBatch(data);
+      const hasToday = data.some((d) => d.dueDate === todayStr);
+      if (!hasToday) {
+        setActiveTab("upcoming");
+      }
+    } else if (editingTask) {
+      if (data?._applyToSeries && data?._seriesId) {
+        const { _applyToSeries, _seriesId, ...patch } = data;
+        await updateSeriesTasks(_seriesId, editingTask.id, patch);
+      } else {
+        await updateTask(editingTask.id, data);
+      }
     } else {
       await addTask(data);
       if (!data.dueDate || !data.startTime) {
@@ -311,6 +415,44 @@ export default function TasksView({
     }
     setModalOpen(false);
     setEditingTask(null);
+  };
+
+  const handleToggleTaskClick = async (taskId) => {
+    const target = uniqueTaskList.find((t) => t.id === taskId);
+    if (!target) {
+      await toggleTaskStatus(taskId);
+      return;
+    }
+    if (target.status !== "COMPLETED" && target.status !== "CANCELLED") {
+      setTaskOutcomeTarget({ task: target, mode: "done" });
+      return;
+    }
+    await toggleTaskStatus(taskId);
+  };
+
+  const handleConfirmTaskDone = async (notes) => {
+    const targetTask = taskOutcomeTarget?.task;
+    if (!targetTask) return;
+    await toggleTaskStatus(targetTask.id, notes);
+    await loadNotDoneReasons();
+    setTaskOutcomeTarget(null);
+  };
+
+  const handleConfirmNotDone = async (reason) => {
+    const targetTask = taskOutcomeTarget?.task;
+    if (!targetTask) return;
+    await markTaskNotDone(
+      targetTask.id,
+      reason,
+      targetTask.dueDate || todayStr,
+    );
+    await loadNotDoneReasons();
+    setTaskOutcomeTarget(null);
+  };
+
+  const handleReopenTask = async (taskId) => {
+    await reopenTask(taskId);
+    await loadNotDoneReasons();
   };
 
   // Handle Subtask toggle
@@ -377,6 +519,15 @@ export default function TasksView({
       activeColor:
         "bg-emerald-500/20 text-emerald-300 border-emerald-500/40 shadow-sm",
       badgeColor: "bg-emerald-500/25 text-emerald-200",
+    },
+    {
+      id: "not_done",
+      label: "ما اتعملتش",
+      count: stats.notDoneCount,
+      icon: XCircle,
+      activeColor:
+        "bg-rose-500/20 text-rose-300 border-rose-500/40 shadow-sm",
+      badgeColor: "bg-rose-500/25 text-rose-200",
     },
     {
       id: "archived",
@@ -465,7 +616,7 @@ export default function TasksView({
                   scrollbarWidth: "thin",
                   scrollbarColor: "rgba(161,161,170,0.22) transparent",
                 }}
-                className="flex sm:grid sm:grid-cols-6 gap-1.5 pb-1 sm:pb-0 overflow-x-auto sm:overflow-visible snap-x snap-proximity [&::-webkit-scrollbar]:h-[2px] [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-zinc-600/40"
+                className="flex sm:grid sm:grid-cols-7 gap-1.5 pb-1 sm:pb-0 overflow-x-auto sm:overflow-visible snap-x snap-proximity [&::-webkit-scrollbar]:h-[2px] [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-zinc-600/40"
               >
                 {FILTER_TABS.map((tab) => {
                   const Icon = tab.icon;
@@ -652,18 +803,21 @@ export default function TasksView({
       ) : (
         /* Responsive Card Grid with generous card sizing */
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-          {filteredTasks.map((task) => (
+          {groupedTasks.map(({ key, task, seriesTasks, allSeriesTasks }) => (
             <TaskCard
-              key={task.id}
+              key={key}
               task={task}
+              seriesTasks={seriesTasks}
+              allSeriesTasks={allSeriesTasks}
               todayStr={todayStr}
-              onToggleStatus={toggleTaskStatus}
+              onToggleStatus={handleToggleTaskClick}
               onEdit={(t) => {
                 setEditingTask(t);
                 setModalOpen(true);
               }}
               onPostpone={(id, days) => postponeTask(id, days)}
               onDelete={deleteTask}
+              onDeleteSeries={deleteSeriesTasks}
               onArchive={async (id, archived) => {
                 await updateTask(id, { isArchived: archived });
               }}
@@ -681,6 +835,21 @@ export default function TasksView({
                   userId || "guest",
                 )
               }
+              isTimerRunning={Boolean(
+                timerSession &&
+                  timerSession.status === "running" &&
+                  timerSession.isRunning &&
+                  timerSession.taskId === task.id,
+              )}
+              runningTimerSeconds={
+                timerSession &&
+                timerSession.status === "running" &&
+                timerSession.isRunning &&
+                timerSession.taskId === task.id
+                  ? timerElapsedSeconds
+                  : null
+              }
+              onPauseTimer={() => pauseActiveTimer()}
               pausedTimerSeconds={
                 timerSession &&
                 timerSession.status === "paused" &&
@@ -690,6 +859,11 @@ export default function TasksView({
               }
               onResumeTimer={() => resumeActiveTimer()}
               onToggleSubtask={handleToggleSubtask}
+              onMarkNotDone={(t) =>
+                setTaskOutcomeTarget({ task: t, mode: "not_done" })
+              }
+              onReopen={handleReopenTask}
+              notDoneReason={notDoneReasonsByTaskId[task.id] || null}
             />
           ))}
         </div>
@@ -697,6 +871,7 @@ export default function TasksView({
 
       {/* Task Creation & Edit Modal */}
       <TaskModal
+        key={editingTask?.id || "new"}
         isOpen={modalOpen}
         onClose={() => {
           setModalOpen(false);
@@ -707,6 +882,21 @@ export default function TasksView({
         trackers={trackers}
         todayStr={todayStr}
         onSave={handleModalSave}
+      />
+
+      {/* Task Done / Not Done Confirmation Modal */}
+      <TaskOutcomeModal
+        isOpen={Boolean(taskOutcomeTarget)}
+        task={taskOutcomeTarget?.task || null}
+        initialMode={taskOutcomeTarget?.mode || "done"}
+        initialReason={
+          taskOutcomeTarget?.task
+            ? notDoneReasonsByTaskId[taskOutcomeTarget.task.id] || ""
+            : ""
+        }
+        onClose={() => setTaskOutcomeTarget(null)}
+        onConfirmDone={handleConfirmTaskDone}
+        onConfirmNotDone={handleConfirmNotDone}
       />
 
       {/* Confirm Delete All Tasks Modal */}

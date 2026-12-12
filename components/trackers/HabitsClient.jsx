@@ -32,6 +32,27 @@ import {
 } from "@/lib/local-db";
 import { syncEngine } from "@/lib/sync/sync-engine";
 import { getDefaultTimezone, getLocalDateString } from "@/lib/dates";
+import {
+  evaluateTrackerProgressForDate,
+  getCalendarDayOfWeek,
+} from "@/lib/daily-obligations";
+
+function isHabitScheduledOnDate(tracker, dateStr) {
+  if (!tracker || tracker.isArchived || tracker.isPaused) return false;
+  const cfg =
+    tracker.scheduleConfig && typeof tracker.scheduleConfig === "object"
+      ? tracker.scheduleConfig
+      : {};
+  const daysList = Array.isArray(cfg.days)
+    ? cfg.days
+        .map(Number)
+        .filter((d) => Number.isInteger(d) && d >= 0 && d <= 6)
+    : null;
+  if (daysList && daysList.length > 0 && daysList.length < 7) {
+    return daysList.includes(getCalendarDayOfWeek(dateStr));
+  }
+  return true;
+}
 
 const habitsMemoryCache = new Map();
 
@@ -99,7 +120,7 @@ export default function HabitsClient({
   // Filter States
   const [showControls, setShowControls] = useState(false);
   const [mainView, setMainView] = useState("cards"); // "cards" | "wheel"
-  const [statusTab, setStatusTab] = useState("active"); // "active" | "pinned" | "paused" | "archived"
+  const [statusTab, setStatusTab] = useState("today"); // "today" | "all" | "pinned" | "paused" | "archived"
   const [selectedAreaId, setSelectedAreaId] = useState("all");
   const [areaDropdownOpen, setAreaDropdownOpen] = useState(false);
   const areaDropdownRef = useRef(null);
@@ -131,6 +152,7 @@ export default function HabitsClient({
   const [editingTracker, setEditingTracker] = useState(null);
   const [logModalOpen, setLogModalOpen] = useState(false);
   const [loggingTracker, setLoggingTracker] = useState(null);
+  const [logModalInitialMode, setLogModalInitialMode] = useState("done");
 
   const trackersRef = useRef(trackers);
   useEffect(() => {
@@ -224,10 +246,15 @@ export default function HabitsClient({
       }
     };
     window.addEventListener("tempo_data_synced", onSynced);
+    const onEntriesUpdated = () => {
+      void loadFromIndexedDB();
+    };
+    window.addEventListener("tempo_entries_updated", onEntriesUpdated);
 
     return () => {
       isCancelled = true;
       window.removeEventListener("tempo_data_synced", onSynced);
+      window.removeEventListener("tempo_entries_updated", onEntriesUpdated);
     };
   }, [effectiveUserId, selectedDate]);
 
@@ -392,7 +419,8 @@ export default function HabitsClient({
 
   // Filter Computation
   const stats = useMemo(() => {
-    let activeCount = 0;
+    let todayCount = 0;
+    let allCount = 0;
     let pinnedCount = 0;
     let pausedCount = 0;
     let archivedCount = 0;
@@ -401,14 +429,20 @@ export default function HabitsClient({
       if (t.isArchived) {
         archivedCount += 1;
       } else {
-        if (t.isPaused) pausedCount += 1;
-        else activeCount += 1;
+        if (t.isPaused) {
+          pausedCount += 1;
+        } else {
+          allCount += 1;
+          if (isHabitScheduledOnDate(t, selectedDate)) {
+            todayCount += 1;
+          }
+        }
         if (t.displayPreferences?.isPinned) pinnedCount += 1;
       }
     }
 
-    return { activeCount, pinnedCount, pausedCount, archivedCount };
-  }, [trackers]);
+    return { todayCount, allCount, pinnedCount, pausedCount, archivedCount };
+  }, [trackers, selectedDate]);
 
   const activeNonArchivedTrackers = useMemo(
     () => trackers.filter((t) => !t.isArchived),
@@ -423,7 +457,9 @@ export default function HabitsClient({
       if (statusTab === "pinned" && !t.displayPreferences?.isPinned)
         return false;
       if (statusTab === "paused" && !t.isPaused) return false;
-      if (statusTab === "active" && t.isPaused) return false;
+      if (statusTab === "all" && t.isPaused) return false;
+      if (statusTab === "today" && !isHabitScheduledOnDate(t, selectedDate))
+        return false;
     }
 
     if (selectedAreaId !== "all") {
@@ -444,9 +480,18 @@ export default function HabitsClient({
 
   const FILTER_TABS = [
     {
-      id: "active",
-      label: "النشطة",
-      count: stats.activeCount,
+      id: "today",
+      label: "عادات اليوم",
+      count: stats.todayCount,
+      icon: Calendar,
+      activeColor:
+        "bg-emerald-500/20 text-emerald-300 border-emerald-500/40 shadow-sm",
+      badgeColor: "bg-emerald-500/25 text-emerald-200",
+    },
+    {
+      id: "all",
+      label: "كل العادات",
+      count: stats.allCount,
       icon: Flame,
       activeColor:
         "bg-violet-600/20 text-violet-300 border-violet-500/40 shadow-sm",
@@ -481,45 +526,40 @@ export default function HabitsClient({
 
   const getSummaryForTracker = (tracker) => {
     const entries = dailyEntries.filter((e) => e.trackerId === tracker.id);
-    let isCompleted = false;
+    const positiveEntries = entries.filter(
+      (e) => e?.entryPayload?.outcome !== "not_done",
+    );
+    const progress = evaluateTrackerProgressForDate(tracker, entries);
+
     let totalNumeric = 0;
     let totalDurationSeconds = 0;
     let checklistCompletedIds = [];
     let avoidanceState = null;
 
-    if (tracker.metricType === "BOOLEAN") {
-      const latest = entries[entries.length - 1];
-      isCompleted = Boolean(latest?.valueBoolean);
-    } else if (
+    if (
       tracker.metricType === "COUNTER" ||
       tracker.metricType === "NUMBER"
     ) {
-      totalNumeric = entries.reduce((acc, e) => acc + (e.valueNumeric || 0), 0);
-      if (tracker.targetValue) {
-        isCompleted = totalNumeric >= tracker.targetValue;
-      }
+      totalNumeric = positiveEntries.reduce(
+        (acc, e) => acc + (e.valueNumeric || 0),
+        0,
+      );
     } else if (
       tracker.metricType === "DURATION" ||
       tracker.metricType === "TIME_RANGE"
     ) {
-      totalDurationSeconds = entries.reduce(
+      totalDurationSeconds = positiveEntries.reduce(
         (acc, e) => acc + (e.valueDuration || 0),
         0,
       );
-      if (tracker.targetValue) {
-        isCompleted = totalDurationSeconds >= tracker.targetValue * 60;
-      }
     } else if (tracker.metricType === "CHECKLIST") {
-      const latest = entries[entries.length - 1];
+      const latest = positiveEntries[positiveEntries.length - 1];
       const payload = latest?.entryPayload || {};
       checklistCompletedIds = payload.completedItemIds || [];
-      const totalItems = tracker.trackerConfig?.items?.length || 1;
-      isCompleted = checklistCompletedIds.length >= totalItems;
     } else if (tracker.metricType === "AVOIDANCE") {
-      const latest = entries[entries.length - 1];
+      const latest = positiveEntries[positiveEntries.length - 1];
       if (latest) {
         const isClean = Boolean(latest.valueBoolean);
-        isCompleted = isClean;
         avoidanceState = {
           isClean,
           urgeRating: latest.entryPayload?.urgeRating,
@@ -529,7 +569,10 @@ export default function HabitsClient({
 
     return {
       entries,
-      isCompleted,
+      isCompleted: progress.isCompleted,
+      isNotDone: progress.isNotDone,
+      notDoneReason: progress.notDoneReason,
+      latestNotes: progress.latestNotes,
       totalNumeric,
       totalDurationSeconds,
       checklistCompletedIds,
@@ -632,7 +675,7 @@ export default function HabitsClient({
                     scrollbarWidth: "thin",
                     scrollbarColor: "rgba(161,161,170,0.22) transparent",
                   }}
-                  className="flex sm:grid sm:grid-cols-4 gap-1.5 pb-1 sm:pb-0 overflow-x-auto sm:overflow-visible snap-x snap-proximity [&::-webkit-scrollbar]:h-[2px] [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-zinc-600/40"
+                  className="flex sm:grid sm:grid-cols-5 gap-1.5 pb-1 sm:pb-0 overflow-x-auto sm:overflow-visible snap-x snap-proximity [&::-webkit-scrollbar]:h-[2px] [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-zinc-600/40"
                 >
                   {FILTER_TABS.map((tab) => {
                     const Icon = tab.icon;
@@ -844,17 +887,18 @@ export default function HabitsClient({
                   dailySummary={getSummaryForTracker(tracker)}
                   onLogged={() => fetchDailyEntries(selectedDate)}
                   onToast={showToast}
-                  onOpenDetailedModal={(trk) => {
+                  onOpenDetailedModal={(trk, mode = "done") => {
                     setLoggingTracker(trk);
+                    setLogModalInitialMode(mode === "not_done" ? "not_done" : "done");
                     setLogModalOpen(true);
                   }}
                   onMoveUp={
-                    statusTab === "active" && index > 0
+                    (statusTab === "today" || statusTab === "all") && index > 0
                       ? () => handleMoveOrder(index, "up")
                       : undefined
                   }
                   onMoveDown={
-                    statusTab === "active" &&
+                    (statusTab === "today" || statusTab === "all") &&
                     index < filteredTrackers.length - 1
                       ? () => handleMoveOrder(index, "down")
                       : undefined
@@ -891,6 +935,7 @@ export default function HabitsClient({
         timezone={effectiveTimezone}
         tracker={loggingTracker}
         localDate={selectedDate}
+        initialMode={logModalInitialMode}
         onLogged={() => fetchDailyEntries(selectedDate)}
         onToast={showToast}
       />

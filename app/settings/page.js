@@ -183,6 +183,12 @@ function mapSettingsRecordToProfile(rawSettings, prev, userObj) {
       rawSettings.prayerCalc ||
       resolvedCountry?.defaultPrayerCalc ||
       prev.prayerCalc,
+    customPrayerSchedule:
+      cfg.customPrayerSchedule !== undefined
+        ? cfg.customPrayerSchedule
+        : rawSettings.customPrayerSchedule !== undefined
+          ? rawSettings.customPrayerSchedule
+          : prev.customPrayerSchedule ?? null,
     asrMethod: cfg.asrMethod || rawSettings.asrMethod || prev.asrMethod,
     density: cfg.density || rawSettings.density || prev.density,
     soundEffects:
@@ -604,6 +610,9 @@ function SettingsWorkspace() {
           onboardingCompleted: Boolean(cleanProfile.onboardingCompleted),
           preferencesUpdatedAt: nowIso,
           prayerCalc: cleanProfile.prayerCalc,
+          ...(cleanProfile.customPrayerSchedule !== undefined
+            ? { customPrayerSchedule: cleanProfile.customPrayerSchedule }
+            : {}),
           asrMethod: cleanProfile.asrMethod,
           tagline: cleanProfile.tagline,
           role: cleanProfile.role,
@@ -1005,15 +1014,8 @@ function SettingsWorkspace() {
                   sessionUser={localUser}
                   isPending={isPending}
                   isProfileLoading={isProfileLoading}
-                  onSaveProfile={({ name, image, salutation, religion }) => {
+                  onSaveProfile={({ name, image, salutation }) => {
                     startTransition(async () => {
-                      const prevReligion = normalizeReligion(profile.religion);
-                      const nextReligion =
-                        normalizeReligion(religion) || profile.religion;
-                      const unlockedIslam =
-                        nextReligion === "muslim" &&
-                        prevReligion &&
-                        prevReligion !== "muslim";
                       await persistProfileSnapshot(
                         {
                           ...profile,
@@ -1022,13 +1024,6 @@ function SettingsWorkspace() {
                           profileName: name,
                           profileImage: image,
                           salutation: salutation ?? profile.salutation,
-                          religion: nextReligion,
-                          ...(unlockedIslam
-                            ? {
-                                prayerTrackingEnabled: true,
-                                prayerPreferenceConfigured: true,
-                              }
-                            : {}),
                         },
                         !isGuest
                           ? "تم حفظ الإعدادات وتحديثها بنجاح ✨"

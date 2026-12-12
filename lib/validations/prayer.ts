@@ -9,7 +9,7 @@ export const TogglePrayerSchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "تاريخ غير صالح (YYYY-MM-DD)"),
   prayerKey: PrayerKeyEnum,
   isCompleted: z.boolean(),
-  location: z.enum(["mosque", "home", "work", "other"]).optional().nullable(),
+  location: z.enum(["mosque", "home", "work", "other", "missed"]).optional().nullable(),
   withSunnah: z.boolean().default(false),
   notes: z.string().trim().max(500).optional().nullable(),
 });

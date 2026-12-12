@@ -14,6 +14,7 @@ import {
   Info,
   Trash2,
   Sparkles,
+  EyeOff,
 } from "lucide-react";
 import { useActiveTimer } from "@/hooks/useActiveTimer";
 import { formatTimerDuration } from "@/lib/timer/active-timer";
@@ -78,6 +79,7 @@ export default function GlobalTaskTimerBar() {
     () => loadBubblePrefs().isMinimized,
   );
   const [isCollapsingToBubble, setIsCollapsingToBubble] = useState(false);
+  const [hiddenPausedKey, setHiddenPausedKey] = useState(null);
   const collapseTimerRef = useRef(null);
 
   // Lock background scroll in Fullscreen Stopwatch Mode
@@ -162,12 +164,21 @@ export default function GlobalTaskTimerBar() {
     saveBubblePrefs({ ...currentPrefs, isMinimized: false });
   };
 
-  // Paused active tasks MUST NOT keep the expanded bar or floating bubble rendered;
-  // completed sessions (!session && completedSession) remain visible until manually dismissed.
-  const isSessionRunning = Boolean(
-    session && session.status === "running" && session.isRunning,
+  // Keep active timer bar visible underneath the navbar while running AND while paused,
+  // unless the user explicitly hovers and clicks "إخفاء" for this paused state.
+  const isSessionActive = Boolean(
+    session && (session.status === "running" || session.status === "paused"),
   );
-  const showActiveBar = Boolean(isSessionRunning && !isZenOpen);
+  const pausedBarKey =
+    session && session.status === "paused" && !session.isRunning
+      ? `${session.sessionId}:${session.updatedAt}`
+      : null;
+  const isPausedBarHidden = Boolean(
+    pausedBarKey && hiddenPausedKey === pausedBarKey,
+  );
+  const showActiveBar = Boolean(
+    isSessionActive && !isZenOpen && !isPausedBarHidden,
+  );
   const showCompletedBar = Boolean(!session && completedSession);
   const hasBarOrBubble = showActiveBar || showCompletedBar;
 
@@ -197,7 +208,7 @@ export default function GlobalTaskTimerBar() {
       {hasBarOrBubble && !isMinimized && (
         <div
           data-testid="expanded-task-bar"
-          className={`relative z-20 w-full backdrop-blur-2xl overflow-visible transition-all ${
+          className={`group relative z-20 w-full backdrop-blur-2xl overflow-visible transition-all ${
             reducedMotion ? "duration-100" : "duration-200"
           } ${
             isCollapsingToBubble
@@ -206,7 +217,9 @@ export default function GlobalTaskTimerBar() {
           } ${
             showCompletedBar
               ? "bg-[#091411]/95 border-b border-emerald-500/35 shadow-xl shadow-emerald-950/30"
-              : "bg-[#090b11]/95 border-b border-violet-500/30 shadow-xl shadow-black/50"
+              : session && !session.isRunning
+                ? "bg-[#0d0b09]/95 border-b border-amber-500/35 shadow-xl shadow-black/50"
+                : "bg-[#090b11]/95 border-b border-violet-500/30 shadow-xl shadow-black/50"
           } px-4 py-2.5`}
         >
           {showActiveBar && session ? (
@@ -225,7 +238,11 @@ export default function GlobalTaskTimerBar() {
 
                   <div className="space-y-0.5 text-right min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <span className="text-[10px] sm:text-xs text-violet-400 font-bold uppercase tracking-wider truncate">
+                      <span
+                        className={`text-[10px] sm:text-xs font-bold uppercase tracking-wider truncate ${
+                          session.isRunning ? "text-violet-400" : "text-amber-400"
+                        }`}
+                      >
                         {session.isRunning
                           ? "المهمة الجارية الآن"
                           : "المؤقت متوقف مؤقتاً"}
@@ -244,8 +261,20 @@ export default function GlobalTaskTimerBar() {
                   </div>
                 </div>
 
-                {/* Mobile-only PiP & Cancel moved to Row 1 to prevent Row 2 crowding */}
+                {/* Mobile-only Hide (when paused), PiP & Cancel moved to Row 1 to prevent Row 2 crowding */}
                 <div className="flex sm:hidden items-center gap-1 shrink-0">
+                  {!session.isRunning && pausedBarKey && (
+                    <button
+                      type="button"
+                      onClick={() => setHiddenPausedKey(pausedBarKey)}
+                      className="flex items-center gap-1 px-2 py-1.5 rounded-xl bg-zinc-800/90 hover:bg-zinc-700 border border-zinc-700/70 text-zinc-300 hover:text-white text-[11px] font-semibold transition-all cursor-pointer"
+                      title="إخفاء الشريط (المهمة تبقى متوقفة مؤقتاً)"
+                      aria-label="إخفاء شريط المهمة المتوقفة مؤقتاً"
+                    >
+                      <EyeOff className="w-3.5 h-3.5" />
+                      <span>إخفاء</span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={handleMinimize}
@@ -395,6 +424,21 @@ export default function GlobalTaskTimerBar() {
                   >
                     <PictureInPicture2 className="w-4 h-4" />
                   </button>
+
+                  {/* Hover-revealed Hide button when paused (Desktop) */}
+                  {!session.isRunning && pausedBarKey && (
+                    <button
+                      type="button"
+                      data-testid="hide-paused-task-bar"
+                      onClick={() => setHiddenPausedKey(pausedBarKey)}
+                      className="hidden sm:inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-zinc-800/90 hover:bg-zinc-700 border border-zinc-700/70 text-zinc-200 hover:text-white text-xs font-semibold transition-all duration-150 cursor-pointer opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto focus-visible:opacity-100 focus-visible:pointer-events-auto"
+                      title="إخفاء الشريط (المهمة تبقى متوقفة مؤقتاً ويمكنك استئنافها لاحقاً)"
+                      aria-label="إخفاء شريط المهمة المتوقفة مؤقتاً"
+                    >
+                      <EyeOff className="w-3.5 h-3.5" />
+                      <span>إخفاء</span>
+                    </button>
+                  )}
 
                   {/* Cancel (Desktop; on mobile it's in Row 1) */}
                   <button

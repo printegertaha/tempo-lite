@@ -12,6 +12,7 @@ import {
   selectDailyObligations,
   type DailyObligationSummary,
 } from "@/lib/daily-obligations";
+import type { PrayerScheduleMap } from "@/lib/prayers/prayer-schedule";
 
 export function useDailyObligations(params: {
   userId: string;
@@ -22,7 +23,13 @@ export function useDailyObligations(params: {
     religion?: string | null;
     prayerTrackingEnabled?: boolean;
     weekStartDay?: number;
+    countryCode?: string | null;
+    governorate?: string | null;
+    prayerCalc?: string | null;
+    asrMethod?: string | null;
+    customPrayerSchedule?: any;
   } | null;
+  prayerSchedule?: PrayerScheduleMap;
   initialPrayers?: LocalPrayerRecord[];
 }) {
   const {
@@ -31,6 +38,7 @@ export function useDailyObligations(params: {
     timezone,
     tasks,
     userPreferences,
+    prayerSchedule,
     initialPrayers = [],
   } = params;
 
@@ -39,6 +47,14 @@ export function useDailyObligations(params: {
   const [prayersToday, setPrayersToday] =
     useState<LocalPrayerRecord[]>(initialPrayers);
   const [auxLoaded, setAuxLoaded] = useState(false);
+  const [nowTick, setNowTick] = useState<number>(() => Date.now());
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setNowTick(Date.now());
+    }, 30000);
+    return () => clearInterval(timer);
+  }, []);
 
   const loadAuxStores = useCallback(async () => {
     const owner = userId || "guest";
@@ -83,6 +99,8 @@ export function useDailyObligations(params: {
           typeof userPreferences?.weekStartDay === "number"
             ? userPreferences.weekStartDay
             : 6,
+        now: new Date(nowTick),
+        prayerSchedule,
         tasks,
         trackers,
         trackerEntries,
@@ -92,6 +110,8 @@ export function useDailyObligations(params: {
     [
       todayStr,
       timezone,
+      nowTick,
+      prayerSchedule,
       tasks,
       trackers,
       trackerEntries,

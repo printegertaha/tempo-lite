@@ -5,6 +5,13 @@ import {
   splitUtcToLocalDateTime,
 } from "@/lib/dates";
 import { isPrayerModuleVisible } from "@/lib/onboarding";
+import {
+  evaluateVisiblePrayersForTime,
+  resolvePrayerScheduleForDate,
+  type EvaluatedPrayerItem,
+  type EvaluatedPrayersSummary,
+  type PrayerScheduleMap,
+} from "@/lib/prayers/prayer-schedule";
 import type { LocalTask, LocalPrayerRecord } from "@/lib/local-db";
 
 export type HomeObligationState =
@@ -23,29 +30,14 @@ export interface DailyObligationSummary {
     currentValue: number;
     targetValue: number;
   }>;
-  pendingPrayers: Array<{
-    prayerKey: string;
-    nameArabic: string;
-    scheduledTime?: string;
-    record?: LocalPrayerRecord;
-  }>;
+  pendingPrayers: EvaluatedPrayerItem[];
+  prayerContext: EvaluatedPrayersSummary | null;
   allDone: boolean;
   totalPendingCount: number;
   completedTodayCount: number;
   hasAnyConfiguredObligations: boolean;
   homeState: HomeObligationState;
 }
-
-const DEFAULT_PRAYER_META: ReadonlyArray<{
-  key: LocalPrayerRecord["prayerKey"];
-  nameArabic: string;
-}> = [
-  { key: "fajr", nameArabic: "الفجر" },
-  { key: "dhuhr", nameArabic: "الظهر" },
-  { key: "asr", nameArabic: "العصر" },
-  { key: "maghrib", nameArabic: "المغرب" },
-  { key: "isha", nameArabic: "العشاء" },
-];
 
 export function getCalendarDayOfWeek(dateStr: string): number {
   const [y, m, d] = dateStr.split("-").map(Number);
@@ -62,25 +54,78 @@ export function calendarDaysDiff(fromDateStr: string, toDateStr: string): number
   return Math.round((toUtc - fromUtc) / 86_400_000);
 }
 
+function sortEntriesChronologically(entries: any[]): any[] {
+  return [...entries].sort(
+    (a, b) =>
+      new Date(a?.occurredAt || a?.createdAt || 0).getTime() -
+      new Date(b?.occurredAt || b?.createdAt || 0).getTime(),
+  );
+}
+
 /**
  * Evaluate completion status of a tracker for a given local date.
  */
 export function evaluateTrackerProgressForDate(
   tracker: any,
-  entriesForDate: any[]
+  entriesForDate: any[],
 ): {
   isCompleted: boolean;
+  isNotDone: boolean;
+  notDoneReason: string | null;
+  latestNotes: string | null;
   currentValue: number;
   targetValue: number;
   progressPercent: number;
 } {
   const safeEntries = Array.isArray(entriesForDate) ? entriesForDate : [];
+  const sorted = sortEntriesChronologically(safeEntries);
+  const latest = sorted[sorted.length - 1];
   const metric = tracker?.metricType || "BOOLEAN";
 
+  const isNotDone = latest?.entryPayload?.outcome === "not_done";
+  const notDoneReason: string | null = isNotDone
+    ? String(latest?.entryPayload?.notDoneReason || latest?.notes || "").trim() ||
+      null
+    : null;
+
+  let latestNotes: string | null = null;
+  for (let i = sorted.length - 1; i >= 0; i--) {
+    const noteText =
+      typeof sorted[i]?.notes === "string" ? sorted[i].notes.trim() : "";
+    if (noteText) {
+      latestNotes = noteText;
+      break;
+    }
+  }
+
+  const positiveEntries = sorted.filter(
+    (e) => e?.entryPayload?.outcome !== "not_done",
+  );
+
+  const defaultTarget =
+    Number(tracker?.targetValue) > 0 ? Number(tracker.targetValue) : 1;
+
+  if (isNotDone) {
+    return {
+      isCompleted: false,
+      isNotDone: true,
+      notDoneReason,
+      latestNotes: latestNotes || notDoneReason,
+      currentValue: 0,
+      targetValue: metric === "BOOLEAN" || metric === "AVOIDANCE" ? 1 : defaultTarget,
+      progressPercent: 0,
+    };
+  }
+
   if (metric === "BOOLEAN") {
-    const done = Boolean(safeEntries[safeEntries.length - 1]?.valueBoolean);
+    const done = Boolean(
+      positiveEntries[positiveEntries.length - 1]?.valueBoolean,
+    );
     return {
       isCompleted: done,
+      isNotDone: false,
+      notDoneReason: null,
+      latestNotes,
       currentValue: done ? 1 : 0,
       targetValue: 1,
       progressPercent: done ? 100 : 0,
@@ -88,11 +133,17 @@ export function evaluateTrackerProgressForDate(
   }
 
   if (metric === "COUNTER" || metric === "NUMBER") {
-    const sum = safeEntries.reduce((acc, e) => acc + Number(e?.valueNumeric || 0), 0);
-    const target = Number(tracker?.targetValue) > 0 ? Number(tracker.targetValue) : 1;
+    const sum = positiveEntries.reduce(
+      (acc, e) => acc + Number(e?.valueNumeric || 0),
+      0,
+    );
+    const target = defaultTarget;
     const pct = Math.min(100, Math.round((sum / target) * 100));
     return {
       isCompleted: tracker?.targetValue ? sum >= Number(tracker.targetValue) : sum > 0,
+      isNotDone: false,
+      notDoneReason: null,
+      latestNotes,
       currentValue: sum,
       targetValue: target,
       progressPercent: pct,
@@ -100,13 +151,20 @@ export function evaluateTrackerProgressForDate(
   }
 
   if (metric === "DURATION" || metric === "TIME_RANGE") {
-    const totalSecs = safeEntries.reduce((acc, e) => acc + Number(e?.valueDuration || 0), 0);
+    const totalSecs = positiveEntries.reduce(
+      (acc, e) => acc + Number(e?.valueDuration || 0),
+      0,
+    );
     const totalMins = Math.floor(totalSecs / 60);
-    const targetMins = Number(tracker?.targetValue) > 0 ? Number(tracker.targetValue) : 1;
-    const targetSecs = Number(tracker?.targetValue) > 0 ? Number(tracker.targetValue) * 60 : 1;
+    const targetMins = defaultTarget;
+    const targetSecs =
+      Number(tracker?.targetValue) > 0 ? Number(tracker.targetValue) * 60 : 1;
     const pct = Math.min(100, Math.round((totalSecs / targetSecs) * 100));
     return {
       isCompleted: totalSecs >= targetSecs,
+      isNotDone: false,
+      notDoneReason: null,
+      latestNotes,
       currentValue: totalMins,
       targetValue: targetMins,
       progressPercent: pct,
@@ -114,9 +172,9 @@ export function evaluateTrackerProgressForDate(
   }
 
   if (metric === "CHECKLIST") {
-    const latest = safeEntries[safeEntries.length - 1];
-    const completedIds = Array.isArray(latest?.entryPayload?.completedItemIds)
-      ? latest.entryPayload.completedItemIds
+    const latestPos = positiveEntries[positiveEntries.length - 1];
+    const completedIds = Array.isArray(latestPos?.entryPayload?.completedItemIds)
+      ? latestPos.entryPayload.completedItemIds
       : [];
     const totalItems = Array.isArray(tracker?.trackerConfig?.items)
       ? Math.max(1, tracker.trackerConfig.items.length)
@@ -124,6 +182,9 @@ export function evaluateTrackerProgressForDate(
     const pct = Math.min(100, Math.round((completedIds.length / totalItems) * 100));
     return {
       isCompleted: completedIds.length >= totalItems,
+      isNotDone: false,
+      notDoneReason: null,
+      latestNotes,
       currentValue: completedIds.length,
       targetValue: totalItems,
       progressPercent: pct,
@@ -131,9 +192,12 @@ export function evaluateTrackerProgressForDate(
   }
 
   if (metric === "AVOIDANCE") {
-    const hasLog = safeEntries.length > 0;
+    const hasLog = positiveEntries.length > 0;
     return {
       isCompleted: hasLog,
+      isNotDone: false,
+      notDoneReason: null,
+      latestNotes,
       currentValue: hasLog ? 1 : 0,
       targetValue: 1,
       progressPercent: hasLog ? 100 : 0,
@@ -141,10 +205,13 @@ export function evaluateTrackerProgressForDate(
   }
 
   return {
-    isCompleted: safeEntries.length > 0,
-    currentValue: safeEntries.length,
+    isCompleted: positiveEntries.length > 0,
+    isNotDone: false,
+    notDoneReason: null,
+    latestNotes,
+    currentValue: positiveEntries.length,
     targetValue: 1,
-    progressPercent: safeEntries.length > 0 ? 100 : 0,
+    progressPercent: positiveEntries.length > 0 ? 100 : 0,
   };
 }
 
@@ -157,9 +224,14 @@ export function isTrackerScheduledForDate(
   tracker: any,
   dateStr: string,
   allEntriesForTracker: any[],
-  options?: { timezone?: string; weekStartDay?: number }
+  options?: { timezone?: string; weekStartDay?: number },
 ): boolean {
-  if (!tracker || tracker.isArchived || tracker.isPaused || tracker.displayPreferences?.isHidden) {
+  if (
+    !tracker ||
+    tracker.isArchived ||
+    tracker.isPaused ||
+    tracker.displayPreferences?.isHidden
+  ) {
     return false;
   }
 
@@ -222,7 +294,11 @@ export function isTrackerScheduledForDate(
       (e) =>
         e?.localDate &&
         e.localDate >= weekStartDate &&
-        e.localDate <= weekEndDate
+        e.localDate <= weekEndDate,
+    );
+
+    const positiveEntriesThisWeek = entriesThisWeek.filter(
+      (e) => e?.entryPayload?.outcome !== "not_done",
     );
 
     const weeklyQuota = Number(cfg.targetDaysPerWeek);
@@ -250,30 +326,31 @@ export function isTrackerScheduledForDate(
         tracker.metricType === "COUNTER" ||
         tracker.metricType === "NUMBER"
       ) {
-        const weeklySum = entriesThisWeek.reduce(
+        const weeklySum = positiveEntriesThisWeek.reduce(
           (acc, e) => acc + Number(e?.valueNumeric || 0),
-          0
+          0,
         );
-        const target = Number(tracker.targetValue) > 0 ? Number(tracker.targetValue) : 1;
+        const target =
+          Number(tracker.targetValue) > 0 ? Number(tracker.targetValue) : 1;
         if (weeklySum >= target) return false;
       } else if (
         tracker.metricType === "DURATION" ||
         tracker.metricType === "TIME_RANGE"
       ) {
-        const weeklySecs = entriesThisWeek.reduce(
+        const weeklySecs = positiveEntriesThisWeek.reduce(
           (acc, e) => acc + Number(e?.valueDuration || 0),
-          0
+          0,
         );
         const targetSecs =
           Number(tracker.targetValue) > 0 ? Number(tracker.targetValue) * 60 : 1;
         if (weeklySecs >= targetSecs) return false;
       } else {
         // Default weekly quota: 1 completion in the week
-        const anyDone = entriesThisWeek.some(
+        const anyDone = positiveEntriesThisWeek.some(
           (e) =>
             e.valueBoolean === true ||
             Number(e.valueNumeric || 0) > 0 ||
-            Number(e.valueDuration || 0) > 0
+            Number(e.valueDuration || 0) > 0,
         );
         if (anyDone) return false;
       }
@@ -285,12 +362,16 @@ export function isTrackerScheduledForDate(
 
 /**
  * Shared pure selector returning strictly today's pending obligations across
- * overdue/today tasks, uncompleted scheduled habits, and Muslim prayer duties.
+ * overdue/today tasks, uncompleted scheduled habits, and time-eligible Muslim prayer duties.
  */
 export function selectDailyObligations(params: {
   todayStr: string;
   timezone?: string;
   weekStartDay?: number;
+  now?: Date;
+  nowMinutesOverride?: number;
+  prayerSchedule?: PrayerScheduleMap;
+  prayerLeadMinutes?: number;
   tasks: LocalTask[];
   trackers: any[];
   trackerEntries: any[];
@@ -298,12 +379,21 @@ export function selectDailyObligations(params: {
   userPreferences?: {
     religion?: string | null;
     prayerTrackingEnabled?: boolean;
+    countryCode?: string | null;
+    governorate?: string | null;
+    prayerCalc?: string | null;
+    asrMethod?: string | null;
+    customPrayerSchedule?: any;
   } | null;
 }): DailyObligationSummary {
   const {
     todayStr,
     timezone = getDefaultTimezone(),
     weekStartDay = 6,
+    now,
+    nowMinutesOverride,
+    prayerSchedule,
+    prayerLeadMinutes,
     tasks = [],
     trackers = [],
     trackerEntries = [],
@@ -339,8 +429,6 @@ export function selectDailyObligations(params: {
     } else if (t.dueDate === todayStr) {
       todayTasks.push(t);
     }
-    // Future tasks (t.dueDate > todayStr) strictly excluded.
-    // Note: Do not invent occurrences solely from `t.isRecurring === true` without a recurrence rule.
   }
 
   todayTasks.sort((a, b) => {
@@ -384,7 +472,7 @@ export function selectDailyObligations(params: {
       tracker,
       todayStr,
       allTrackerEntries,
-      { timezone, weekStartDay }
+      { timezone, weekStartDay },
     );
 
     if (
@@ -397,7 +485,7 @@ export function selectDailyObligations(params: {
       continue;
     }
 
-    if (!scheduledToday || evalRes.isCompleted) continue;
+    if (!scheduledToday || evalRes.isCompleted || evalRes.isNotDone) continue;
 
     pendingHabits.push({
       tracker,
@@ -411,27 +499,36 @@ export function selectDailyObligations(params: {
   pendingHabits.sort(
     (a, b) =>
       (Number(b.tracker.priority) || 1) - (Number(a.tracker.priority) || 1) ||
-      (Number(a.tracker.sortOrder) || 0) - (Number(b.tracker.sortOrder) || 0)
+      (Number(a.tracker.sortOrder) || 0) - (Number(b.tracker.sortOrder) || 0),
   );
 
-  // 3. Prayer obligations (strictly ONLY for eligible Muslim users with prayers enabled)
-  const pendingPrayers: DailyObligationSummary["pendingPrayers"] = [];
+  // 3. Time-aware Prayer obligations (strictly ONLY for eligible Muslim users with prayers enabled)
+  let pendingPrayers: EvaluatedPrayerItem[] = [];
+  let prayerContext: EvaluatedPrayersSummary | null = null;
   let completedTodayPrayersCount = 0;
+
   const prayerEnabled = isPrayerModuleVisible(userPreferences);
   if (prayerEnabled) {
-    const byKey = new Map(prayersToday.map((p) => [p.prayerKey, p]));
-    for (const meta of DEFAULT_PRAYER_META) {
-      const rec = byKey.get(meta.key);
-      if (rec?.isCompleted) {
-        completedTodayPrayersCount += 1;
-        continue;
-      }
-      pendingPrayers.push({
-        prayerKey: meta.key,
-        nameArabic: meta.nameArabic,
-        record: rec,
-      });
-    }
+    const resolvedSchedule =
+      prayerSchedule ||
+      resolvePrayerScheduleForDate({
+        dateStr: todayStr,
+        timezone,
+        userPreferences,
+      }).schedule;
+
+    prayerContext = evaluateVisiblePrayersForTime({
+      dateStr: todayStr,
+      now,
+      nowMinutesOverride,
+      timezone,
+      schedule: resolvedSchedule,
+      records: prayersToday,
+      leadMinutes: prayerLeadMinutes,
+    });
+
+    pendingPrayers = prayerContext.pendingPrayers;
+    completedTodayPrayersCount = prayerContext.completedCount;
   }
 
   const totalPendingCount =
@@ -466,6 +563,7 @@ export function selectDailyObligations(params: {
     todayTasks,
     pendingHabits,
     pendingPrayers,
+    prayerContext,
     allDone: homeState === "all_completed",
     totalPendingCount,
     completedTodayCount,
@@ -480,7 +578,7 @@ export function selectDailyObligations(params: {
 export function wasTaskCompletedOnLocalDate(
   task: LocalTask,
   dateStr: string,
-  timezone: string = getDefaultTimezone()
+  timezone: string = getDefaultTimezone(),
 ): boolean {
   if (task.status !== "COMPLETED") return false;
   if (task.completedAt) {

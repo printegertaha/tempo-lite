@@ -1,5 +1,5 @@
 // Tempo — Offline-First Service Worker
-const CACHE_VERSION = "tempo-v1.2.4";
+const CACHE_VERSION = "tempo-v1.2.5";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 

@@ -7,18 +7,22 @@ import {
   Plus,
   Minus,
   Timer,
-  CheckCircle2,
   Circle,
   ShieldCheck,
   ShieldAlert,
   Loader2,
+  XCircle,
+  RotateCcw,
+  StickyNote,
 } from "lucide-react";
+import CompletionActionSplit from "@/components/ui/CompletionActionSplit";
 import {
   toggleBooleanEntryLocalFirst,
   incrementCounterLocalFirst,
   logDurationLocalFirst,
   toggleChecklistItemLocalFirst,
   logAvoidanceLocalFirst,
+  clearHabitNotDoneLocalFirst,
 } from "@/lib/local-db/habit-ops";
 
 export default function QuickLogControls({
@@ -30,9 +34,82 @@ export default function QuickLogControls({
   onToast,
   onOpenDetailedModal,
 }) {
-  // 1. BOOLEAN TRACKER
-  if (tracker.metricType === "BOOLEAN") {
+  const [isUndoingNotDone, setIsUndoingNotDone] = useState(false);
+
+  const handleUndoNotDone = async () => {
+    if (isUndoingNotDone) return;
+    setIsUndoingNotDone(true);
+    try {
+      const res = await clearHabitNotDoneLocalFirst(userId, tracker, localDate);
+      if (res?.success) {
+        onLogged?.();
+        onToast?.("تم التراجع عن حالة عدم التنفيذ", "info");
+      } else {
+        onToast?.("تعذر التراجع حالياً", "error");
+      }
+    } catch {
+      onToast?.("حدث خطأ أثناء التراجع", "error");
+    } finally {
+      setIsUndoingNotDone(false);
+    }
+  };
+
+  if (dailySummary?.isNotDone) {
     return (
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs">
+          <div className="flex items-center gap-2 min-w-0">
+            <XCircle className="w-4 h-4 text-rose-400 shrink-0" />
+            <div className="min-w-0">
+              <span className="font-bold text-rose-300">ما اتعملتش</span>
+              {dailySummary.notDoneReason && (
+                <p className="text-[11px] text-rose-200/90 break-words">
+                  السبب: {dailySummary.notDoneReason}
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            {onOpenDetailedModal && (
+              <button
+                type="button"
+                onClick={() => onOpenDetailedModal(tracker, "not_done")}
+                className="px-2.5 py-1 rounded-lg bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-700/80 text-[11px] text-zinc-200 font-semibold transition-colors cursor-pointer"
+              >
+                تعديل السبب
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={handleUndoNotDone}
+              disabled={isUndoingNotDone}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-700/80 text-[11px] text-emerald-300 font-semibold transition-colors cursor-pointer disabled:opacity-50"
+            >
+              {isUndoingNotDone ? (
+                <Loader2 className="w-3 h-3 animate-spin" />
+              ) : (
+                <RotateCcw className="w-3 h-3" />
+              )}
+              <span>تراجع</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  let primaryControl = null;
+
+  const isSplitPrimary =
+    tracker.metricType === "BOOLEAN" ||
+    (tracker.metricType !== "COUNTER" &&
+      tracker.metricType !== "DURATION" &&
+      tracker.metricType !== "CHECKLIST" &&
+      tracker.metricType !== "AVOIDANCE");
+
+  if (tracker.metricType === "BOOLEAN") {
+    primaryControl = (
       <BooleanControls
         userId={userId}
         tracker={tracker}
@@ -40,13 +117,11 @@ export default function QuickLogControls({
         serverCompleted={Boolean(dailySummary?.isCompleted)}
         onLogged={onLogged}
         onToast={onToast}
+        onOpenDetailedModal={onOpenDetailedModal}
       />
     );
-  }
-
-  // 2. COUNTER TRACKER
-  if (tracker.metricType === "COUNTER") {
-    return (
+  } else if (tracker.metricType === "COUNTER") {
+    primaryControl = (
       <CounterControls
         userId={userId}
         tracker={tracker}
@@ -56,11 +131,8 @@ export default function QuickLogControls({
         onToast={onToast}
       />
     );
-  }
-
-  // 3. DURATION TRACKER
-  if (tracker.metricType === "DURATION") {
-    return (
+  } else if (tracker.metricType === "DURATION") {
+    primaryControl = (
       <DurationControls
         userId={userId}
         tracker={tracker}
@@ -71,11 +143,8 @@ export default function QuickLogControls({
         onOpenDetailedModal={onOpenDetailedModal}
       />
     );
-  }
-
-  // 4. CHECKLIST TRACKER
-  if (tracker.metricType === "CHECKLIST") {
-    return (
+  } else if (tracker.metricType === "CHECKLIST") {
+    primaryControl = (
       <ChecklistControls
         userId={userId}
         tracker={tracker}
@@ -85,11 +154,8 @@ export default function QuickLogControls({
         onToast={onToast}
       />
     );
-  }
-
-  // 5. AVOIDANCE TRACKER
-  if (tracker.metricType === "AVOIDANCE") {
-    return (
+  } else if (tracker.metricType === "AVOIDANCE") {
+    primaryControl = (
       <div className="flex flex-wrap items-center gap-2">
         <AvoidanceControls
           userId={userId}
@@ -108,18 +174,48 @@ export default function QuickLogControls({
         </Link>
       </div>
     );
+  } else {
+    primaryControl = (
+      <CompletionActionSplit
+        variant="checkbox"
+        dropdownAlign="start"
+        isCompleted={Boolean(dailySummary?.isCompleted)}
+        onComplete={() => onOpenDetailedModal?.(tracker, "done")}
+        onMarkNotDone={
+          onOpenDetailedModal
+            ? () => onOpenDetailedModal(tracker, "not_done")
+            : undefined
+        }
+        completeAriaLabel={`تسجيل إتمام ${tracker.name}`}
+      />
+    );
   }
 
-  // 6. NUMBER / TIME_RANGE / DEFAULT
   return (
-    <button
-      type="button"
-      onClick={() => onOpenDetailedModal?.(tracker)}
-      className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-violet-600/20 hover:bg-violet-600/30 text-violet-300 border border-violet-500/30 text-xs font-bold transition-colors cursor-pointer"
-    >
-      <Plus className="w-3.5 h-3.5" />
-      <span>تسجيل قياس</span>
-    </button>
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center gap-2">
+        {primaryControl}
+
+        {!isSplitPrimary && onOpenDetailedModal && (
+          <CompletionActionSplit
+            menuOnly
+            dropdownAlign="start"
+            onMarkNotDone={() => onOpenDetailedModal(tracker, "not_done")}
+            extraAction={{
+              label: "تسجيل بملاحظة",
+              onClick: () => onOpenDetailedModal(tracker, "done"),
+            }}
+          />
+        )}
+      </div>
+
+      {dailySummary?.latestNotes && (
+        <div className="flex items-start gap-1.5 text-[11px] text-zinc-400 bg-zinc-900/60 border border-zinc-800/70 rounded-xl px-2.5 py-1.5">
+          <StickyNote className="w-3.5 h-3.5 text-violet-400 shrink-0 mt-0.5" />
+          <span className="break-words">ملاحظة: {dailySummary.latestNotes}</span>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -127,7 +223,15 @@ export default function QuickLogControls({
 // Subcomponents with Local Optimistic State & Local-First Persistence
 // -----------------------------------------------------------------------------
 
-function BooleanControls({ userId, tracker, localDate, serverCompleted, onLogged, onToast }) {
+function BooleanControls({
+  userId,
+  tracker,
+  localDate,
+  serverCompleted,
+  onLogged,
+  onToast,
+  onOpenDetailedModal,
+}) {
   const [optimisticCompleted, setOptimisticCompleted] = useState(serverCompleted);
   const [isSyncing, setIsSyncing] = useState(false);
   const [prevServerCompleted, setPrevServerCompleted] = useState(serverCompleted);
@@ -139,6 +243,10 @@ function BooleanControls({ userId, tracker, localDate, serverCompleted, onLogged
 
   const handleToggle = async () => {
     if (isSyncing) return;
+    if (!optimisticCompleted && onOpenDetailedModal) {
+      onOpenDetailedModal(tracker, "done");
+      return;
+    }
     const previous = optimisticCompleted;
     const nextState = !previous;
 
@@ -166,29 +274,21 @@ function BooleanControls({ userId, tracker, localDate, serverCompleted, onLogged
   };
 
   return (
-    <button
-      type="button"
-      onClick={handleToggle}
-      disabled={isSyncing}
-      className={`flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs font-bold transition-all active:scale-95 cursor-pointer ${
-        optimisticCompleted
-          ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40 shadow-sm shadow-emerald-500/10"
-          : "bg-zinc-800/80 hover:bg-zinc-800 text-zinc-300 border-zinc-700 hover:border-violet-500/40"
-      }`}
-    >
-      {isSyncing ? (
-        <Loader2 className="w-3.5 h-3.5 animate-spin text-zinc-400" />
-      ) : optimisticCompleted ? (
-        <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-      ) : (
-        <Circle className="w-4 h-4 text-zinc-400" />
-      )}
-      <span>
-        {optimisticCompleted
-          ? tracker.trackerConfig?.trueLabel || "تم الإنجاز"
-          : tracker.trackerConfig?.falseLabel || "إنجاز اليوم"}
-      </span>
-    </button>
+    <CompletionActionSplit
+      variant="checkbox"
+      dropdownAlign="start"
+      isCompleted={optimisticCompleted}
+      isLoading={isSyncing}
+      onComplete={handleToggle}
+      onMarkNotDone={
+        !optimisticCompleted && onOpenDetailedModal
+          ? () => onOpenDetailedModal(tracker, "not_done")
+          : undefined
+      }
+      completeAriaLabel={
+        optimisticCompleted ? "إلغاء تحديد الإنجاز" : "تأكيد إتمام العادة"
+      }
+    />
   );
 }
 

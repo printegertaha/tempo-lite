@@ -18,6 +18,13 @@ import DurationStepper from "@/components/tasks/DurationStepper";
 import PomodoroConfigPicker from "@/components/tasks/PomodoroConfigPicker";
 import HorizontalFormCarousel from "@/components/ui/HorizontalFormCarousel";
 import SubtasksEditor, { type SubtaskItem } from "@/components/tasks/SubtasksEditor";
+import MultiDayScheduleSection from "@/components/tasks/MultiDayScheduleSection";
+import {
+  buildMultiDayTaskPayloads,
+  parseTaskSeriesMeta,
+  resolveConsecutiveDates,
+  resolveWeekdayDates,
+} from "@/lib/tasks/multi-day";
 import YouTubePreviewCard, {
   isValidHttpUrl,
   normalizeYouTubeMetaList,
@@ -55,19 +62,39 @@ export default function TaskModal({
   todayStr,
   onSave,
 }: TaskModalProps) {
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [dueDate, setDueDate] = useState("");
-  const [startTime, setStartTime] = useState("");
-  const [durationMinutes, setDurationMinutes] = useState(60);
-  const [priority, setPriority] = useState("MEDIUM");
-  const [isPomodoro, setIsPomodoro] = useState(false);
-  const [workCycle, setWorkCycle] = useState(25);
-  const [breakCycle, setBreakCycle] = useState(5);
-  const [subtasks, setSubtasks] = useState<SubtaskItem[]>([]);
+  const [title, setTitle] = useState(() => task?.title || "");
+  const [description, setDescription] = useState(() => task?.description || "");
+  const [dueDate, setDueDate] = useState(() => task?.dueDate || todayStr || "");
+  const [startTime, setStartTime] = useState(() => task?.startTime || "");
+  const [durationMinutes, setDurationMinutes] = useState(() =>
+    Number(task?.durationMinutes || 60),
+  );
+  const [priority, setPriority] = useState(() =>
+    task?.priority === "URGENT" ? "HIGH" : task?.priority || "MEDIUM",
+  );
+  const [isPomodoro, setIsPomodoro] = useState(() => Boolean(task?.isPomodoro));
+  const [workCycle, setWorkCycle] = useState(() => Number(task?.workCycle || 25));
+  const [breakCycle, setBreakCycle] = useState(() => Number(task?.breakCycle || 5));
+  const [subtasks, setSubtasks] = useState<SubtaskItem[]>(() =>
+    Array.isArray(task?.subtasks) ? task.subtasks : [],
+  );
+
+  // Multi-day continuing task state
+  const [scheduleScope, setScheduleScope] = useState<"single" | "multi">("single");
+  const [multiMode, setMultiMode] = useState<"weekdays" | "consecutive">("weekdays");
+  const [multiStartDate, setMultiStartDate] = useState(
+    () => todayStr || (typeof window !== "undefined" ? getLocalDateString() : ""),
+  );
+  const [selectedWeekdays, setSelectedWeekdays] = useState<number[]>([6, 0, 1]);
+  const [weeksCount, setWeeksCount] = useState(1);
+  const [consecutiveDays, setConsecutiveDays] = useState(3);
+  const [removedDates, setRemovedDates] = useState<string[]>([]);
+  const [applyToSeries, setApplyToSeries] = useState(false);
 
   const [youtubeUrlInput, setYoutubeUrlInput] = useState("");
-  const [youtubeVideos, setYoutubeVideos] = useState<YouTubeMeta[]>([]);
+  const [youtubeVideos, setYoutubeVideos] = useState<YouTubeMeta[]>(() =>
+    task ? normalizeYouTubeMetaList(task.youtubeMeta) : [],
+  );
   const [isFetchingYoutube, setIsFetchingYoutube] = useState(false);
   const [youtubeError, setYoutubeError] = useState("");
 
@@ -79,12 +106,18 @@ export default function TaskModal({
   } | null>(null);
   const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
   const [prevTaskId, setPrevTaskId] = useState(task?.id);
+  const [prevTaskUpdatedAt, setPrevTaskUpdatedAt] = useState(task?.updatedAt);
   const titleInputRef = useRef<HTMLInputElement | null>(null);
   const youtubeInputRef = useRef<HTMLInputElement | null>(null);
 
-  if (prevIsOpen !== isOpen || prevTaskId !== task?.id) {
+  if (
+    prevIsOpen !== isOpen ||
+    prevTaskId !== task?.id ||
+    prevTaskUpdatedAt !== task?.updatedAt
+  ) {
     setPrevIsOpen(isOpen);
     setPrevTaskId(task?.id);
+    setPrevTaskUpdatedAt(task?.updatedAt);
     if (task) {
       setTitle(task.title || "");
       setDescription(task.description || "");
@@ -100,6 +133,8 @@ export default function TaskModal({
       setSubtasks(Array.isArray(task.subtasks) ? task.subtasks : []);
       setYoutubeVideos(normalizeYouTubeMetaList(task.youtubeMeta));
       setYoutubeUrlInput("");
+      setScheduleScope("single");
+      setApplyToSeries(false);
     } else {
       setTitle("");
       setDescription("");
@@ -113,10 +148,34 @@ export default function TaskModal({
       setSubtasks([]);
       setYoutubeVideos([]);
       setYoutubeUrlInput("");
+      setScheduleScope("single");
+      setMultiMode("weekdays");
+      setMultiStartDate(
+        todayStr || (typeof window !== "undefined" ? getLocalDateString() : ""),
+      );
+      setSelectedWeekdays([6, 0, 1]);
+      setWeeksCount(1);
+      setConsecutiveDays(3);
+      setRemovedDates([]);
+      setApplyToSeries(false);
     }
     setYoutubeError("");
     setErrorMessage("");
   }
+
+  const seriesMeta = task ? parseTaskSeriesMeta(task) : null;
+  const resolvedDates = (() => {
+    if (task || scheduleScope !== "multi") return [];
+    const base =
+      multiMode === "weekdays"
+        ? resolveWeekdayDates({
+            startDate: multiStartDate,
+            weekdays: selectedWeekdays,
+            weeksCount,
+          })
+        : resolveConsecutiveDates(multiStartDate, consecutiveDays);
+    return base.filter((d) => !removedDates.includes(d));
+  })();
 
   const addYoutubeUrl = async (rawUrl: string) => {
     const trimmed = rawUrl.trim();
@@ -222,6 +281,12 @@ export default function TaskModal({
       return;
     }
 
+    if (!task && scheduleScope === "multi" && resolvedDates.length === 0) {
+      setErrorMessage("اختر يوماً واحداً على الأقل لإنشاء المهمة المستمرة.");
+      setJumpToSlide({ index: 1, nonce: Date.now() });
+      return;
+    }
+
     setIsSubmitting(true);
     setErrorMessage("");
 
@@ -251,7 +316,19 @@ export default function TaskModal({
       }
 
       if (onSave) {
-        await onSave(payload);
+        if (!task && scheduleScope === "multi" && resolvedDates.length > 1) {
+          await onSave(buildMultiDayTaskPayloads(payload, resolvedDates));
+        } else if (!task && scheduleScope === "multi" && resolvedDates.length === 1) {
+          await onSave({ ...payload, dueDate: resolvedDates[0] });
+        } else if (task && seriesMeta && applyToSeries) {
+          await onSave({
+            ...payload,
+            _applyToSeries: true,
+            _seriesId: seriesMeta.seriesId,
+          });
+        } else {
+          await onSave(payload);
+        }
       }
       onClose();
     } catch (err: any) {
@@ -366,33 +443,88 @@ export default function TaskModal({
 
             {/* Slide 2: Date, Start Time, Duration & Pomodoro */}
             <div className="space-y-3.5">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <div className="flex items-center justify-between mb-1.5">
-                    <label className="text-xs font-medium text-zinc-300 flex items-center gap-1.5">
-                      <Calendar className="w-3.5 h-3.5 text-zinc-400" />
-                      <span>التاريخ</span>
-                    </label>
-                    {dueDate && (
-                      <button
-                        type="button"
-                        onClick={() => setDueDate("")}
-                        className="text-[11px] text-zinc-500 hover:text-red-400 cursor-pointer"
-                      >
-                        إزالة
-                      </button>
-                    )}
-                  </div>
-                  <DatePickerField
-                    value={dueDate}
-                    onChange={(d) => setDueDate(d)}
-                    placeholder="اختر التاريخ"
-                    title="تحديد تاريخ المهمة"
-                    className="w-full px-3 py-2 rounded-xl bg-zinc-900/80 border border-zinc-800 text-xs text-zinc-200"
-                  />
-                </div>
+              <MultiDayScheduleSection
+                isEditing={Boolean(task)}
+                seriesMeta={seriesMeta}
+                applyToSeries={applyToSeries}
+                onApplyToSeriesChange={setApplyToSeries}
+                scheduleScope={scheduleScope}
+                onScheduleScopeChange={(val) => {
+                  setScheduleScope(val);
+                  if (val === "multi" && /^\d{4}-\d{2}-\d{2}$/.test(dueDate)) {
+                    setMultiStartDate(dueDate);
+                    setRemovedDates([]);
+                  }
+                  setErrorMessage("");
+                }}
+                multiMode={multiMode}
+                onMultiModeChange={(val) => {
+                  setMultiMode(val);
+                  setRemovedDates([]);
+                  setErrorMessage("");
+                }}
+                startDate={multiStartDate}
+                onStartDateChange={(val) => {
+                  setMultiStartDate(val);
+                  setRemovedDates([]);
+                  setErrorMessage("");
+                }}
+                selectedWeekdays={selectedWeekdays}
+                onToggleWeekday={(day) => {
+                  setSelectedWeekdays((prev) =>
+                    prev.includes(day)
+                      ? prev.filter((d) => d !== day)
+                      : [...prev, day],
+                  );
+                  setRemovedDates([]);
+                  setErrorMessage("");
+                }}
+                weeksCount={weeksCount}
+                onWeeksCountChange={(w) => {
+                  setWeeksCount(w);
+                  setRemovedDates([]);
+                }}
+                consecutiveDays={consecutiveDays}
+                onConsecutiveDaysChange={(d) => {
+                  setConsecutiveDays(d);
+                  setRemovedDates([]);
+                }}
+                resolvedDates={resolvedDates}
+                onRemoveDate={(d) =>
+                  setRemovedDates((prev) => (prev.includes(d) ? prev : [...prev, d]))
+                }
+                durationMinutes={durationMinutes}
+              />
 
-                <div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {(Boolean(task) || scheduleScope === "single") && (
+                  <div>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label className="text-xs font-medium text-zinc-300 flex items-center gap-1.5">
+                        <Calendar className="w-3.5 h-3.5 text-zinc-400" />
+                        <span>التاريخ</span>
+                      </label>
+                      {dueDate && (
+                        <button
+                          type="button"
+                          onClick={() => setDueDate("")}
+                          className="text-[11px] text-zinc-500 hover:text-red-400 cursor-pointer"
+                        >
+                          إزالة
+                        </button>
+                      )}
+                    </div>
+                    <DatePickerField
+                      value={dueDate}
+                      onChange={(d) => setDueDate(d)}
+                      placeholder="اختر التاريخ"
+                      title="تحديد تاريخ المهمة"
+                      className="w-full px-3 py-2 rounded-xl bg-zinc-900/80 border border-zinc-800 text-xs text-zinc-200"
+                    />
+                  </div>
+                )}
+
+                <div className={!task && scheduleScope === "multi" ? "sm:col-span-2" : ""}>
                   <div className="flex items-center justify-between mb-1.5">
                     <label className="text-xs font-medium text-zinc-300 flex items-center gap-1.5">
                       <Clock className="w-3.5 h-3.5 text-zinc-400" />
@@ -418,41 +550,48 @@ export default function TaskModal({
                 </div>
               </div>
 
-              <div className="flex items-center gap-1.5 flex-wrap text-[11px]">
-                <span className="text-zinc-500">تاريخ سريع:</span>
-                <button
-                  type="button"
-                  onClick={() => setRelativeDueDate(0)}
-                  className="px-2 py-0.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 transition-colors cursor-pointer"
-                >
-                  اليوم
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setRelativeDueDate(1)}
-                  className="px-2 py-0.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 transition-colors cursor-pointer"
-                >
-                  غداً
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setRelativeDueDate(3)}
-                  className="px-2 py-0.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 transition-colors cursor-pointer"
-                >
-                  +3 أيام
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setRelativeDueDate(7)}
-                  className="px-2 py-0.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 transition-colors cursor-pointer"
-                >
-                  +أسبوع
-                </button>
-              </div>
+              {(Boolean(task) || scheduleScope === "single") && (
+                <div className="flex items-center gap-1.5 flex-wrap text-[11px]">
+                  <span className="text-zinc-500">تاريخ سريع:</span>
+                  <button
+                    type="button"
+                    onClick={() => setRelativeDueDate(0)}
+                    className="px-2 py-0.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 transition-colors cursor-pointer"
+                  >
+                    اليوم
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setRelativeDueDate(1)}
+                    className="px-2 py-0.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 transition-colors cursor-pointer"
+                  >
+                    غداً
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setRelativeDueDate(3)}
+                    className="px-2 py-0.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 transition-colors cursor-pointer"
+                  >
+                    +3 أيام
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setRelativeDueDate(7)}
+                    className="px-2 py-0.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 transition-colors cursor-pointer"
+                  >
+                    +أسبوع
+                  </button>
+                </div>
+              )}
 
               <DurationStepper
                 value={durationMinutes}
                 onChange={setDurationMinutes}
+                label={
+                  !task && scheduleScope === "multi"
+                    ? "المدة اليومية لكل يوم"
+                    : "هتاخد وقت قد إيه؟"
+                }
               />
             </div>
 

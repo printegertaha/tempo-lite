@@ -12,10 +12,10 @@ import {
   Heart,
   ListTodo,
   BookMarked,
-  Check,
   Plus,
   Compass,
 } from "lucide-react";
+import CompletionActionSplit from "@/components/ui/CompletionActionSplit";
 import { soundManager } from "@/lib/audio";
 import {
   getLocalDateString,
@@ -27,29 +27,25 @@ import { useLocalTasks } from "@/hooks/useLocalTasks";
 import { useLocalSession } from "@/hooks/useLocalSession";
 import { useDailyObligations } from "@/hooks/useDailyObligations";
 import { localLifeAreaRepo } from "@/lib/local-db";
-import {
-  toggleBooleanEntryLocalFirst,
-  incrementCounterLocalFirst,
-  logDurationLocalFirst,
-  logAvoidanceLocalFirst,
-  toggleChecklistItemLocalFirst,
-} from "@/lib/local-db/habit-ops";
 import { useTempo } from "@/components/context/TempoContext";
 import {
   formatPersonalizedGreeting,
   isPrayerModuleVisible,
 } from "@/lib/onboarding";
-import HomePrayerBar from "@/components/home/HomePrayerBar";
+import { HomePrayerCard } from "@/components/home/HomePrayerBar";
 import TaskCardItem from "@/components/home/TaskCardItem";
 import { activeTimerEngine } from "@/lib/timer/active-timer";
 import { useActiveTimer } from "@/hooks/useActiveTimer";
 import TaskEditorModal from "@/components/home/TaskEditorModal";
+import TaskOutcomeModal from "@/components/tasks/TaskOutcomeModal";
 import TrackerModal from "@/components/trackers/TrackerModal";
+import LogEntryModal from "@/components/entries/LogEntryModal";
 import Modal from "@/components/ui/Modal";
 import DatePickerModal from "@/components/ui/DatePickerModal";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { TaskCardSkeleton } from "@/components/ui/LoadingSkeleton";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
+import { getVisibleTaskTags } from "@/lib/tasks/multi-day";
 
 export default function HomeView({
   user: propUser,
@@ -59,7 +55,8 @@ export default function HomeView({
   initialPrayers = [],
   initialLifeAreas = [],
 }) {
-  const { userPreferences, updatePreferences } = useTempo();
+  const { userPreferences, updatePreferences, prayerSchedule, showToast } =
+    useTempo();
   const {
     user: localSessionUser,
     userId: sessionUserId,
@@ -70,8 +67,20 @@ export default function HomeView({
   const {
     session: activeTaskSession,
     elapsedSeconds: activeTaskElapsedSeconds,
+    pause: pauseActiveTaskTimer,
     resume: resumeActiveTaskTimer,
   } = useActiveTimer();
+
+  const isTaskTimerRunning = (taskId) =>
+    Boolean(
+      activeTaskSession &&
+        activeTaskSession.status === "running" &&
+        activeTaskSession.isRunning &&
+        activeTaskSession.taskId === taskId,
+    );
+
+  const getRunningSecondsForTask = (taskId) =>
+    isTaskTimerRunning(taskId) ? activeTaskElapsedSeconds : null;
 
   const getPausedSecondsForTask = (taskId) =>
     activeTaskSession &&
@@ -134,9 +143,14 @@ export default function HomeView({
     tasks,
     isLoaded,
     addTask,
+    addTasksBatch,
     updateTask,
+    updateSeriesTasks,
     toggleTaskStatus,
+    markTaskNotDone,
+    reopenTask,
     deleteTask,
+    deleteSeriesTasks,
     postponeTask,
     reorderTasks,
   } = useLocalTasks(userId, initialTodayTasks, {
@@ -150,6 +164,7 @@ export default function HomeView({
     timezone: effectiveTimezone,
     tasks,
     userPreferences,
+    prayerSchedule,
     initialPrayers,
   });
 
@@ -174,10 +189,14 @@ export default function HomeView({
   const [isCopyModalOpen, setIsCopyModalOpen] = useState(false);
   const [copyingTask, setCopyingTask] = useState(null);
   const [deleteCandidateId, setDeleteCandidateId] = useState(null);
+  const [deleteSeriesCandidateId, setDeleteSeriesCandidateId] = useState(null);
+  const [taskOutcomeTarget, setTaskOutcomeTarget] = useState(null); // { task, mode: "done" | "not_done" }
+  const [habitLogTarget, setHabitLogTarget] = useState(null); // { tracker, mode: "done" | "not_done" }
 
   // Temporary undo snackbar (ephemeral 4s floating notice, NEVER a persistent completed list)
   const [undoableTaskId, setUndoableTaskId] = useState(null);
   const [undoableTaskTitle, setUndoableTaskTitle] = useState(null);
+  const [undoableActionType, setUndoableActionType] = useState("completed");
 
   const [scheduledAlertTask, setScheduledAlertTask] = useState(null);
   const alertedTaskIdsRef = useRef(new Set());
@@ -220,6 +239,68 @@ export default function HomeView({
   const [dragOverTaskId, setDragOverTaskId] = useState(null);
   const touchStartRef = useRef(null);
 
+  const homeOrderKey = `tempo_home_order:${userId || "guest"}:${todayStr}`;
+  const readStoredHomeOrder = (storageKey) => {
+    if (typeof window === "undefined") return [];
+    try {
+      const raw = localStorage.getItem(storageKey);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed.filter((x) => typeof x === "string") : [];
+    } catch {
+      return [];
+    }
+  };
+  const [prevHomeOrderKey, setPrevHomeOrderKey] = useState(homeOrderKey);
+  const [homeItemOrder, setHomeItemOrder] = useState(() =>
+    readStoredHomeOrder(homeOrderKey),
+  );
+  if (prevHomeOrderKey !== homeOrderKey) {
+    setPrevHomeOrderKey(homeOrderKey);
+    setHomeItemOrder(readStoredHomeOrder(homeOrderKey));
+  }
+
+  const orderedTodayItems = useMemo(() => {
+    const rawItems = [];
+    if (showPrayerObligations && pendingPrayers.length > 0) {
+      pendingPrayers.forEach((p, idx) => {
+        rawItems.push({
+          itemKey: `prayer:${p.prayerKey}`,
+          kind: "prayer",
+          prayer: p,
+          isFirstPrayer: idx === 0,
+        });
+      });
+    }
+    todayTasks.forEach((task) => {
+      rawItems.push({
+        itemKey: `task:${task.id}`,
+        kind: "task",
+        task,
+      });
+    });
+    pendingHabits.forEach((habitItem) => {
+      rawItems.push({
+        itemKey: `habit:${habitItem.tracker.id}`,
+        kind: "habit",
+        habitItem,
+      });
+    });
+
+    if (homeItemOrder.length === 0) return rawItems;
+    const rankMap = new Map(homeItemOrder.map((k, idx) => [k, idx]));
+    return [...rawItems].sort((a, b) => {
+      const rankA = rankMap.has(a.itemKey) ? rankMap.get(a.itemKey) : Number.MAX_SAFE_INTEGER;
+      const rankB = rankMap.has(b.itemKey) ? rankMap.get(b.itemKey) : Number.MAX_SAFE_INTEGER;
+      return rankA - rankB;
+    });
+  }, [
+    showPrayerObligations,
+    pendingPrayers,
+    todayTasks,
+    pendingHabits,
+    homeItemOrder,
+  ]);
+
   if (prevTodayStr !== todayStr) {
     setPrevTodayStr(todayStr);
     if (scheduledAlertTask) setScheduledAlertTask(null);
@@ -237,6 +318,8 @@ export default function HomeView({
       setIsCopyModalOpen(false);
       setDeleteCandidateId(null);
       setScheduledAlertTask(null);
+      setTaskOutcomeTarget(null);
+      setHabitLogTarget(null);
     },
   });
 
@@ -251,6 +334,8 @@ export default function HomeView({
         (t) =>
           t.startTime === currentHHMM &&
           t.status !== "COMPLETED" &&
+          t.status !== "CANCELLED" &&
+          activeTaskSession?.taskId !== t.id &&
           !alertedTaskIdsRef.current.has(t.id),
       );
 
@@ -274,23 +359,52 @@ export default function HomeView({
     async (taskId) => {
       const task = tasks.find((t) => t.id === taskId);
       if (!task) return;
-      const willBeCompleted = task.status !== "COMPLETED";
-      await toggleTaskStatus(taskId);
-      if (willBeCompleted) {
-        setUndoableTaskId(task.id);
-        setUndoableTaskTitle(task.title);
+      if (task.status !== "COMPLETED") {
+        setTaskOutcomeTarget({ task, mode: "done" });
+        return;
       }
+      await toggleTaskStatus(taskId);
     },
     [tasks, toggleTaskStatus],
   );
 
+  const handleConfirmTaskDone = useCallback(
+    async (notes) => {
+      const targetTask = taskOutcomeTarget?.task;
+      if (!targetTask) return;
+      await toggleTaskStatus(targetTask.id, notes);
+      setUndoableTaskId(targetTask.id);
+      setUndoableTaskTitle(targetTask.title);
+      setUndoableActionType("completed");
+      setTaskOutcomeTarget(null);
+    },
+    [taskOutcomeTarget, toggleTaskStatus],
+  );
+
+  const handleConfirmTaskNotDone = useCallback(
+    async (reason) => {
+      const targetTask = taskOutcomeTarget?.task;
+      if (!targetTask) return;
+      await markTaskNotDone(targetTask.id, reason, todayStr);
+      setUndoableTaskId(targetTask.id);
+      setUndoableTaskTitle(targetTask.title);
+      setUndoableActionType("not_done");
+      setTaskOutcomeTarget(null);
+    },
+    [taskOutcomeTarget, markTaskNotDone, todayStr],
+  );
+
   const handleUndo = useCallback(
     async (taskId) => {
-      await toggleTaskStatus(taskId);
+      if (undoableActionType === "not_done") {
+        await reopenTask(taskId);
+      } else {
+        await toggleTaskStatus(taskId);
+      }
       setUndoableTaskId(null);
       setUndoableTaskTitle(null);
     },
-    [toggleTaskStatus],
+    [toggleTaskStatus, reopenTask, undoableActionType],
   );
 
   useEffect(() => {
@@ -302,66 +416,13 @@ export default function HomeView({
     return () => clearTimeout(timer);
   }, [undoableTaskId]);
 
-  const handleQuickHabitAction = async (habitItem) => {
-    const { tracker } = habitItem;
-    if (!tracker) return;
-
-    try {
-      if (tracker.metricType === "BOOLEAN") {
-        await toggleBooleanEntryLocalFirst(userId, tracker, todayStr);
-      } else if (
-        tracker.metricType === "COUNTER" ||
-        tracker.metricType === "NUMBER"
-      ) {
-        const step = Number(tracker.trackerConfig?.step) || 1;
-        await incrementCounterLocalFirst(userId, tracker, step, todayStr);
-      } else if (
-        tracker.metricType === "DURATION" ||
-        tracker.metricType === "TIME_RANGE"
-      ) {
-        const remainingMins = Math.max(
-          1,
-          habitItem.targetValue - habitItem.currentValue,
-        );
-        await logDurationLocalFirst(
-          userId,
-          tracker,
-          remainingMins * 60,
-          todayStr,
-          tracker.name,
-        );
-      } else if (tracker.metricType === "AVOIDANCE") {
-        await logAvoidanceLocalFirst(userId, tracker, true, todayStr);
-      } else if (tracker.metricType === "CHECKLIST") {
-        const firstUnchecked = (tracker.trackerConfig?.items || []).find(
-          (it) =>
-            !(
-              habitItem.entriesToday[habitItem.entriesToday.length - 1]
-                ?.entryPayload?.completedItemIds || []
-            ).includes(it.id),
-        );
-        if (firstUnchecked) {
-          await toggleChecklistItemLocalFirst(
-            userId,
-            tracker,
-            firstUnchecked.id,
-            todayStr,
-          );
-        }
-      }
-
-      soundManager.playTaskDone();
-      if (typeof window !== "undefined") {
-        window.dispatchEvent(new CustomEvent("tempo_entries_updated"));
-      }
-      await refreshObligations();
-    } catch (err) {
-      console.warn("Habit action error:", err);
-    }
-  };
-
   const handleSaveFromEditor = async (taskData) => {
-    if (editingTask) {
+    if (Array.isArray(taskData)) {
+      await addTasksBatch(taskData);
+    } else if (editingTask && taskData?._applyToSeries && taskData?._seriesId) {
+      const { _applyToSeries, _seriesId, ...cleanUpdates } = taskData;
+      await updateSeriesTasks(_seriesId, editingTask.id, cleanUpdates);
+    } else if (editingTask) {
       await updateTask(editingTask.id, taskData);
     } else {
       await addTask(taskData);
@@ -397,6 +458,7 @@ export default function HomeView({
       dueDate: targetDate,
       status: "TODO",
       completedAt: null,
+      tags: getVisibleTaskTags(copyingTask.tags),
       subtasks: copyingTask.subtasks
         ? JSON.parse(JSON.stringify(copyingTask.subtasks))
         : [],
@@ -407,19 +469,36 @@ export default function HomeView({
   };
 
   const executeReorder = async (sourceId, targetId) => {
-    const currentIds = todayTasks.map((t) => t.id);
-    const draggedIndex = currentIds.indexOf(sourceId);
-    const targetIndex = currentIds.indexOf(targetId);
+    const currentKeys = orderedTodayItems.map((entry) => entry.itemKey);
+    const draggedIndex = currentKeys.indexOf(sourceId);
+    const targetIndex = currentKeys.indexOf(targetId);
     if (
       draggedIndex === -1 ||
       targetIndex === -1 ||
       draggedIndex === targetIndex
     )
       return;
-    const newIds = [...currentIds];
-    newIds.splice(draggedIndex, 1);
-    newIds.splice(targetIndex, 0, sourceId);
-    await reorderTasks(newIds);
+    const newKeys = [...currentKeys];
+    newKeys.splice(draggedIndex, 1);
+    newKeys.splice(targetIndex, 0, sourceId);
+
+    setHomeItemOrder(newKeys);
+    try {
+      localStorage.setItem(homeOrderKey, JSON.stringify(newKeys));
+    } catch {
+      // ignore storage quota errors
+    }
+
+    const nextTaskIds = newKeys
+      .filter((k) => k.startsWith("task:"))
+      .map((k) => k.slice("task:".length));
+    const prevTaskIds = todayTasks.map((t) => t.id);
+    if (
+      nextTaskIds.length === prevTaskIds.length &&
+      nextTaskIds.some((id, idx) => id !== prevTaskIds[idx])
+    ) {
+      await reorderTasks(nextTaskIds);
+    }
     soundManager.playClick();
   };
 
@@ -449,21 +528,21 @@ export default function HomeView({
     await executeReorder(sourceId, targetId);
   };
 
-  const handleHandleTouchStart = (e, taskId) => {
+  const handleHandleTouchStart = (e, itemId) => {
     if (e.target?.closest?.("button, a, input, textarea, select")) return;
     const touch = e.touches[0];
     if (!touch) return;
     const timer = setTimeout(() => {
-      if (touchStartRef.current && touchStartRef.current.taskId === taskId) {
+      if (touchStartRef.current && touchStartRef.current.taskId === itemId) {
         touchStartRef.current.activated = true;
-        setDraggedTaskId(taskId);
+        setDraggedTaskId(itemId);
       }
     }, 200);
     touchStartRef.current = {
-      taskId,
+      taskId: itemId,
       startX: touch.clientX,
       startY: touch.clientY,
-      currentHoverId: taskId,
+      currentHoverId: itemId,
       activated: false,
       timer,
     };
@@ -486,8 +565,8 @@ export default function HomeView({
     }
 
     const targetEl = document.elementFromPoint(touch.clientX, touch.clientY);
-    const taskCard = targetEl?.closest("[data-task-id]");
-    const hoveredId = taskCard?.getAttribute("data-task-id");
+    const itemCard = targetEl?.closest("[data-home-item-id]");
+    const hoveredId = itemCard?.getAttribute("data-home-item-id");
     if (hoveredId && hoveredId !== state.currentHoverId) {
       state.currentHoverId = hoveredId;
       setDragOverTaskId(hoveredId);
@@ -533,7 +612,8 @@ export default function HomeView({
 
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100 pb-28 md:pb-16 selection:bg-emerald-500/30 selection:text-emerald-200 relative">
-      {scheduledAlertTask && (
+      {scheduledAlertTask &&
+        activeTaskSession?.taskId !== scheduledAlertTask.id && (
         <div className="sticky top-0 z-40 bg-emerald-500/15 border-b border-emerald-500/30 backdrop-blur-md px-4 py-2.5">
           <div className="max-w-3xl mx-auto flex items-center justify-between gap-3 text-xs">
             <div className="flex items-center gap-2 text-emerald-300">
@@ -576,7 +656,8 @@ export default function HomeView({
       {undoableTaskId && (
         <div className="fixed bottom-20 md:bottom-6 left-4 sm:left-6 z-50 bg-zinc-900 border border-emerald-500/40 text-zinc-100 text-xs px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 animate-in fade-in slide-in-from-bottom-4">
           <span className="truncate max-w-[200px]">
-            تم إنجاز: <strong>{undoableTaskTitle}</strong>
+            {undoableActionType === "not_done" ? "تم تسجيل (ما اتعملتش):" : "تم إنجاز:"}{" "}
+            <strong>{undoableTaskTitle}</strong>
           </span>
           <button
             type="button"
@@ -658,19 +739,6 @@ export default function HomeView({
           </section>
         )}
 
-        {/* Optional / Pending Prayer Tracker (Muslim users with prayer tracking enabled) */}
-        {showPrayerObligations && pendingPrayers.length > 0 && (
-          <section aria-label="الصلوات المتبقية اليوم">
-            <HomePrayerBar
-              userId={userId}
-              dateStr={todayStr}
-              initialPrayers={initialPrayers}
-              pendingOnly={true}
-              onDisablePrayerTracking={handleDisablePrayerTracking}
-            />
-          </section>
-        )}
-
         {/* 2. Overdue Pending Tasks */}
         {overdueTasks.length > 0 && (
           <section
@@ -705,6 +773,9 @@ export default function HomeView({
                   onStartTimer={(t) =>
                     activeTimerEngine.requestStart(t, "stopwatch", userId)
                   }
+                  isTimerRunning={isTaskTimerRunning(task.id)}
+                  runningTimerSeconds={getRunningSecondsForTask(task.id)}
+                  onPauseTimer={() => pauseActiveTaskTimer()}
                   pausedTimerSeconds={getPausedSecondsForTask(task.id)}
                   onResumeTimer={() => resumeActiveTaskTimer()}
                   onEdit={(t) => {
@@ -712,8 +783,12 @@ export default function HomeView({
                     setIsEditorOpen(true);
                   }}
                   onPostpone={handlePostponeClick}
+                  onMarkNotDone={(t) =>
+                    setTaskOutcomeTarget({ task: t, mode: "not_done" })
+                  }
                   onCopy={handleOpenCopyModal}
                   onDelete={(id) => setDeleteCandidateId(id)}
+                  onDeleteSeries={(sid) => setDeleteSeriesCandidateId(sid)}
                   isDraggable={false}
                 />
               ))}
@@ -721,46 +796,40 @@ export default function HomeView({
           </section>
         )}
 
-        {/* 3. Today's Pending Tasks */}
-        {todayTasks.length > 0 && (
-          <section aria-label="مهام اليوم المطلوبة" className="space-y-3">
-            <div className="flex items-center justify-between text-xs px-1">
-              <span className="font-bold text-zinc-300 flex items-center gap-1.5">
-                <CalendarCheck className="w-4 h-4 text-emerald-400" />
-                <span>مهام اليوم ({todayTasks.length})</span>
-              </span>
-              {todayTasks.length > 1 && (
-                <span className="text-[11px] text-zinc-500">
-                  اسحب لإعادة الترتيب
-                </span>
-              )}
-            </div>
+        {/* 3. Unified Today's Checklist (Prayers + Tasks + Habits — all freely reorderable) */}
+        {orderedTodayItems.length > 0 && (
+          <section aria-label="ما عليك اليوم" className="space-y-2.5">
+            {orderedTodayItems.map((entry) => {
+              const { itemKey, kind } = entry;
+              const isDraggingThis = draggedTaskId === itemKey;
+              const isDragTarget =
+                dragOverTaskId === itemKey && draggedTaskId !== itemKey;
 
-            <div className="space-y-2">
-              {todayTasks.map((task) => (
-                <div
-                  key={task.id}
-                  data-task-id={task.id}
-                  draggable
-                  onDragStart={(e) => handleDragStart(e, task.id)}
-                  onDragEnter={(e) => e.preventDefault()}
-                  onDragOver={(e) => handleDragOver(e, task.id)}
-                  onDragEnd={handleDragEnd}
-                  onDrop={(e) => handleDrop(e, task.id)}
-                  className={`transition-all duration-150 ${
-                    draggedTaskId === task.id ? "opacity-40 scale-[0.98]" : ""
-                  } ${
-                    dragOverTaskId === task.id && draggedTaskId !== task.id
-                      ? "ring-2 ring-emerald-500/50 rounded-2xl"
-                      : ""
-                  }`}
-                >
+              let content = null;
+              if (kind === "prayer") {
+                content = (
+                  <HomePrayerCard
+                    prayer={entry.prayer}
+                    userId={userId}
+                    dateStr={todayStr}
+                    timezone={effectiveTimezone}
+                    showDisableButton={entry.isFirstPrayer}
+                    onDisablePrayerTracking={handleDisablePrayerTracking}
+                    isDraggable={true}
+                  />
+                );
+              } else if (kind === "task") {
+                const { task } = entry;
+                content = (
                   <TaskCardItem
                     task={task}
                     onToggleStatus={handleToggleTask}
                     onStartTimer={(t) =>
                       activeTimerEngine.requestStart(t, "stopwatch", userId)
                     }
+                    isTimerRunning={isTaskTimerRunning(task.id)}
+                    runningTimerSeconds={getRunningSecondsForTask(task.id)}
+                    onPauseTimer={() => pauseActiveTaskTimer()}
                     pausedTimerSeconds={getPausedSecondsForTask(task.id)}
                     onResumeTimer={() => resumeActiveTaskTimer()}
                     onEdit={(t) => {
@@ -768,60 +837,58 @@ export default function HomeView({
                       setIsEditorOpen(true);
                     }}
                     onPostpone={handlePostponeClick}
+                    onMarkNotDone={(t) =>
+                      setTaskOutcomeTarget({ task: t, mode: "not_done" })
+                    }
                     onCopy={handleOpenCopyModal}
                     onDelete={(id) => setDeleteCandidateId(id)}
+                    onDeleteSeries={(sid) => setDeleteSeriesCandidateId(sid)}
                     isDraggable={true}
-                    dragHandleProps={{
-                      onTouchStart: (e) => handleHandleTouchStart(e, task.id),
-                      onTouchMove: handleHandleTouchMove,
-                      onTouchEnd: handleHandleTouchEnd,
-                      onTouchCancel: handleHandleTouchEnd,
-                    }}
                   />
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* 4. Pending Scheduled Habits for Today */}
-        {pendingHabits.length > 0 && (
-          <section aria-label="العادات المجدولة لليوم" className="space-y-3">
-            <div className="flex items-center justify-between text-xs px-1">
-              <span className="font-bold text-zinc-300 flex items-center gap-1.5">
-                <Flame className="w-4 h-4 text-violet-400" />
-                <span>عادات متبقية اليوم ({pendingHabits.length})</span>
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {pendingHabits.map((item) => {
+                );
+              } else if (kind === "habit") {
                 const { tracker, currentValue, targetValue, progressPercent } =
-                  item;
+                  entry.habitItem;
+                const isBooleanOrAvoidance =
+                  tracker.metricType === "BOOLEAN" ||
+                  tracker.metricType === "AVOIDANCE";
                 const isDuration =
                   tracker.metricType === "DURATION" ||
                   tracker.metricType === "TIME_RANGE";
-                const progressText =
-                  tracker.metricType === "BOOLEAN" ||
-                  tracker.metricType === "AVOIDANCE"
-                    ? "بانتظار الإنجاز"
-                    : isDuration
-                      ? `${formatDurationArabic(currentValue * 60)} / ${formatDurationArabic(targetValue * 60)}`
-                      : `${currentValue} / ${targetValue} ${tracker.unit || ""}`.trim();
+                const progressText = isBooleanOrAvoidance
+                  ? null
+                  : isDuration
+                    ? `${formatDurationArabic(currentValue * 60)} / ${formatDurationArabic(targetValue * 60)}`
+                    : `${currentValue} / ${targetValue} ${tracker.unit || ""}`.trim();
 
-                return (
+                content = (
                   <div
-                    key={tracker.id}
                     data-testid={`pending-habit-${tracker.id}`}
-                    className="p-4 rounded-2xl bg-zinc-900/70 border border-zinc-800/80 flex items-center justify-between gap-3"
+                    className="cursor-grab active:cursor-grabbing rounded-2xl bg-zinc-900/70 hover:bg-zinc-900 border border-zinc-800 shadow-sm hover:border-zinc-750 transition-all duration-150 p-4 sm:p-5 flex items-center gap-2.5 text-right"
                   >
+                    <div className="shrink-0">
+                      <CompletionActionSplit
+                        variant="checkbox"
+                        dropdownAlign="start"
+                        onComplete={() =>
+                          setHabitLogTarget({ tracker, mode: "done" })
+                        }
+                        onMarkNotDone={() =>
+                          setHabitLogTarget({ tracker, mode: "not_done" })
+                        }
+                        completeAriaLabel={`إتمام عادة ${tracker.name}`}
+                      />
+                    </div>
+
                     <div className="min-w-0 flex-1 space-y-1.5">
-                      <div className="text-sm font-bold text-zinc-100 truncate">
+                      <div className="text-sm font-bold text-zinc-100 leading-snug line-clamp-2">
                         {tracker.name}
                       </div>
-                      <div className="text-[11px] text-zinc-400 font-mono">
-                        {progressText}
-                      </div>
+                      {progressText && (
+                        <div className="text-[11px] text-zinc-400 font-mono">
+                          {progressText}
+                        </div>
+                      )}
                       {progressPercent > 0 && (
                         <div className="h-1.5 rounded-full bg-zinc-800 overflow-hidden">
                           <div
@@ -831,29 +898,37 @@ export default function HomeView({
                         </div>
                       )}
                     </div>
-
-                    <button
-                      type="button"
-                      onClick={() => handleQuickHabitAction(item)}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/30 text-emerald-300 text-xs font-bold shrink-0 transition-colors cursor-pointer"
-                    >
-                      {tracker.metricType === "COUNTER" ||
-                      tracker.metricType === "NUMBER" ? (
-                        <>
-                          <Plus className="w-3.5 h-3.5" />
-                          <span>إضافة</span>
-                        </>
-                      ) : (
-                        <>
-                          <Check className="w-3.5 h-3.5" />
-                          <span>تم</span>
-                        </>
-                      )}
-                    </button>
                   </div>
                 );
-              })}
-            </div>
+              }
+
+              return (
+                <div
+                  key={itemKey}
+                  data-home-item-id={itemKey}
+                  data-task-id={kind === "task" ? entry.task.id : undefined}
+                  draggable
+                  onDragStart={(e) => handleDragStart(e, itemKey)}
+                  onDragEnter={(e) => e.preventDefault()}
+                  onDragOver={(e) => handleDragOver(e, itemKey)}
+                  onDragEnd={handleDragEnd}
+                  onDrop={(e) => handleDrop(e, itemKey)}
+                  onTouchStart={(e) => handleHandleTouchStart(e, itemKey)}
+                  onTouchMove={handleHandleTouchMove}
+                  onTouchEnd={handleHandleTouchEnd}
+                  onTouchCancel={handleHandleTouchEnd}
+                  className={`transition-all duration-150 ${
+                    isDraggingThis ? "opacity-40 scale-[0.98]" : ""
+                  } ${
+                    isDragTarget
+                      ? "ring-2 ring-emerald-500/50 rounded-2xl"
+                      : ""
+                  }`}
+                >
+                  {content}
+                </div>
+              );
+            })}
           </section>
         )}
 
@@ -963,6 +1038,7 @@ export default function HomeView({
 
       {isEditorOpen && (
         <TaskEditorModal
+          key={editingTask?.id || "new"}
           isOpen={isEditorOpen}
           onClose={() => {
             setIsEditorOpen(false);
@@ -1117,6 +1193,43 @@ export default function HomeView({
           isDestructive={true}
         />
       )}
+
+      {deleteSeriesCandidateId && (
+        <ConfirmDialog
+          isOpen={true}
+          onClose={() => setDeleteSeriesCandidateId(null)}
+          onConfirm={async () => {
+            await deleteSeriesTasks(deleteSeriesCandidateId);
+            setDeleteSeriesCandidateId(null);
+          }}
+          title="حذف المهمة المستمرة بالكامل"
+          description="هل أنت متأكد من حذف جميع أيام هذه المهمة المستمرة؟ سيتم مسح كافة الأيام المرتبطة بها نهائياً."
+          confirmLabel="حذف السلسلة بالكامل"
+          cancelLabel="إلغاء"
+          isDestructive={true}
+        />
+      )}
+
+      <TaskOutcomeModal
+        isOpen={Boolean(taskOutcomeTarget)}
+        task={taskOutcomeTarget?.task || null}
+        initialMode={taskOutcomeTarget?.mode || "done"}
+        onClose={() => setTaskOutcomeTarget(null)}
+        onConfirmDone={handleConfirmTaskDone}
+        onConfirmNotDone={handleConfirmTaskNotDone}
+      />
+
+      <LogEntryModal
+        isOpen={Boolean(habitLogTarget)}
+        onClose={() => setHabitLogTarget(null)}
+        userId={userId}
+        timezone={effectiveTimezone}
+        tracker={habitLogTarget?.tracker || null}
+        localDate={todayStr}
+        initialMode={habitLogTarget?.mode || "done"}
+        onLogged={() => refreshObligations()}
+        onToast={showToast}
+      />
     </div>
   );
 }

@@ -52,12 +52,18 @@ export function calculateTrackerStreak(
 
   // Check if a specific date met the tracker's goal
   const isDateCompleted = (dateStr: string): boolean => {
-    const dayEntries = entriesByDate.get(dateStr);
-    if (!dayEntries || dayEntries.length === 0) return false;
+    const rawDayEntries = entriesByDate.get(dateStr);
+    if (!rawDayEntries || rawDayEntries.length === 0) return false;
+    const latestRaw = rawDayEntries[rawDayEntries.length - 1];
+    if ((latestRaw?.entryPayload as any)?.outcome === "not_done") return false;
+    const dayEntries = rawDayEntries.filter(
+      (e) => (e?.entryPayload as any)?.outcome !== "not_done",
+    );
+    if (dayEntries.length === 0) return false;
 
     const metric = tracker.metricType;
     if (metric === "BOOLEAN") {
-      return Boolean(dayEntries[0].valueBoolean);
+      return Boolean(dayEntries[dayEntries.length - 1].valueBoolean);
     }
     if (metric === "COUNTER" || metric === "NUMBER") {
       const sum = dayEntries.reduce((acc, e) => acc + (e.valueNumeric || 0), 0);
@@ -162,11 +168,14 @@ export function calculateTrackerMetrics(
     entryPayload?: any;
   }>
 ) {
+  const positiveEntries = entries.filter(
+    (e) => (e?.entryPayload as any)?.outcome !== "not_done",
+  );
   const metricType = tracker.metricType;
-  const entriesCount = entries.length;
+  const entriesCount = positiveEntries.length;
 
   if (metricType === "DURATION" || metricType === "TIME_RANGE") {
-    const totalSeconds = entries.reduce((sum, e) => sum + (e.valueDuration || 0), 0);
+    const totalSeconds = positiveEntries.reduce((sum, e) => sum + (e.valueDuration || 0), 0);
     const totalMinutes = Math.round(totalSeconds / 60);
     const totalHours = Number((totalSeconds / 3600).toFixed(1));
     const averageSessionMinutes = entriesCount > 0 ? Math.round(totalMinutes / entriesCount) : 0;
@@ -185,8 +194,8 @@ export function calculateTrackerMetrics(
   }
 
   if (metricType === "COUNTER") {
-    const totalCount = entries.reduce((sum, e) => sum + (e.valueNumeric || 0), 0);
-    const dates = new Set(entries.map((e) => e.localDate));
+    const totalCount = positiveEntries.reduce((sum, e) => sum + (e.valueNumeric || 0), 0);
+    const dates = new Set(positiveEntries.map((e) => e.localDate));
     const daysCount = dates.size || 1;
     const dailyAverage = Number((totalCount / daysCount).toFixed(1));
 
@@ -201,7 +210,7 @@ export function calculateTrackerMetrics(
   }
 
   if (metricType === "NUMBER") {
-    const values = entries.map((e) => e.valueNumeric).filter((v): v is number => v !== null && v !== undefined);
+    const values = positiveEntries.map((e) => e.valueNumeric).filter((v): v is number => v !== null && v !== undefined);
     const latestValue = values.length > 0 ? values[values.length - 1] : 0;
     const sum = values.reduce((a, b) => a + b, 0);
     const averageValue = values.length > 0 ? Number((sum / values.length).toFixed(1)) : 0;
@@ -221,13 +230,13 @@ export function calculateTrackerMetrics(
   }
 
   if (metricType === "CHECKLIST") {
-    const dates = new Set(entries.map((e) => e.localDate));
+    const dates = new Set(positiveEntries.map((e) => e.localDate));
     const totalDays = dates.size || 1;
     const totalItems = (tracker.trackerConfig as any)?.items?.length || 1;
 
     let fullCompletedDays = 0;
     for (const d of dates) {
-      const dayEntries = entries.filter((e) => e.localDate === d);
+      const dayEntries = positiveEntries.filter((e) => e.localDate === d);
       const latest = dayEntries[dayEntries.length - 1];
       const completedIds = (latest?.entryPayload as any)?.completedItemIds || [];
       if (completedIds.length >= totalItems) fullCompletedDays++;
@@ -246,8 +255,8 @@ export function calculateTrackerMetrics(
   }
 
   if (metricType === "AVOIDANCE") {
-    const cleanDays = entries.filter((e) => Boolean(e.valueBoolean)).length;
-    const lapseDays = entries.filter((e) => !Boolean(e.valueBoolean)).length;
+    const cleanDays = positiveEntries.filter((e) => Boolean(e.valueBoolean)).length;
+    const lapseDays = positiveEntries.filter((e) => !Boolean(e.valueBoolean)).length;
     const totalRecordedDays = cleanDays + lapseDays || 1;
     const cleanRatePct = Math.round((cleanDays / totalRecordedDays) * 100);
 
@@ -262,8 +271,8 @@ export function calculateTrackerMetrics(
   }
 
   // BOOLEAN default
-  const completedCount = entries.filter((e) => Boolean(e.valueBoolean)).length;
-  const dates = new Set(entries.map((e) => e.localDate));
+  const completedCount = positiveEntries.filter((e) => Boolean(e.valueBoolean)).length;
+  const dates = new Set(positiveEntries.map((e) => e.localDate));
   const totalDays = dates.size || 1;
   const adherencePct = Math.round((completedCount / totalDays) * 100);
 
@@ -303,7 +312,10 @@ export function generateChartDataPoints(
 
   for (let i = daysCount - 1; i >= 0; i--) {
     const dStr = addDaysToDateString(todayStr, -i);
-    const dayEntries = entriesByDate.get(dStr) || [];
+    const rawDayEntries = entriesByDate.get(dStr) || [];
+    const dayEntries = rawDayEntries.filter(
+      (e) => (e?.entryPayload as any)?.outcome !== "not_done",
+    );
 
     const [year, month, day] = dStr.split("-").map(Number);
     const dt = new Date(year, month - 1, day);

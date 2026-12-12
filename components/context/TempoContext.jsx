@@ -46,6 +46,7 @@ import {
   getCountryByCodeOrName,
   getCountryFromTimezone,
 } from "@/lib/localization";
+import { resolvePrayerScheduleForDate } from "@/lib/prayers/prayer-schedule";
 import SessionFinishConfirmModal from "../timer/SessionFinishConfirmModal";
 import PrayerDetailModal from "../prayer/PrayerDetailModal";
 import PrayerScheduleModal from "../prayer/PrayerScheduleModal";
@@ -263,6 +264,8 @@ function normalizeUserPreferences(rawSettings) {
     currencyAuto,
     prayerCalc:
       cfg.prayerCalc || countryDef?.defaultPrayerCalc || defaults.prayerCalc,
+    customPrayerSchedule:
+      cfg.customPrayerSchedule ?? rawSettings.customPrayerSchedule ?? null,
     prayerTrackingEnabled:
       rawSettings.prayerTrackingEnabled !== undefined
         ? Boolean(rawSettings.prayerTrackingEnabled)
@@ -737,6 +740,18 @@ export function TempoProvider({ children }) {
   const todayLocalDate = isMounted
     ? getTzLocalDateString(new Date(), activeTimezone)
     : "2026-01-01";
+
+  const resolvedPrayerInfo = useMemo(
+    () =>
+      resolvePrayerScheduleForDate({
+        dateStr: todayLocalDate,
+        timezone: activeTimezone,
+        userPreferences,
+      }),
+    [todayLocalDate, activeTimezone, userPreferences],
+  );
+  const effectivePrayerSchedule = resolvedPrayerInfo.schedule;
+  const isCustomPrayerSchedule = resolvedPrayerInfo.isCustom;
   const activeNutritionDate =
     selectedDate && selectedDate !== "2026-01-01"
       ? selectedDate
@@ -1310,7 +1325,18 @@ export function TempoProvider({ children }) {
     showToast(`تم حفظ تفاصيل صلاة ${prayerKey} بنجاح ✨`, "success");
   };
 
-  const updatePrayerSchedule = (newSchedule) => {
+  const updatePrayerSchedule = async (newSchedule) => {
+    if (!newSchedule) {
+      await updatePreferences({ customPrayerSchedule: null });
+      setAppState((prev) => ({
+        ...prev,
+        prayerSchedule: DEFAULT_PRAYER_SCHEDULE,
+      }));
+      showToast("تمت إعادة مواقيت الصلاة للحساب الفلكي التلقائي", "info");
+      return;
+    }
+
+    await updatePreferences({ customPrayerSchedule: newSchedule });
     setAppState((prev) => ({
       ...prev,
       prayerSchedule: newSchedule,
@@ -2429,7 +2455,8 @@ export function TempoProvider({ children }) {
         cancelTimer,
 
         // Prayers
-        prayerSchedule: appState.prayerSchedule || DEFAULT_PRAYER_SCHEDULE,
+        prayerSchedule: effectivePrayerSchedule,
+        isCustomPrayerSchedule,
         togglePrayerQuick,
         openPrayerDetail,
         savePrayerRecord,
@@ -2552,7 +2579,8 @@ export function TempoProvider({ children }) {
       {/* Prayer Schedule Configurator Modal (Requirement 6) */}
       <PrayerScheduleModal
         isOpen={prayerScheduleModalOpen}
-        currentSchedule={appState.prayerSchedule}
+        currentSchedule={effectivePrayerSchedule}
+        isCustomSchedule={isCustomPrayerSchedule}
         onSaveSchedule={updatePrayerSchedule}
         onClose={() => setPrayerScheduleModalOpen(false)}
       />

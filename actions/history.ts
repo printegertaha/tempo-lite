@@ -104,7 +104,13 @@ export async function getDailyOverview(localDateInput?: string) {
     const dayOfWeek = dateObj.getDay(); // 0 = Sunday, 6 = Saturday
 
     const trackersWithProgress = trackers.map((t) => {
-      const trackerEntries = entries.filter((e) => e.trackerId === t.id);
+      const rawTrackerEntries = entries.filter((e) => e.trackerId === t.id);
+      const latestRaw = rawTrackerEntries[rawTrackerEntries.length - 1];
+      const isMarkedNotDone =
+        (latestRaw?.entryPayload as any)?.outcome === "not_done";
+      const trackerEntries = rawTrackerEntries.filter(
+        (e) => (e?.entryPayload as any)?.outcome !== "not_done",
+      );
       const schedule = (t.scheduleConfig as any) || {};
       const scheduledDays = schedule.days || [0, 1, 2, 3, 4, 5, 6];
       const isScheduledForDay = scheduledDays.includes(dayOfWeek);
@@ -113,28 +119,30 @@ export async function getDailyOverview(localDateInput?: string) {
       let current = 0;
       let isCompleted = false;
 
-      if (t.metricType === "BOOLEAN") {
-        isCompleted = Boolean(trackerEntries[0]?.valueBoolean);
-        current = isCompleted ? 1 : 0;
-      } else if (t.metricType === "COUNTER" || t.metricType === "NUMBER") {
-        current = trackerEntries.reduce((sum, e) => sum + (e.valueNumeric || 0), 0);
-        isCompleted = t.targetValue ? current >= t.targetValue : current > 0;
-      } else if (t.metricType === "DURATION" || t.metricType === "TIME_RANGE") {
-        const totalSeconds = trackerEntries.reduce((sum, e) => sum + (e.valueDuration || 0), 0);
-        current = Math.round(totalSeconds / 60); // in minutes
-        const targetMinutes = t.targetValue || 0;
-        isCompleted = targetMinutes > 0 ? current >= targetMinutes : totalSeconds > 0;
-      } else if (t.metricType === "CHECKLIST") {
-        const latest = trackerEntries[trackerEntries.length - 1];
-        const payload = (latest?.entryPayload as any) || {};
-        const completedIds = payload.completedItemIds || [];
-        current = completedIds.length;
-        const totalItems = (t.trackerConfig as any)?.items?.length || 1;
-        isCompleted = current >= totalItems;
-      } else if (t.metricType === "AVOIDANCE") {
-        const latest = trackerEntries[trackerEntries.length - 1];
-        isCompleted = Boolean(latest?.valueBoolean ?? true);
-        current = isCompleted ? 1 : 0;
+      if (!isMarkedNotDone && trackerEntries.length > 0) {
+        if (t.metricType === "BOOLEAN") {
+          isCompleted = Boolean(trackerEntries[trackerEntries.length - 1]?.valueBoolean);
+          current = isCompleted ? 1 : 0;
+        } else if (t.metricType === "COUNTER" || t.metricType === "NUMBER") {
+          current = trackerEntries.reduce((sum, e) => sum + (e.valueNumeric || 0), 0);
+          isCompleted = t.targetValue ? current >= t.targetValue : current > 0;
+        } else if (t.metricType === "DURATION" || t.metricType === "TIME_RANGE") {
+          const totalSeconds = trackerEntries.reduce((sum, e) => sum + (e.valueDuration || 0), 0);
+          current = Math.round(totalSeconds / 60); // in minutes
+          const targetMinutes = t.targetValue || 0;
+          isCompleted = targetMinutes > 0 ? current >= targetMinutes : totalSeconds > 0;
+        } else if (t.metricType === "CHECKLIST") {
+          const latest = trackerEntries[trackerEntries.length - 1];
+          const payload = (latest?.entryPayload as any) || {};
+          const completedIds = payload.completedItemIds || [];
+          current = completedIds.length;
+          const totalItems = (t.trackerConfig as any)?.items?.length || 1;
+          isCompleted = current >= totalItems;
+        } else if (t.metricType === "AVOIDANCE") {
+          const latest = trackerEntries[trackerEntries.length - 1];
+          isCompleted = Boolean(latest?.valueBoolean ?? true);
+          current = isCompleted ? 1 : 0;
+        }
       }
 
       return {
@@ -143,7 +151,8 @@ export async function getDailyOverview(localDateInput?: string) {
         entriesCount: trackerEntries.length,
         currentValue: current,
         isCompleted,
-        entries: trackerEntries,
+        isNotDone: isMarkedNotDone,
+        entries: rawTrackerEntries,
       };
     });
 

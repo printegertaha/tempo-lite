@@ -22,11 +22,24 @@
 }
 
 html {
+  font-size: clamp(13px, calc(11.8px + 0.41vw), 16px);
+  max-width: 100%;
+  overflow-x: clip;
   scrollbar-gutter: stable;
   overflow-y: scroll;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+@media (min-width: 1024px) {
+  html {
+    font-size: 16px;
+  }
 }
 
 body {
+  max-width: 100%;
+  overflow-x: clip;
   background: var(--background);
   color: var(--foreground);
   font-family:

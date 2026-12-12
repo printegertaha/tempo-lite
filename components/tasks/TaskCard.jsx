@@ -3,7 +3,6 @@
 import { useState } from "react";
 import {
   CheckCircle2,
-  Circle,
   Calendar,
   Clock,
   Hourglass,
@@ -23,9 +22,19 @@ import {
   CheckSquare,
   Square,
   Coffee,
-  Repeat
+  Repeat,
+  XCircle,
+  CalendarRange,
+  ChevronDown,
 } from "lucide-react";
+import CompletionActionSplit from "@/components/ui/CompletionActionSplit";
 import { formatArabicDueDate } from "@/lib/dates";
+import {
+  formatDateChipAr,
+  getVisibleTaskTags,
+  parseTaskSeriesMeta,
+} from "@/lib/tasks/multi-day";
+import { formatDurationReadableAr } from "@/components/tasks/DurationStepper";
 import TruncatedTaskTitle from "@/components/tasks/TruncatedTaskTitle";
 import YouTubePreviewCard, {
   normalizeYouTubeMetaList,
@@ -63,34 +72,70 @@ const PRIORITY_CONFIG = {
 
 export default function TaskCard({
   task,
+  seriesTasks = null,
+  allSeriesTasks = null,
   todayStr,
   onToggleStatus,
   onEdit,
   onPostpone,
   onDelete,
+  onDeleteSeries,
   onArchive,
   onOpenZen,
   onStartTimer,
+  isTimerRunning = false,
+  runningTimerSeconds = null,
+  onPauseTimer,
   onResumeTimer,
   pausedTimerSeconds = null,
   onToggleSubtask,
+  onMarkNotDone,
+  onReopen,
+  notDoneReason = null,
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [postponeMenuOpen, setPostponeMenuOpen] = useState(false);
   const [subtasksExpanded, setSubtasksExpanded] = useState(false);
+  const [seriesExpanded, setSeriesExpanded] = useState(false);
   const [titleExpanded, setTitleExpanded] = useState(false);
 
   const isCompleted = task.status === "COMPLETED";
+  const isCancelled = task.status === "CANCELLED";
+  const isFinished = isCompleted || isCancelled;
+  const isTimerActiveRunning = Boolean(isTimerRunning && !isFinished);
+  const seriesMeta = parseTaskSeriesMeta(task);
+  const isGroupedSeries = Array.isArray(seriesTasks) && seriesTasks.length > 1;
+  const displaySeriesDays =
+    Array.isArray(allSeriesTasks) && allSeriesTasks.length > 1
+      ? allSeriesTasks
+      : Array.isArray(seriesTasks) && seriesTasks.length > 1
+        ? seriesTasks
+        : [];
+  const completedSeriesCount = displaySeriesDays.filter(
+    (d) => d.status === "COMPLETED",
+  ).length;
+  const visibleTags = getVisibleTaskTags(task.tags);
+  const resolvedNotDoneReason = notDoneReason || task.notDoneReason || null;
   const priorityInfo = PRIORITY_CONFIG[task.priority] || PRIORITY_CONFIG.MEDIUM;
   const dueInfo = formatArabicDueDate(task.dueDate, todayStr);
 
+  const handleToggle = (e) => {
+    e?.stopPropagation?.();
+    if (isCancelled) {
+      if (onReopen) {
+        onReopen(task.id);
+      } else if (onToggleStatus) {
+        onToggleStatus(task.id);
+      }
+      return;
+    }
+    if (onToggleStatus) {
+      onToggleStatus(task.id);
+    }
+  };
+
   const subtasks = Array.isArray(task.subtasks) ? task.subtasks : [];
   const completedSubtasksCount = subtasks.filter((s) => s.completed).length;
-
-  const handleToggle = (e) => {
-    e.stopPropagation();
-    onToggleStatus(task.id);
-  };
 
   const handlePostponeClick = (days) => {
     setPostponeMenuOpen(false);
@@ -105,6 +150,10 @@ export default function TaskCard({
       className={`group relative rounded-2xl border transition-all duration-200 bg-zinc-950/75 p-5 sm:p-6 min-h-[184px] flex flex-col justify-between h-full ${
         isCompleted
           ? "border-zinc-800/50 opacity-60 bg-zinc-900/20"
+          : isCancelled
+          ? "border-rose-900/50 bg-rose-950/10"
+          : isTimerActiveRunning
+          ? "border-violet-500/45 bg-violet-950/15 shadow-md shadow-violet-950/20"
           : dueInfo.isOverdue
           ? "border-red-950/60 hover:border-red-500/40 bg-red-950/5 shadow-md shadow-red-950/20"
           : dueInfo.isToday
@@ -113,28 +162,28 @@ export default function TaskCard({
       }`}
     >
       <div className="min-w-0">
-        {/* Top Header: Checkbox + Full-Width Uniform Title */}
-        <div className="flex items-start gap-2.5 min-w-0">
-          {/* Large Touch Target Completion Checkbox */}
-          <button
-            type="button"
-            onClick={handleToggle}
-            className={`mt-0.5 shrink-0 transition-transform active:scale-90 p-0.5 cursor-pointer ${
-              isCompleted
-                ? "text-emerald-400 hover:text-emerald-300"
-                : dueInfo.isOverdue
-                ? "text-red-400 hover:text-red-300"
-                : "text-zinc-500 hover:text-violet-400"
-            }`}
-            aria-label={isCompleted ? "إعادة فتح المهمة" : "إتمام المهمة"}
-            title={isCompleted ? "إعادة فتح المهمة" : "إتمام المهمة"}
-          >
-            {isCompleted ? (
-              <CheckCircle2 className="w-5 h-5 fill-emerald-500/10 text-emerald-400" />
-            ) : (
-              <Circle className="w-5 h-5" />
-            )}
-          </button>
+        {/* Top Header: Checkbox + Chevron Split + Full-Width Uniform Title */}
+        <div className="flex items-start gap-2 min-w-0">
+          <div className="mt-0.5 shrink-0">
+            <CompletionActionSplit
+              variant="checkbox"
+              dropdownAlign="start"
+              isCompleted={isCompleted}
+              isNotDone={isCancelled}
+              isOverdue={dueInfo.isOverdue}
+              onComplete={handleToggle}
+              onMarkNotDone={
+                !isFinished && onMarkNotDone
+                  ? () => onMarkNotDone(task)
+                  : undefined
+              }
+              completeAriaLabel={
+                isCancelled || isCompleted
+                  ? "إعادة فتح المهمة"
+                  : "إتمام المهمة"
+              }
+            />
+          </div>
 
           {task.priority && (
             <span
@@ -167,24 +216,35 @@ export default function TaskCard({
         {/* Badges bar (Muted uniform gray so focus stays on task title) */}
         <div className="flex items-center gap-2 flex-wrap mt-3">
 
+              {/* Status badge for not-done tasks */}
+              {isCancelled && (
+                <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-rose-500/15 border border-rose-500/35 text-rose-300 font-bold">
+                  <XCircle className="w-2.5 h-2.5" />
+                  <span>ما اتعملتش</span>
+                </span>
+              )}
+
               {/* Start Time Badge */}
               <span className={`inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full font-mono ${MUTED_META_CLASS}`}>
                 <Clock className="w-2.5 h-2.5 text-zinc-500" />
                 <span>{task.startTime || "بدون معاد"}</span>
               </span>
 
-              {/* Duration / Pomodoro Badge */}
-              {task.isPomodoro ? (
+              {/* Planned Duration Badge (always visible even when Pomodoro is active) */}
+              <span className={`inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full font-mono ${MUTED_META_CLASS}`}>
+                <Hourglass className="w-2.5 h-2.5 text-zinc-500" />
+                <span>
+                  {task.durationMinutes
+                    ? formatDurationReadableAr(task.durationMinutes)
+                    : "بدون مدة"}
+                </span>
+              </span>
+
+              {/* Pomodoro Badge */}
+              {task.isPomodoro && (
                 <span className={`inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full font-mono ${MUTED_META_CLASS}`}>
                   <Flame className="w-2.5 h-2.5 text-zinc-500" />
                   <span>{task.workCycle || 25}+{task.breakCycle || 5}د بومودورو</span>
-                </span>
-              ) : (
-                <span className={`inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full font-mono ${MUTED_META_CLASS}`}>
-                  <Hourglass className="w-2.5 h-2.5 text-zinc-500" />
-                  <span>
-                    {task.durationMinutes ? `${task.durationMinutes} دقيقة` : "بدون مدة"}
-                  </span>
                 </span>
               )}
 
@@ -195,6 +255,21 @@ export default function TaskCard({
                 >
                   <Calendar className="w-2.5 h-2.5 text-zinc-500" />
                   <span>{dueInfo.label}</span>
+                </span>
+              )}
+
+              {/* Multi-day Series Badge */}
+              {seriesMeta && (
+                <span
+                  className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-violet-500/10 border border-violet-500/25 text-violet-300 font-bold"
+                  title="مهمة مستمرة على عدة أيام"
+                >
+                  <CalendarRange className="w-2.5 h-2.5" />
+                  <span>
+                    {isGroupedSeries
+                      ? `مستمرة • ${displaySeriesDays.length || seriesMeta.totalDays} أيام`
+                      : `مستمرة • يوم ${seriesMeta.dayIndex}/${seriesMeta.totalDays}`}
+                  </span>
                 </span>
               )}
 
@@ -209,8 +284,23 @@ export default function TaskCard({
                 </span>
               )}
 
+              {/* Running Timer Status Badge */}
+              {isTimerActiveRunning && (
+                <span className="inline-flex items-center gap-1.5 text-[10px] px-2 py-0.5 rounded-full bg-violet-500/15 border border-violet-500/35 text-violet-200 font-bold">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 motion-safe:animate-ping" />
+                  <span>جارية الآن</span>
+                  {runningTimerSeconds !== null && (
+                    <span dir="ltr" className="font-mono text-violet-100">
+                      {`${String(Math.floor(runningTimerSeconds / 60)).padStart(2, "0")}:${String(
+                        runningTimerSeconds % 60,
+                      ).padStart(2, "0")}`}
+                    </span>
+                  )}
+                </span>
+              )}
+
               {/* Paused Timer Status Badge */}
-              {pausedTimerSeconds !== null && !isCompleted && (
+              {!isTimerActiveRunning && pausedTimerSeconds !== null && !isFinished && (
                 <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/35 text-amber-300 font-bold">
                   <Pause className="w-2.5 h-2.5" />
                   <span>متوقفة مؤقتاً</span>
@@ -223,6 +313,14 @@ export default function TaskCard({
               )}
             </div>
 
+            {/* Not-Done Reason Notice */}
+            {isCancelled && resolvedNotDoneReason && (
+              <div className="mt-2.5 rounded-xl border border-rose-500/25 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
+                <span className="font-semibold text-rose-300">السبب: </span>
+                <span className="break-words">{resolvedNotDoneReason}</span>
+              </div>
+            )}
+
             {/* Description (uniform 1-line unless title card is expanded) */}
             {task.description && (
               <p
@@ -231,7 +329,11 @@ export default function TaskCard({
                     ? "whitespace-pre-wrap break-words"
                     : "truncate"
                 } ${
-                  isCompleted ? "text-zinc-600 line-through" : "text-zinc-400"
+                  isCompleted
+                    ? "text-zinc-600 line-through"
+                    : isCancelled
+                      ? "text-zinc-500"
+                      : "text-zinc-400"
                 }`}
               >
                 {task.description}
@@ -243,6 +345,135 @@ export default function TaskCard({
                 {normalizeYouTubeMetaList(task.youtubeMeta).map((yt) => (
                   <YouTubePreviewCard key={yt.videoId} meta={yt} compact />
                 ))}
+              </div>
+            )}
+
+            {/* Grouped Multi-Day Series Schedule Drawer */}
+            {isGroupedSeries && displaySeriesDays.length > 1 && (
+              <div className="mt-3 pt-2.5 border-t border-zinc-900">
+                <button
+                  type="button"
+                  onClick={() => setSeriesExpanded((prev) => !prev)}
+                  className="w-full flex items-center justify-between text-[11px] text-zinc-300 hover:text-white transition-colors cursor-pointer"
+                >
+                  <div className="flex items-center gap-1.5">
+                    <CalendarRange className="w-3.5 h-3.5 text-violet-400 shrink-0" />
+                    <span>أيام المهمة:</span>
+                    <span className="font-mono font-bold text-violet-300">
+                      {completedSeriesCount} / {displaySeriesDays.length}
+                    </span>
+                  </div>
+                  <span className="inline-flex items-center gap-1 text-[10px] text-zinc-400">
+                    <span>{seriesExpanded ? "إخفاء" : "عرض الأيام"}</span>
+                    <ChevronDown
+                      className={`w-3.5 h-3.5 transition-transform duration-150 ${
+                        seriesExpanded ? "rotate-180" : ""
+                      }`}
+                    />
+                  </span>
+                </button>
+
+                <div className="w-full h-1 rounded-full bg-zinc-900 mt-1.5 overflow-hidden">
+                  <div
+                    className="h-full bg-violet-500 rounded-full transition-all duration-300"
+                    style={{
+                      width: `${(completedSeriesCount / displaySeriesDays.length) * 100}%`,
+                    }}
+                  />
+                </div>
+
+                {seriesExpanded && (
+                  <div className="mt-2 space-y-1.5 max-h-44 overflow-y-auto pl-1">
+                    {displaySeriesDays.map((dayTask) => {
+                      const dayDone = dayTask.status === "COMPLETED";
+                      const dayCancelled = dayTask.status === "CANCELLED";
+                      const dayDue = formatArabicDueDate(
+                        dayTask.dueDate,
+                        todayStr,
+                      );
+                      return (
+                        <div
+                          key={dayTask.id}
+                          className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-xl bg-zinc-900/60 border border-zinc-800/70 text-[11px]"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (dayCancelled) {
+                                onReopen?.(dayTask.id);
+                              } else {
+                                onToggleStatus?.(dayTask.id);
+                              }
+                            }}
+                            className="flex items-center gap-2 min-w-0 flex-1 text-right cursor-pointer"
+                          >
+                            {dayDone ? (
+                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                            ) : dayCancelled ? (
+                              <XCircle className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                            ) : (
+                              <span className="w-3.5 h-3.5 rounded-full border border-zinc-500 shrink-0" />
+                            )}
+                            <span
+                              className={`truncate ${
+                                dayDone
+                                  ? "line-through text-zinc-500"
+                                  : dayCancelled
+                                    ? "text-rose-300"
+                                    : "text-zinc-200"
+                              }`}
+                            >
+                              {dayTask.dueDate
+                                ? formatDateChipAr(dayTask.dueDate)
+                                : "بدون تاريخ"}
+                            </span>
+                            {(dayDue.isToday || dayDue.isOverdue || dayDue.label === "غداً") && (
+                              <span
+                                className={`text-[10px] px-1.5 py-0.2 rounded-md shrink-0 ${
+                                  dayDue.isToday
+                                    ? "bg-amber-500/15 text-amber-300"
+                                    : dayDue.isOverdue
+                                      ? "bg-red-500/15 text-red-300"
+                                      : "bg-sky-500/15 text-sky-300"
+                                }`}
+                              >
+                                {dayDue.isToday
+                                  ? "اليوم"
+                                  : dayDue.isOverdue
+                                    ? "متأخرة"
+                                    : "غداً"}
+                              </span>
+                            )}
+                          </button>
+
+                          <div className="flex items-center gap-1 shrink-0">
+                            {dayDone && (
+                              <span className="text-[10px] text-emerald-400 font-semibold">
+                                تم
+                              </span>
+                            )}
+                            {dayCancelled && (
+                              <span className="text-[10px] text-rose-400 font-semibold">
+                                ما اتعملتش
+                              </span>
+                            )}
+                            {onDelete && (
+                              <button
+                                type="button"
+                                onClick={() => onDelete(dayTask.id)}
+                                className="p-1 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
+                                title="حذف هذا اليوم فقط"
+                                aria-label="حذف هذا اليوم فقط"
+                              >
+                                <Trash2 className="w-3 h-3" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             )}
 
@@ -310,8 +541,7 @@ export default function TaskCard({
               <span className="truncate">{task.lifeArea.name}</span>
             </span>
           )}
-          {Array.isArray(task.tags) &&
-            task.tags.slice(0, 2).map((tag, idx) => (
+          {visibleTags.slice(0, 2).map((tag, idx) => (
               <span
                 key={idx}
                 className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-md bg-zinc-900/60 border border-zinc-800/80 text-zinc-400 max-w-[90px] truncate"
@@ -324,8 +554,18 @@ export default function TaskCard({
 
         {/* Action Controls (Fixed clean toolbar baseline across all cards) */}
         <div className="flex items-center gap-1 shrink-0">
-            {/* Resume Paused Timer OR Start Stopwatch Timer Button */}
-            {pausedTimerSeconds !== null && onResumeTimer && !isCompleted ? (
+            {/* Pause Running Timer OR Resume Paused Timer OR Start Stopwatch Timer Button */}
+            {isTimerActiveRunning && onPauseTimer ? (
+              <button
+                type="button"
+                onClick={() => onPauseTimer(task)}
+                className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-violet-500/20 hover:bg-violet-500/30 border border-violet-500/40 text-violet-100 text-[11px] font-bold transition-colors cursor-pointer"
+                title="إيقاف مؤقت للمهمة الجارية"
+              >
+                <Pause className="w-3.5 h-3.5 fill-violet-200" />
+                <span>إيقاف</span>
+              </button>
+            ) : pausedTimerSeconds !== null && onResumeTimer && !isFinished ? (
               <button
                 type="button"
                 onClick={() => onResumeTimer(task)}
@@ -337,7 +577,7 @@ export default function TaskCard({
               </button>
             ) : (
               onStartTimer &&
-              !isCompleted && (
+              !isFinished && (
                 <button
                   type="button"
                   onClick={() => onStartTimer(task)}
@@ -350,7 +590,7 @@ export default function TaskCard({
             )}
 
             {/* Zen Mode Button (Focus) */}
-            {onOpenZen && !isCompleted && (
+            {onOpenZen && !isFinished && (
               <button
                 type="button"
                 onClick={() => onOpenZen(task)}
@@ -361,8 +601,21 @@ export default function TaskCard({
               </button>
             )}
 
+            {/* Quick Reopen for Not-Done tasks */}
+            {isCancelled && onReopen && (
+              <button
+                type="button"
+                onClick={() => onReopen(task.id)}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 hover:border-violet-500/40 text-zinc-200 hover:text-white text-[11px] font-semibold transition-colors cursor-pointer"
+                title="إعادة فتح المهمة"
+              >
+                <RotateCcw className="w-3 h-3" />
+                <span>إعادة فتح</span>
+              </button>
+            )}
+
             {/* Quick Postpone Button */}
-            {!isCompleted && (
+            {!isFinished && (
               <div className="relative">
                 <button
                   type="button"
@@ -425,7 +678,7 @@ export default function TaskCard({
                     onClick={() => setMenuOpen(false)}
                   />
                 <div
-                  className="absolute left-0 mt-1 w-36 rounded-2xl bg-zinc-900 border border-zinc-800 shadow-2xl py-1 z-30 text-xs"
+                  className="absolute left-0 mt-1 w-44 rounded-2xl bg-zinc-900 border border-zinc-800 shadow-2xl py-1 z-30 text-xs"
                   onClick={(e) => e.stopPropagation()}
                 >
                   <button
@@ -439,6 +692,34 @@ export default function TaskCard({
                     <Edit2 className="w-3.5 h-3.5 text-zinc-400" />
                     <span>تعديل</span>
                   </button>
+
+                  {!isFinished && onMarkNotDone && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        onMarkNotDone(task);
+                      }}
+                      className="w-full text-right px-3 py-1.5 text-rose-300 hover:bg-rose-500/10 flex items-center gap-2 transition-colors cursor-pointer"
+                    >
+                      <XCircle className="w-3.5 h-3.5 text-rose-400" />
+                      <span>ما اتعملتش</span>
+                    </button>
+                  )}
+
+                  {isCancelled && onReopen && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        onReopen(task.id);
+                      }}
+                      className="w-full text-right px-3 py-1.5 text-emerald-300 hover:bg-emerald-500/10 flex items-center gap-2 transition-colors cursor-pointer"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5 text-emerald-400" />
+                      <span>إعادة فتح</span>
+                    </button>
+                  )}
 
                   {onArchive && (
                     <button
@@ -472,8 +753,22 @@ export default function TaskCard({
                     className="w-full text-right px-3 py-1.5 text-red-400 hover:bg-red-500/10 flex items-center gap-2 border-t border-zinc-800/80 transition-colors cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
-                    <span>حذف</span>
+                    <span>{seriesMeta ? "حذف هذا اليوم" : "حذف"}</span>
                   </button>
+
+                  {seriesMeta && onDeleteSeries && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        onDeleteSeries(seriesMeta.seriesId);
+                      }}
+                      className="w-full text-right px-3 py-1.5 text-rose-300 hover:bg-rose-500/15 flex items-center gap-2 transition-colors cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>حذف السلسلة بالكامل</span>
+                    </button>
+                  )}
                 </div>
                 </>
               )}

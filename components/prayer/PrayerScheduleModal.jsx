@@ -1,26 +1,27 @@
 "use client";
 
-import { useState } from "react";
-import { Clock, Check, X, Sparkles, Settings } from "lucide-react";
+import { useState, useEffect } from "react";
+import { Check, RotateCcw, Settings } from "lucide-react";
+import Modal from "@/components/ui/Modal";
 import TimePickerField from "@/components/ui/TimePickerField";
+import { FALLBACK_PRAYER_SCHEDULE } from "@/lib/prayers/prayer-schedule";
 
 export default function PrayerScheduleModal({
   isOpen,
   currentSchedule,
+  isCustomSchedule = false,
   onSaveSchedule,
   onClose,
 }) {
   const [schedule, setSchedule] = useState(
-    currentSchedule || {
-      fajr: { name: "الفجر", scheduledTime: "04:52" },
-      dhuhr: { name: "الظهر", scheduledTime: "11:48" },
-      asr: { name: "العصر", scheduledTime: "14:52" },
-      maghrib: { name: "المغرب", scheduledTime: "17:10" },
-      isha: { name: "العشاء", scheduledTime: "18:28" },
-    }
+    currentSchedule || FALLBACK_PRAYER_SCHEDULE,
   );
 
-  if (!isOpen) return null;
+  useEffect(() => {
+    if (isOpen) {
+      setSchedule(currentSchedule || FALLBACK_PRAYER_SCHEDULE);
+    }
+  }, [isOpen, currentSchedule]);
 
   const handleChangeTime = (key, newTime) => {
     setSchedule((prev) => ({
@@ -32,39 +33,39 @@ export default function PrayerScheduleModal({
     }));
   };
 
-  const handleSave = (e) => {
+  const handleSave = async (e) => {
     e.preventDefault();
-    onSaveSchedule(schedule);
+    await onSaveSchedule(schedule);
+    onClose();
+  };
+
+  const handleResetAuto = async () => {
+    await onSaveSchedule(null);
     onClose();
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200"
-      onClick={onClose}
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      maxWidth="md"
+      title={
+        <span className="flex items-center gap-2">
+          <span className="p-2 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+            <Settings className="w-4 h-4" />
+          </span>
+          <span>ضبط جدول مواقيت الأذان</span>
+        </span>
+      }
+      description="تُحسب المواقيت تلقائياً حسب محافظتك وهيئتك الفلكية، ويمكنك تخصيص أي وقت يدوياً."
     >
-      <div 
-        className="relative w-full max-w-md rounded-3xl bg-[#0e111a] border border-zinc-800 shadow-2xl p-6"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between pb-4 border-b border-zinc-800">
-          <div className="flex items-center gap-2">
-            <span className="p-2 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-              <Settings className="w-4 h-4" />
-            </span>
-            <div>
-              <h3 className="text-sm font-bold text-zinc-100">ضبط جدول مواقيت الأذان</h3>
-              <p className="text-[11px] text-zinc-400">خصص توقيت كل صلاة حسب مدينتك وموقعك</p>
-            </div>
-          </div>
-          <button onClick={onClose} className="text-zinc-400 hover:text-zinc-200">
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        <form onSubmit={handleSave} className="space-y-3.5 my-4">
+      <form onSubmit={handleSave} className="space-y-3.5 text-right">
+        <div className="space-y-2.5">
           {Object.entries(schedule).map(([key, data]) => (
-            <div key={key} className="flex items-center justify-between p-3 rounded-2xl bg-zinc-900/60 border border-zinc-800">
+            <div
+              key={key}
+              className="flex items-center justify-between p-3 rounded-2xl bg-zinc-900/60 border border-zinc-800"
+            >
               <span className="text-xs font-bold text-zinc-200">{data.name}</span>
               <TimePickerField
                 value={data.scheduledTime}
@@ -74,26 +75,42 @@ export default function PrayerScheduleModal({
               />
             </div>
           ))}
+        </div>
 
-          <div className="flex justify-end gap-2 pt-3 border-t border-zinc-800">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-zinc-800">
+          {isCustomSchedule ? (
+            <button
+              type="button"
+              onClick={handleResetAuto}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-semibold text-amber-300 transition-colors cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>إعادة للحساب التلقائي</span>
+            </button>
+          ) : (
+            <span className="text-[11px] text-emerald-400/90 font-medium">
+              الحساب التلقائي مفعّل
+            </span>
+          )}
+
+          <div className="flex items-center gap-2 mr-auto">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl text-xs text-zinc-400 hover:text-zinc-200"
+              className="px-4 py-2 rounded-xl text-xs text-zinc-400 hover:text-zinc-200 cursor-pointer"
             >
               إلغاء
             </button>
             <button
               type="submit"
-              className="flex items-center gap-1.5 px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md shadow-emerald-600/30"
+              className="flex items-center gap-1.5 px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md shadow-emerald-600/30 cursor-pointer"
             >
               <Check className="w-4 h-4" />
               <span>تحديث الجدول</span>
             </button>
           </div>
-        </form>
-      </div>
-    </div>
+        </div>
+      </form>
+    </Modal>
   );
 }
-

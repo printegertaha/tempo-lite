@@ -68,8 +68,8 @@ export interface LocalTaskSession {
   startedAt?: string | null;
   endedAt?: string | null;
   durationSeconds?: number | null;
-  status: "completed" | "interrupted" | "cancelled" | "legacy";
-  completionSource: "timer" | "checkbox" | "legacy";
+  status: "completed" | "not_done" | "interrupted" | "cancelled" | "legacy";
+  completionSource: "timer" | "checkbox" | "not_done" | "legacy";
   isEstimated?: boolean;
   completedCycles?: number;
   taskTitleSnapshot: string;
@@ -135,7 +135,7 @@ export interface LocalPrayerRecord {
   prayerKey: "fajr" | "dhuhr" | "asr" | "maghrib" | "isha";
   isCompleted: boolean;
   completedAt?: string | null;
-  location?: "mosque" | "home" | "work" | "other" | null;
+  location?: "mosque" | "home" | "work" | "other" | "missed" | null;
   withSunnah?: boolean;
   notes?: string | null;
   clientUpdatedAt: number;
@@ -1152,13 +1152,16 @@ function pickNewerPrayerRecord(
 ): LocalPrayerRecord {
   const aTime =
     Number((a as any).clientUpdatedAt || 0) ||
+    ((a as any).updatedAt ? new Date((a as any).updatedAt).getTime() : 0) ||
     (a.completedAt ? new Date(a.completedAt).getTime() : 0);
   const bTime =
     Number((b as any).clientUpdatedAt || 0) ||
+    ((b as any).updatedAt ? new Date((b as any).updatedAt).getTime() : 0) ||
     (b.completedAt ? new Date(b.completedAt).getTime() : 0);
   if (bTime !== aTime) return bTime > aTime ? b : a;
-  if (Boolean(b.isCompleted) !== Boolean(a.isCompleted))
-    return b.isCompleted ? b : a;
+  const aDecided = Boolean(a.isCompleted || a.location === "missed");
+  const bDecided = Boolean(b.isCompleted || b.location === "missed");
+  if (bDecided !== aDecided) return bDecided ? b : a;
   return b;
 }
 

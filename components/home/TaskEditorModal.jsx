@@ -12,6 +12,14 @@ import PomodoroConfigPicker from "@/components/tasks/PomodoroConfigPicker";
 import DurationStepper from "@/components/tasks/DurationStepper";
 import HorizontalFormCarousel from "@/components/ui/HorizontalFormCarousel";
 import SubtasksEditor from "@/components/tasks/SubtasksEditor";
+import MultiDayScheduleSection from "@/components/tasks/MultiDayScheduleSection";
+import {
+  buildMultiDayTaskPayloads,
+  parseTaskSeriesMeta,
+  resolveConsecutiveDates,
+  resolveWeekdayDates,
+} from "@/lib/tasks/multi-day";
+import { getLocalDateString } from "@/lib/dates";
 import {
   Calendar,
   Clock,
@@ -33,21 +41,42 @@ export default function TaskEditorModal({
   lifeAreas = [],
   todayStr,
 }) {
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [priority, setPriority] = useState("MEDIUM");
-  const [dueDate, setDueDate] = useState(todayStr);
-  const [startTime, setStartTime] = useState(null);
-  const [durationMinutes, setDurationMinutes] = useState(60);
+  const [title, setTitle] = useState(() => task?.title || "");
+  const [description, setDescription] = useState(() => task?.description || "");
+  const [priority, setPriority] = useState(() =>
+    task?.priority === "URGENT" ? "HIGH" : task?.priority || "MEDIUM",
+  );
+  const [dueDate, setDueDate] = useState(() => task?.dueDate || todayStr);
+  const [startTime, setStartTime] = useState(() => task?.startTime || null);
+  const [durationMinutes, setDurationMinutes] = useState(() =>
+    Number(task?.durationMinutes || 60),
+  );
   const [youtubeUrlInput, setYoutubeUrlInput] = useState("");
-  const [youtubeVideos, setYoutubeVideos] = useState([]);
+  const [youtubeVideos, setYoutubeVideos] = useState(() =>
+    task ? normalizeYouTubeMetaList(task.youtubeMeta) : [],
+  );
   const [isFetchingYoutube, setIsFetchingYoutube] = useState(false);
   const [youtubeError, setYoutubeError] = useState("");
-  const [isPomodoro, setIsPomodoro] = useState(false);
-  const [workCycle, setWorkCycle] = useState(25);
-  const [breakCycle, setBreakCycle] = useState(5);
-  const [isRecurring, setIsRecurring] = useState(false);
-  const [subtasks, setSubtasks] = useState([]);
+  const [isPomodoro, setIsPomodoro] = useState(() => Boolean(task?.isPomodoro));
+  const [workCycle, setWorkCycle] = useState(() => Number(task?.workCycle || 25));
+  const [breakCycle, setBreakCycle] = useState(() => Number(task?.breakCycle || 5));
+  const [isRecurring, setIsRecurring] = useState(() => Boolean(task?.isRecurring));
+  const [subtasks, setSubtasks] = useState(() =>
+    Array.isArray(task?.subtasks) ? task.subtasks : [],
+  );
+
+  // Multi-day continuing task state
+  const [scheduleScope, setScheduleScope] = useState("single");
+  const [multiMode, setMultiMode] = useState("weekdays");
+  const [multiStartDate, setMultiStartDate] = useState(
+    () => todayStr || getLocalDateString(),
+  );
+  const [selectedWeekdays, setSelectedWeekdays] = useState([6, 0, 1]);
+  const [weeksCount, setWeeksCount] = useState(1);
+  const [consecutiveDays, setConsecutiveDays] = useState(3);
+  const [removedDates, setRemovedDates] = useState([]);
+  const [applyToSeries, setApplyToSeries] = useState(false);
+  const [scheduleError, setScheduleError] = useState("");
 
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
   const [isTimePickerOpen, setIsTimePickerOpen] = useState(false);
@@ -64,10 +93,16 @@ export default function TaskEditorModal({
   const youtubeInputRef = useRef(null);
   const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
   const [prevTaskId, setPrevTaskId] = useState(task?.id);
+  const [prevTaskUpdatedAt, setPrevTaskUpdatedAt] = useState(task?.updatedAt);
 
-  if (prevIsOpen !== isOpen || prevTaskId !== task?.id) {
+  if (
+    prevIsOpen !== isOpen ||
+    prevTaskId !== task?.id ||
+    prevTaskUpdatedAt !== task?.updatedAt
+  ) {
     setPrevIsOpen(isOpen);
     setPrevTaskId(task?.id);
+    setPrevTaskUpdatedAt(task?.updatedAt);
     if (task) {
       setTitle(task.title || "");
       setDescription(task.description || "");
@@ -82,6 +117,9 @@ export default function TaskEditorModal({
       setBreakCycle(task.breakCycle || 5);
       setIsRecurring(Boolean(task.isRecurring));
       setSubtasks(Array.isArray(task.subtasks) ? task.subtasks : []);
+      setScheduleScope("single");
+      setApplyToSeries(false);
+      setScheduleError("");
     } else {
       setTitle("");
       setDescription("");
@@ -96,8 +134,31 @@ export default function TaskEditorModal({
       setBreakCycle(5);
       setIsRecurring(false);
       setSubtasks([]);
+      setScheduleScope("single");
+      setMultiMode("weekdays");
+      setMultiStartDate(todayStr || getLocalDateString());
+      setSelectedWeekdays([6, 0, 1]);
+      setWeeksCount(1);
+      setConsecutiveDays(3);
+      setRemovedDates([]);
+      setApplyToSeries(false);
+      setScheduleError("");
     }
   }
+
+  const seriesMeta = task ? parseTaskSeriesMeta(task) : null;
+  const resolvedDates = (() => {
+    if (task || scheduleScope !== "multi") return [];
+    const base =
+      multiMode === "weekdays"
+        ? resolveWeekdayDates({
+            startDate: multiStartDate,
+            weekdays: selectedWeekdays,
+            weeksCount,
+          })
+        : resolveConsecutiveDates(multiStartDate, consecutiveDays);
+    return base.filter((d) => !removedDates.includes(d));
+  })();
 
   useEffect(() => {
     const trimmed = youtubeUrlInput.trim();
@@ -142,9 +203,16 @@ export default function TaskEditorModal({
       return;
     }
 
+    if (!task && scheduleScope === "multi" && resolvedDates.length === 0) {
+      setScheduleError("اختر يوماً واحداً على الأقل لإنشاء المهمة المستمرة.");
+      setJumpToSlide({ index: 1, nonce: Date.now() });
+      return;
+    }
+
     setIsSaving(true);
+    setScheduleError("");
     try {
-      await onSave({
+      const basePayload = {
         id: task?.id,
         title: title.trim(),
         description: description.trim() || null,
@@ -163,7 +231,21 @@ export default function TaskEditorModal({
         breakCycle: Number(breakCycle),
         isRecurring,
         subtasks,
-      });
+      };
+
+      if (!task && scheduleScope === "multi" && resolvedDates.length > 1) {
+        await onSave(buildMultiDayTaskPayloads(basePayload, resolvedDates));
+      } else if (!task && scheduleScope === "multi" && resolvedDates.length === 1) {
+        await onSave({ ...basePayload, dueDate: resolvedDates[0] });
+      } else if (task && seriesMeta && applyToSeries) {
+        await onSave({
+          ...basePayload,
+          _applyToSeries: true,
+          _seriesId: seriesMeta.seriesId,
+        });
+      } else {
+        await onSave(basePayload);
+      }
       onClose();
     } finally {
       setIsSaving(false);
@@ -226,20 +308,79 @@ export default function TaskEditorModal({
 
             {/* Slide 2: Date, Start Time, Duration, Pomodoro & Recurrence */}
             <div className="space-y-3.5">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-zinc-300">التاريخ</label>
-                  <button
-                    type="button"
-                    onClick={() => setIsDatePickerOpen(true)}
-                    className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-200 hover:border-zinc-700 transition-colors"
-                  >
-                    <span className="truncate">{dueDate || "بدون موعد"}</span>
-                    <Calendar className="w-4 h-4 text-zinc-400 shrink-0" />
-                  </button>
-                </div>
+              <MultiDayScheduleSection
+                isEditing={Boolean(task)}
+                seriesMeta={seriesMeta}
+                applyToSeries={applyToSeries}
+                onApplyToSeriesChange={setApplyToSeries}
+                scheduleScope={scheduleScope}
+                onScheduleScopeChange={(val) => {
+                  setScheduleScope(val);
+                  if (val === "multi" && /^\d{4}-\d{2}-\d{2}$/.test(dueDate || "")) {
+                    setMultiStartDate(dueDate);
+                    setRemovedDates([]);
+                  }
+                  setScheduleError("");
+                }}
+                multiMode={multiMode}
+                onMultiModeChange={(val) => {
+                  setMultiMode(val);
+                  setRemovedDates([]);
+                  setScheduleError("");
+                }}
+                startDate={multiStartDate}
+                onStartDateChange={(val) => {
+                  setMultiStartDate(val);
+                  setRemovedDates([]);
+                  setScheduleError("");
+                }}
+                selectedWeekdays={selectedWeekdays}
+                onToggleWeekday={(day) => {
+                  setSelectedWeekdays((prev) =>
+                    prev.includes(day)
+                      ? prev.filter((d) => d !== day)
+                      : [...prev, day],
+                  );
+                  setRemovedDates([]);
+                  setScheduleError("");
+                }}
+                weeksCount={weeksCount}
+                onWeeksCountChange={(w) => {
+                  setWeeksCount(w);
+                  setRemovedDates([]);
+                }}
+                consecutiveDays={consecutiveDays}
+                onConsecutiveDaysChange={(d) => {
+                  setConsecutiveDays(d);
+                  setRemovedDates([]);
+                }}
+                resolvedDates={resolvedDates}
+                onRemoveDate={(d) =>
+                  setRemovedDates((prev) => (prev.includes(d) ? prev : [...prev, d]))
+                }
+                durationMinutes={durationMinutes}
+              />
 
-                <div className="space-y-1">
+              {scheduleError && (
+                <p className="text-xs text-rose-400 font-medium">{scheduleError}</p>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {(Boolean(task) || scheduleScope === "single") && (
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-zinc-300">التاريخ</label>
+                    <button
+                      type="button"
+                      onClick={() => setIsDatePickerOpen(true)}
+                      className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-200 hover:border-zinc-700 transition-colors"
+                    >
+                      <span className="truncate">{dueDate || "بدون موعد"}</span>
+                      <Calendar className="w-4 h-4 text-zinc-400 shrink-0" />
+                    </button>
+                  </div>
+                )}
+
+                <div className={`space-y-1 ${!task && scheduleScope === "multi" ? "sm:col-span-2" : ""}`}>
                   <label className="text-xs font-bold text-zinc-300">وقت البدء المجدول</label>
                   <div className="flex items-center gap-1.5">
                     <button
@@ -273,20 +414,27 @@ export default function TaskEditorModal({
               <DurationStepper
                 value={durationMinutes}
                 onChange={(mins) => setDurationMinutes(mins)}
+                label={
+                  !task && scheduleScope === "multi"
+                    ? "المدة اليومية لكل يوم"
+                    : "هتاخد وقت قد إيه؟"
+                }
               />
 
-              <label className="flex items-center justify-between p-2.5 rounded-xl bg-zinc-900/50 border border-zinc-800 cursor-pointer">
-                <div className="flex items-center gap-2 text-xs font-semibold text-zinc-200">
-                  <Repeat className="w-4 h-4 text-emerald-400" />
-                  <span>تكرار أسبوعي</span>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={isRecurring}
-                  onChange={(e) => setIsRecurring(e.target.checked)}
-                  className="rounded text-emerald-600 focus:ring-emerald-500"
-                />
-              </label>
+              {(Boolean(task) || scheduleScope === "single") && (
+                <label className="flex items-center justify-between p-2.5 rounded-xl bg-zinc-900/50 border border-zinc-800 cursor-pointer">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-zinc-200">
+                    <Repeat className="w-4 h-4 text-emerald-400" />
+                    <span>تكرار أسبوعي</span>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={isRecurring}
+                    onChange={(e) => setIsRecurring(e.target.checked)}
+                    className="rounded text-emerald-600 focus:ring-emerald-500"
+                  />
+                </label>
+              )}
             </div>
 
             {/* Slide 3: Priority, Pomodoro & Subtasks */}

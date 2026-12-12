@@ -182,7 +182,7 @@ export async function getTasks(filters: Record<string, any> = {}) {
 
       case "today":
         andConditions.push({ isArchived: false });
-        andConditions.push({ status: { not: "COMPLETED" } });
+        andConditions.push({ status: { notIn: ["COMPLETED", "CANCELLED"] } });
         andConditions.push({
           OR: [{ dueDate: todayStr }, { dueDate: null }],
         });
@@ -196,7 +196,7 @@ export async function getTasks(filters: Record<string, any> = {}) {
 
       case "upcoming":
         andConditions.push({ isArchived: false });
-        andConditions.push({ status: { not: "COMPLETED" } });
+        andConditions.push({ status: { notIn: ["COMPLETED", "CANCELLED"] } });
         andConditions.push({ dueDate: { gt: todayStr } });
         break;
 
@@ -293,7 +293,7 @@ export async function getTaskStats(localDateInput?: string) {
           where: {
             userId,
             isArchived: false,
-            status: { not: "COMPLETED" },
+            status: { notIn: ["COMPLETED", "CANCELLED"] },
             OR: [{ dueDate: todayStr }, { dueDate: null }],
           },
         }),
@@ -311,7 +311,7 @@ export async function getTaskStats(localDateInput?: string) {
           where: {
             userId,
             isArchived: false,
-            status: { not: "COMPLETED" },
+            status: { notIn: ["COMPLETED", "CANCELLED"] },
             dueDate: { gt: todayStr },
           },
         }),

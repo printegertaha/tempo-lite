@@ -5,6 +5,15 @@ import { Timer, Minus, Plus } from "lucide-react";
 
 const MAX_DURATION_MINUTES = 10080; // 7 days
 
+const DURATION_PRESETS = [
+  { minutes: 30, label: "30 د" },
+  { minutes: 60, label: "1 س" },
+  { minutes: 120, label: "2 س" },
+  { minutes: 180, label: "3 س" },
+  { minutes: 240, label: "4 س" },
+  { minutes: 360, label: "6 س" },
+];
+
 export function formatDurationReadableAr(totalMinutes: number): string {
   const safe = Math.max(0, Math.round(Number(totalMinutes || 0)));
   if (safe === 0) return "0 دقيقة";
@@ -29,15 +38,22 @@ export function formatDurationReadableAr(totalMinutes: number): string {
 interface DurationStepperProps {
   value: number;
   onChange: (minutes: number) => void;
+  label?: string;
 }
 
-export default function DurationStepper({ value, onChange }: DurationStepperProps) {
+export default function DurationStepper({
+  value,
+  onChange,
+  label = "هتاخد وقت قد إيه؟",
+}: DurationStepperProps) {
   const current = Math.max(1, Math.min(MAX_DURATION_MINUTES, Math.round(Number(value || 60))));
   const currentRef = useRef(current);
-  currentRef.current = current;
-
   const onChangeRef = useRef(onChange);
-  onChangeRef.current = onChange;
+
+  useEffect(() => {
+    currentRef.current = current;
+    onChangeRef.current = onChange;
+  }, [current, onChange]);
 
   const holdTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const repeatIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -89,7 +105,7 @@ export default function DurationStepper({ value, onChange }: DurationStepperProp
       <div className="flex items-center justify-between gap-2">
         <label className="text-xs max-[400px]:text-[11px] max-[360px]:text-[10px] font-medium text-zinc-300 flex items-center gap-1.5 whitespace-nowrap shrink-0">
           <Timer className="w-3.5 h-3.5 text-violet-400 max-[420px]:hidden shrink-0" />
-          <span>هتاخد وقت قد إيه؟</span>
+          <span>{label}</span>
         </label>
 
         <div className="flex items-center gap-1.5">
@@ -165,6 +181,23 @@ export default function DurationStepper({ value, onChange }: DurationStepperProp
         >
           <Minus className="w-4 h-4" />
         </button>
+      </div>
+
+      <div className="flex items-center gap-1.5 flex-wrap">
+        {DURATION_PRESETS.map((preset) => (
+          <button
+            key={preset.minutes}
+            type="button"
+            onClick={() => onChangeRef.current(preset.minutes)}
+            className={`px-2 py-1 rounded-lg border text-[11px] font-mono font-bold transition-colors cursor-pointer ${
+              current === preset.minutes
+                ? "bg-violet-600/25 border-violet-500/50 text-violet-200"
+                : "bg-zinc-950 hover:bg-zinc-800 border-zinc-800 text-zinc-400 hover:text-zinc-200"
+            }`}
+          >
+            {preset.label}
+          </button>
+        ))}
       </div>
     </div>
   );

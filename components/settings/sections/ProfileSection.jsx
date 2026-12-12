@@ -12,10 +12,7 @@ import {
   Mail,
 } from "lucide-react";
 import {
-  SALUTATIONS,
-  RELIGIONS,
   normalizeSalutation,
-  normalizeReligion,
 } from "@/lib/onboarding";
 
 const MAX_NAME_LENGTH = 30;
@@ -38,12 +35,10 @@ export default function ProfileSection({
       ? profile.image || null
       : sessionUser?.image || null;
   const savedSalutation = normalizeSalutation(profile.salutation) || "بشمهندس";
-  const savedReligion = normalizeReligion(profile.religion) || "muslim";
 
   const [draftName, setDraftName] = useState(undefined);
   const [draftImage, setDraftImage] = useState(undefined);
   const [draftSalutation, setDraftSalutation] = useState(undefined);
-  const [draftReligion, setDraftReligion] = useState(undefined);
   const [isEditingName, setIsEditingName] = useState(false);
   const [nameBeforeEdit, setNameBeforeEdit] = useState("");
   const [nameError, setNameError] = useState("");
@@ -53,8 +48,6 @@ export default function ProfileSection({
   const currentImage = draftImage !== undefined ? draftImage : savedImage;
   const currentSalutation =
     draftSalutation !== undefined ? draftSalutation : savedSalutation;
-  const currentReligion =
-    draftReligion !== undefined ? draftReligion : savedReligion;
 
   const avatarContainerRef = useRef(null);
   const avatarButtonRef = useRef(null);
@@ -107,8 +100,7 @@ export default function ProfileSection({
   const hasChanges =
     currentName.trim() !== savedName.trim() ||
     (currentImage || null) !== (savedImage || null) ||
-    currentSalutation !== savedSalutation ||
-    currentReligion !== savedReligion;
+    currentSalutation !== savedSalutation;
 
   const handleOpenNameEdit = () => {
     setNameBeforeEdit(currentName);
@@ -185,7 +177,6 @@ export default function ProfileSection({
     setDraftName(undefined);
     setDraftImage(undefined);
     setDraftSalutation(undefined);
-    setDraftReligion(undefined);
     setNameError("");
     setIsEditingName(false);
     setAvatarMenuOpen(false);
@@ -206,12 +197,10 @@ export default function ProfileSection({
     setDraftName(undefined);
     setDraftImage(undefined);
     setDraftSalutation(undefined);
-    setDraftReligion(undefined);
     onSaveProfile?.({
       name: trimmed,
       image: currentImage || null,
       salutation: currentSalutation,
-      religion: currentReligion,
     });
   };
 
@@ -409,61 +398,71 @@ export default function ProfileSection({
             </div>
           )
         )}
-      </div>
 
-      {/* Personalization Controls: Salutation & Religion */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-zinc-800/80">
-        <div className="space-y-2">
-          <span className="text-xs font-bold text-zinc-300 block">
-           النوع
-          </span>
-          <div className="grid grid-cols-2 gap-2">
-            {SALUTATIONS.map((item) => {
-              const selected = currentSalutation === item.value;
-              return (
-                <button
-                  key={item.value}
-                  type="button"
-                  onClick={() => setDraftSalutation(item.value)}
-                  className={`py-2.5 px-3 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
-                    selected
-                      ? "bg-violet-600/20 border-violet-500 text-violet-200 shadow-sm"
-                      : "bg-zinc-900/60 border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200"
-                  }`}
-                >
-                  {item.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        {/* Gender Selector Icons (Male: Sky Blue, Female: Pink) */}
+        <div
+          role="group"
+          aria-label="النوع"
+          className="flex items-center justify-center gap-3 pt-1"
+        >
+          <button
+            type="button"
+            onClick={() => setDraftSalutation("بشمهندس")}
+            aria-label="ذكر"
+            aria-pressed={currentSalutation === "بشمهندس"}
+            title="ذكر"
+            data-testid="settings-gender-male"
+            className={`w-11 h-11 rounded-2xl border flex items-center justify-center transition-all cursor-pointer ${
+              currentSalutation === "بشمهندس"
+                ? "bg-sky-500/20 border-sky-400 text-sky-300 shadow-md shadow-sky-500/20 scale-105"
+                : "bg-zinc-950/60 border-zinc-800 text-sky-400/60 hover:text-sky-300 hover:border-sky-500/40 hover:bg-sky-500/10"
+            }`}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.9"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="w-5 h-5"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="7.5" r="3.5" />
+              <path d="M5.5 20a6.5 6.5 0 0 1 13 0" />
+              <path d="M9.5 4.8c.8-.9 2-.9 2.5-.9s1.7 0 2.5.9" />
+            </svg>
+          </button>
 
-        <div className="space-y-2">
-          <span className="text-xs font-bold text-zinc-300 block">الديانة</span>
-          <div className="grid grid-cols-3 gap-2">
-            {RELIGIONS.map((item) => {
-              const selected = currentReligion === item.value;
-              return (
-                <button
-                  key={item.value}
-                  type="button"
-                  onClick={() => setDraftReligion(item.value)}
-                  data-testid={`settings-religion-${item.value}`}
-                  className={`py-2.5 px-2 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
-                    selected
-                      ? "bg-emerald-600/20 border-emerald-500 text-emerald-200 shadow-sm"
-                      : "bg-zinc-900/60 border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200"
-                  }`}
-                >
-                  {item.label}
-                </button>
-              );
-            })}
-          </div>
-          <p className="text-[11px] text-zinc-500">
-            تغيير هذا الخيار يحدث الواجهة فوراً مع حفظ كافة سجلاتك السابقة دون
-            حذف.
-          </p>
+          <button
+            type="button"
+            onClick={() => setDraftSalutation("بشمهندسة")}
+            aria-label="أنثى"
+            aria-pressed={currentSalutation === "بشمهندسة"}
+            title="أنثى"
+            data-testid="settings-gender-female"
+            className={`w-11 h-11 rounded-2xl border flex items-center justify-center transition-all cursor-pointer ${
+              currentSalutation === "بشمهندسة"
+                ? "bg-pink-500/20 border-pink-400 text-pink-300 shadow-md shadow-pink-500/20 scale-105"
+                : "bg-zinc-950/60 border-zinc-800 text-pink-400/60 hover:text-pink-300 hover:border-pink-500/40 hover:bg-pink-500/10"
+            }`}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.9"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="w-5 h-5"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="7.5" r="3.5" />
+              <path d="M8.5 7.5c0-2.5 1.5-4.5 3.5-4.5s3.5 2 3.5 4.5c0 2 .6 3.5 1.2 4.5" />
+              <path d="M8.5 7.5c0 2-.6 3.5-1.2 4.5" />
+              <path d="M5.5 20a6.5 6.5 0 0 1 13 0" />
+            </svg>
+          </button>
         </div>
       </div>
 
@@ -480,8 +479,12 @@ export default function ProfileSection({
 
         <button
           type="submit"
-          disabled={isPending}
-          className="min-h-[44px] flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white text-xs font-bold shadow-lg shadow-violet-600/25 transition-all cursor-pointer disabled:opacity-50"
+          disabled={isPending || !hasChanges}
+          className={`min-h-[44px] flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold transition-all ${
+            hasChanges && !isPending
+              ? "bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white shadow-lg shadow-violet-600/25 cursor-pointer"
+              : "bg-zinc-800/70 border border-zinc-700/60 text-zinc-400 opacity-60 shadow-none cursor-not-allowed"
+          }`}
         >
           {isPending ? (
             <Loader2 className="w-4 h-4 animate-spin" />

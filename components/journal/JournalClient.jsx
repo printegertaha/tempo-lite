@@ -25,7 +25,13 @@ import {
   isRecordOlderThanSevenDays,
   recordRevisionIfOlderThanSevenDays,
 } from "@/lib/history/revisions";
-import { permanentlyDeleteTaskLocalCascade } from "@/lib/tasks/task-lifecycle";
+import {
+  permanentlyDeleteTaskLocalCascade,
+  removeNotDoneTaskSessions,
+} from "@/lib/tasks/task-lifecycle";
+import { clearHabitNotDoneLocalFirst } from "@/lib/local-db/habit-ops";
+import { isPrayerMissed } from "@/lib/prayers/prayer-schedule";
+import PrayerActionModal from "@/components/prayer/PrayerActionModal";
 import { evaluateTrackerProgressForDate } from "@/lib/daily-obligations";
 import { PRAYER_NAMES_ARABIC } from "@/lib/validations/prayer";
 import {
@@ -69,6 +75,8 @@ import {
   FileText,
   Sparkles,
   Check,
+  XCircle,
+  RotateCcw,
 } from "lucide-react";
 
 const LOCATION_AR = {
@@ -165,6 +173,65 @@ export default function JournalClient({
   const [expandedRevisionKeys, setExpandedRevisionKeys] = useState(
     () => new Set(),
   );
+  const [collapsedSections, setCollapsedSections] = useState({});
+
+  const collapseStorageKey = `tempo_journal_collapsed_sections:${effectiveUserId}`;
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    queueMicrotask(() => {
+      try {
+        const raw = localStorage.getItem(collapseStorageKey);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") {
+            setCollapsedSections(parsed);
+            return;
+          }
+        }
+        setCollapsedSections({});
+      } catch {
+        setCollapsedSections({});
+      }
+    });
+  }, [collapseStorageKey]);
+
+  const toggleSectionCollapse = useCallback(
+    (sectionKey) => {
+      setCollapsedSections((prev) => {
+        const next = { ...prev, [sectionKey]: !prev[sectionKey] };
+        if (typeof window !== "undefined") {
+          try {
+            localStorage.setItem(collapseStorageKey, JSON.stringify(next));
+          } catch {}
+        }
+        return next;
+      });
+    },
+    [collapseStorageKey],
+  );
+
+  const renderCollapseButton = (sectionKey, sectionLabel) => {
+    const isCollapsed = Boolean(collapsedSections[sectionKey]);
+    return (
+      <button
+        type="button"
+        onClick={() => toggleSectionCollapse(sectionKey)}
+        aria-expanded={!isCollapsed}
+        aria-label={
+          isCollapsed ? `فتح قسم ${sectionLabel}` : `إغلاق قسم ${sectionLabel}`
+        }
+        title={isCollapsed ? "فتح التفاصيل" : "إغلاق التفاصيل"}
+        className="p-1.5 rounded-xl bg-zinc-900/80 hover:bg-zinc-800 border border-zinc-800/80 text-zinc-400 hover:text-zinc-100 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100 transition-all cursor-pointer shrink-0"
+      >
+        {isCollapsed ? (
+          <ChevronDown className="w-4 h-4" />
+        ) : (
+          <ChevronUp className="w-4 h-4" />
+        )}
+      </button>
+    );
+  };
 
   // Edit modals with >7-day revision preservation
   const [editingTaskItem, setEditingTaskItem] = useState(null);
@@ -175,9 +242,6 @@ export default function JournalClient({
   const [editingNoteModal, setEditingNoteModal] = useState(false);
   const [editNoteTitle, setEditNoteTitle] = useState("");
   const [activePrayerModal, setActivePrayerModal] = useState(null);
-  const [prayerDraftLocation, setPrayerDraftLocation] = useState("mosque");
-  const [prayerDraftSunnah, setPrayerDraftSunnah] = useState(false);
-  const [prayerDraftNotes, setPrayerDraftNotes] = useState("");
   const [editNoteContent, setEditNoteContent] = useState("");
 
   const [deleteTaskCandidateId, setDeleteTaskCandidateId] = useState(null);
@@ -247,6 +311,8 @@ export default function JournalClient({
           sess.lifeAreaNameSnapshot ||
           (areaId ? areaMap.get(areaId)?.name : null) ||
           "المهام";
+        const isNotDoneItem =
+          sess.status === "not_done" || sess.completionSource === "not_done";
 
         const revKeyTask = `task:${sess.taskId}`;
         const revKeySession = `task_session:${sess.id}`;
@@ -262,11 +328,15 @@ export default function JournalClient({
           recordKey: sess.id,
           taskId: sess.taskId,
           sessionId: sess.id,
-          title: sess.taskTitleSnapshot || liveTask?.title || "مهمة منجزة",
+          title:
+            sess.taskTitleSnapshot ||
+            liveTask?.title ||
+            (isNotDoneItem ? "مهمة غير منجزة" : "مهمة منجزة"),
           description:
             sess.taskDescriptionSnapshot ?? liveTask?.description ?? null,
           notes: sess.notes ?? null,
           status: sess.status,
+          isNotDone: isNotDoneItem,
           completionSource: sess.completionSource,
           isEstimated: Boolean(sess.isEstimated),
           startedAt: sess.startedAt || null,
@@ -282,14 +352,25 @@ export default function JournalClient({
         });
       }
 
-      // Include completed tasks completed on `selectedDate` that don't already have a TaskSession row on this date
+      // Include completed or cancelled/not-done tasks on `selectedDate` without a TaskSession row on this date
       for (const t of allTasks) {
-        if (t.status !== "COMPLETED" || t.isArchived) continue;
+        if (
+          (t.status !== "COMPLETED" && t.status !== "CANCELLED") ||
+          t.isArchived
+        ) {
+          continue;
+        }
         if (representedTaskIds.has(t.id)) continue;
-        const completedLocal = t.completedAt
-          ? splitUtcToLocalDateTime(t.completedAt, effectiveTimezone).localDate
-          : t.dueDate || "";
-        if (completedLocal !== selectedDate) continue;
+        const isNotDoneTask = t.status === "CANCELLED";
+        const refLocal = isNotDoneTask
+          ? t.dueDate ||
+            (t.updatedAt
+              ? splitUtcToLocalDateTime(t.updatedAt, effectiveTimezone).localDate
+              : "")
+          : t.completedAt
+            ? splitUtcToLocalDateTime(t.completedAt, effectiveTimezone).localDate
+            : t.dueDate || "";
+        if (refLocal !== selectedDate) continue;
 
         const areaName = t.lifeAreaId
           ? areaMap.get(t.lifeAreaId)?.name || "المهام"
@@ -297,17 +378,18 @@ export default function JournalClient({
         const combinedRevs = revisionMap.get(`task:${t.id}`) || [];
 
         achievementTasks.push({
-          recordKey: `task_done_${t.id}`,
+          recordKey: `${isNotDoneTask ? "task_not_done_" : "task_done_"}${t.id}`,
           taskId: t.id,
           sessionId: null,
           title: t.title,
           description: t.description || null,
           notes: null,
-          status: "completed",
-          completionSource: "checkbox",
+          status: isNotDoneTask ? "not_done" : "completed",
+          isNotDone: isNotDoneTask,
+          completionSource: isNotDoneTask ? "not_done" : "checkbox",
           isEstimated: false,
           startedAt: null,
-          endedAt: t.completedAt || t.updatedAt,
+          endedAt: isNotDoneTask ? t.updatedAt : t.completedAt || t.updatedAt,
           durationSeconds: null,
           completedCycles: 0,
           subtasks: Array.isArray(t.subtasks) ? t.subtasks : [],
@@ -345,12 +427,13 @@ export default function JournalClient({
           snapshotTracker,
           tEntries,
         );
-        // Show only trackers with actual positive activity/completion logged
-        const hasPositiveRecord =
+        // Show trackers with not-done reason, positive completion/progress, or notes
+        const hasRecord =
+          progress.isNotDone ||
           progress.isCompleted ||
           progress.currentValue > 0 ||
           tEntries.some((e) => e.valueBoolean !== null || e.notes);
-        if (!hasPositiveRecord) continue;
+        if (!hasRecord) continue;
 
         const entryRevs = tEntries.flatMap(
           (e) => revisionMap.get(`tracker_entry:${e.id}`) || [],
@@ -371,7 +454,7 @@ export default function JournalClient({
       const prayerByKey = new Map();
       if (showIslamic) {
         for (const p of dayPrayers) {
-          if (!p?.isCompleted || !p.prayerKey) continue;
+          if ((!p?.isCompleted && !isPrayerMissed(p)) || !p.prayerKey) continue;
           prayerByKey.set(p.prayerKey, p);
         }
       }
@@ -426,6 +509,7 @@ export default function JournalClient({
     window.addEventListener("tempo_task_sessions_updated", refresh);
     window.addEventListener("tempo_revisions_updated", refresh);
     window.addEventListener("tempo_prayers_updated", refresh);
+    window.addEventListener("tempo_entries_updated", refresh);
     return () => {
       active = false;
       window.removeEventListener("tempo_data_synced", refresh);
@@ -433,6 +517,7 @@ export default function JournalClient({
       window.removeEventListener("tempo_task_sessions_updated", refresh);
       window.removeEventListener("tempo_revisions_updated", refresh);
       window.removeEventListener("tempo_prayers_updated", refresh);
+      window.removeEventListener("tempo_entries_updated", refresh);
     };
   }, [loadDayData]);
 
@@ -644,9 +729,56 @@ export default function JournalClient({
 
   const openPrayerModal = (prayer) => {
     setActivePrayerModal(prayer);
-    setPrayerDraftLocation(prayer.location || "mosque");
-    setPrayerDraftSunnah(Boolean(prayer.withSunnah));
-    setPrayerDraftNotes(prayer.notes || "");
+  };
+
+  const handleReopenNotDoneTask = async (item) => {
+    if (!item?.taskId || !isTodaySelected) return;
+    await removeNotDoneTaskSessions(item.taskId, effectiveUserId);
+    if (item.liveTask) {
+      const nextTask = {
+        ...item.liveTask,
+        status: "TODO",
+        completedAt: null,
+        updatedAt: new Date().toISOString(),
+        clientUpdatedAt: Date.now(),
+      };
+      await localTaskRepo.save(nextTask);
+      if (!isGuest) {
+        await localOutboxRepo
+          .add({
+            mutationId: crypto.randomUUID(),
+            userId: effectiveUserId,
+            entityType: "task",
+            entityId: nextTask.id,
+            action: "update",
+            payload: { status: "TODO", completedAt: null },
+            clientTimestamp: Date.now(),
+            version: nextTask.version || 1,
+            status: "pending",
+            retryCount: 0,
+          })
+          .catch(() => {});
+        syncEngine.scheduleSync(500);
+      }
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(
+          new CustomEvent("tempo_tasks_updated", {
+            detail: { userId: effectiveUserId },
+          }),
+        );
+      }
+    }
+    await loadDayData();
+  };
+
+  const handleUndoNotDoneHabit = async (habitRecord) => {
+    if (!habitRecord?.tracker || !isTodaySelected) return;
+    await clearHabitNotDoneLocalFirst(
+      effectiveUserId,
+      habitRecord.tracker,
+      selectedDate,
+    );
+    await loadDayData();
   };
 
   const persistPrayerUpdate = async (updatedRecord) => {
@@ -683,7 +815,7 @@ export default function JournalClient({
     }
   };
 
-  const handleSavePrayerDetails = async () => {
+  const handleSavePrayerPrayed = async ({ location, withSunnah, notes }) => {
     if (!activePrayerModal || !isTodaySelected) return;
     const updatedRecord = {
       ...activePrayerModal,
@@ -693,9 +825,40 @@ export default function JournalClient({
       userId: effectiveUserId,
       date: selectedDate,
       isCompleted: true,
-      location: prayerDraftLocation,
-      withSunnah: Boolean(prayerDraftSunnah),
-      notes: prayerDraftNotes.trim() || null,
+      completedAt: activePrayerModal.completedAt || new Date().toISOString(),
+      location,
+      withSunnah: Boolean(withSunnah),
+      notes: notes || null,
+      clientUpdatedAt: Date.now(),
+    };
+    setDayPayload((prev) =>
+      prev
+        ? {
+            ...prev,
+            prayers: prev.prayers.map((item) =>
+              item.prayerKey === updatedRecord.prayerKey ? updatedRecord : item,
+            ),
+          }
+        : prev,
+    );
+    setActivePrayerModal(null);
+    await persistPrayerUpdate(updatedRecord);
+  };
+
+  const handleSavePrayerMissed = async (reason) => {
+    if (!activePrayerModal || !isTodaySelected) return;
+    const updatedRecord = {
+      ...activePrayerModal,
+      id:
+        activePrayerModal.id ||
+        `${effectiveUserId}_${selectedDate}_${activePrayerModal.prayerKey}`,
+      userId: effectiveUserId,
+      date: selectedDate,
+      isCompleted: false,
+      completedAt: null,
+      location: "missed",
+      withSunnah: false,
+      notes: reason,
       clientUpdatedAt: Date.now(),
     };
     setDayPayload((prev) =>
@@ -721,6 +884,9 @@ export default function JournalClient({
       date: selectedDate,
       isCompleted: false,
       completedAt: null,
+      location: null,
+      withSunnah: false,
+      notes: null,
       clientUpdatedAt: Date.now(),
     };
     setDayPayload((prev) =>
@@ -939,24 +1105,44 @@ export default function JournalClient({
         })()
       ) : (
         <div className="space-y-6">
-          {/* Categorized Completed Tasks & Sessions (Grouped by Category / Life Area) */}
-          {dayPayload.taskCategories.map(({ categoryName, items }) => (
+          {/* Categorized Completed & Not-Done Tasks (Grouped by Category / Life Area) */}
+          {dayPayload.taskCategories.map(({ categoryName, items }) => {
+            const doneCount = items.filter((it) => !it.isNotDone).length;
+            const notDoneCount = items.filter((it) => it.isNotDone).length;
+            const sectionKey = `task:${categoryName}`;
+            const isCollapsed = Boolean(collapsedSections[sectionKey]);
+            return (
             <section
               key={categoryName}
-              className="rounded-3xl bg-[#0c0e17]/90 border border-zinc-800/80 p-5 space-y-3"
+              className={`group rounded-3xl bg-[#0c0e17]/90 border border-zinc-800/80 p-5 ${
+                isCollapsed ? "" : "space-y-3"
+              }`}
             >
-              <div className="flex items-center justify-between border-b border-zinc-800/70 pb-3">
-                <div className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                  <h2 className="text-sm font-bold text-zinc-100">
+              <div
+                className={`flex items-center justify-between gap-3 ${
+                  isCollapsed ? "" : "border-b border-zinc-800/70 pb-3"
+                }`}
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <h2 className="text-sm font-bold text-zinc-100 truncate">
                     {categoryName}
                   </h2>
                 </div>
-                <span className="text-xs font-mono text-zinc-400">
-                  {items.length} منجزة
-                </span>
+                <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex items-center gap-2 text-xs font-mono">
+                    <span className="text-zinc-400">{doneCount} منجزة</span>
+                    {notDoneCount > 0 && (
+                      <span className="text-rose-400">
+                        • {notDoneCount} ما اتعملتش
+                      </span>
+                    )}
+                  </div>
+                  {renderCollapseButton(sectionKey, categoryName)}
+                </div>
               </div>
 
+              {!isCollapsed && (
               <div className="space-y-2.5">
                 {items.map((item) => {
                   const isExpanded = expandedTaskKeys.has(item.recordKey);
@@ -964,23 +1150,37 @@ export default function JournalClient({
                   const hasRevs = item.revisions.length > 0;
                   const isTrackedTimer =
                     item.completionSource === "timer" && item.startedAt;
+                  const isNotDoneItem = Boolean(item.isNotDone);
 
                   return (
                     <div
                       key={item.recordKey}
                       data-testid={`journal-task-${item.taskId}`}
-                      className="rounded-2xl bg-zinc-900/60 border border-zinc-800/80 overflow-hidden"
+                      className={`rounded-2xl border overflow-hidden ${
+                        isNotDoneItem
+                          ? "bg-rose-950/15 border-rose-500/30"
+                          : "bg-zinc-900/60 border-zinc-800/80"
+                      }`}
                     >
                       <button
                         type="button"
                         onClick={() => toggleExpandTask(item.recordKey)}
-                        className="w-full flex items-center justify-between gap-3 p-3.5 text-right hover:bg-zinc-900 transition-colors cursor-pointer"
+                        className="w-full flex items-center justify-between gap-3 p-3.5 text-right hover:bg-zinc-900/80 transition-colors cursor-pointer"
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <Check className="w-4 h-4 text-emerald-400 shrink-0" />
+                          {isNotDoneItem ? (
+                            <XCircle className="w-4 h-4 text-rose-400 shrink-0" />
+                          ) : (
+                            <Check className="w-4 h-4 text-emerald-400 shrink-0" />
+                          )}
                           <span className="text-sm font-bold text-zinc-100 truncate">
                             {item.title}
                           </span>
+                          {isNotDoneItem && (
+                            <span className="px-2 py-0.5 rounded-full bg-rose-500/15 border border-rose-500/35 text-rose-300 text-[10px] font-bold shrink-0">
+                              ما اتعملتش
+                            </span>
+                          )}
                           {hasRevs && (
                             <span className="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[10px] font-bold shrink-0">
                               معدّل
@@ -989,7 +1189,11 @@ export default function JournalClient({
                         </div>
 
                         <div className="flex items-center gap-2.5 shrink-0 text-xs text-zinc-400">
-                          {isTrackedTimer && item.durationSeconds !== null ? (
+                          {isNotDoneItem ? (
+                            <span className="text-[11px] text-rose-300 font-semibold">
+                              مسجلة بعدم التنفيذ
+                            </span>
+                          ) : isTrackedTimer && item.durationSeconds !== null ? (
                             <span className="font-mono text-emerald-300 text-[11px]">
                               {formatShortActiveDuration(item.durationSeconds)}
                             </span>
@@ -1008,6 +1212,24 @@ export default function JournalClient({
                         </div>
                       </button>
 
+                      {/* Show not-done reason or completion note visibly right on the card */}
+                      {isNotDoneItem && !isExpanded && (
+                        <div className="px-3.5 pb-3 pt-0.5 text-xs text-rose-200/95">
+                          <span className="font-semibold text-rose-300">
+                            السبب:{" "}
+                          </span>
+                          <span>{item.notes || "لم يُذكر سبب"}</span>
+                        </div>
+                      )}
+                      {!isNotDoneItem && !isExpanded && item.notes && (
+                        <div className="px-3.5 pb-3 pt-0.5 text-xs text-zinc-300">
+                          <span className="font-semibold text-violet-300">
+                            ملاحظة:{" "}
+                          </span>
+                          <span className="break-words">{item.notes}</span>
+                        </div>
+                      )}
+
                       {isExpanded && (
                         <div className="px-4 pb-4 pt-2 border-t border-zinc-800/70 space-y-3 text-xs bg-zinc-950/40">
                           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -1015,12 +1237,20 @@ export default function JournalClient({
                               <span className="text-[10px] text-zinc-500 block">
                                 حالة التنفيذ
                               </span>
-                              <span className="font-semibold text-zinc-200">
-                                {item.completionSource === "timer"
-                                  ? "مكتملة بالمؤقت"
-                                  : item.completionSource === "legacy"
-                                    ? "سجل سابق (تقديري)"
-                                    : "إتمام مباشر (بدون مؤقت)"}
+                              <span
+                                className={`font-semibold ${
+                                  isNotDoneItem
+                                    ? "text-rose-300"
+                                    : "text-zinc-200"
+                                }`}
+                              >
+                                {isNotDoneItem
+                                  ? "ما اتعملتش"
+                                  : item.completionSource === "timer"
+                                    ? "مكتملة بالمؤقت"
+                                    : item.completionSource === "legacy"
+                                      ? "سجل سابق (تقديري)"
+                                      : "إتمام مباشر (بدون مؤقت)"}
                               </span>
                             </div>
 
@@ -1071,9 +1301,23 @@ export default function JournalClient({
                           </div>
 
                           {(item.description || item.notes) && (
-                            <div className="p-3 rounded-xl bg-zinc-900/50 border border-zinc-800/60 text-zinc-300 space-y-1">
-                              <span className="text-[10px] text-zinc-500 block">
-                                الوصف والملاحظات
+                            <div
+                              className={`p-3 rounded-xl border space-y-1 ${
+                                isNotDoneItem
+                                  ? "bg-rose-500/10 border-rose-500/25 text-rose-200"
+                                  : "bg-zinc-900/50 border-zinc-800/60 text-zinc-300"
+                              }`}
+                            >
+                              <span
+                                className={`text-[10px] block ${
+                                  isNotDoneItem
+                                    ? "text-rose-300 font-semibold"
+                                    : "text-zinc-500"
+                                }`}
+                              >
+                                {isNotDoneItem
+                                  ? "سبب عدم التنفيذ"
+                                  : "الوصف والملاحظات"}
                               </span>
                               <p className="whitespace-pre-wrap leading-relaxed">
                                 {item.notes || item.description}
@@ -1167,7 +1411,17 @@ export default function JournalClient({
                             </div>
                           )}
 
-                          <div className="flex items-center justify-end gap-2 pt-2 border-t border-zinc-800/60">
+                          <div className="flex items-center justify-end gap-2 pt-2 border-t border-zinc-800/60 flex-wrap">
+                            {isNotDoneItem && isTodaySelected && (
+                              <button
+                                type="button"
+                                onClick={() => handleReopenNotDoneTask(item)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/25 text-emerald-300 text-[11px] font-semibold cursor-pointer"
+                              >
+                                <RotateCcw className="w-3 h-3" />
+                                <span>إعادة فتح المهمة</span>
+                              </button>
+                            )}
                             <button
                               type="button"
                               onClick={() => handleOpenEditTask(item)}
@@ -1197,108 +1451,244 @@ export default function JournalClient({
                   );
                 })}
               </div>
+              )}
             </section>
-          ))}
+            );
+          })}
 
-          {/* Habits Completed / Logged */}
-          {dayPayload.habits.length > 0 && (
-            <section className="rounded-3xl bg-[#0c0e17]/90 border border-zinc-800/80 p-5 space-y-3">
-              <div className="flex items-center justify-between border-b border-zinc-800/70 pb-3">
+          {/* Habits Completed / Not-Done / Logged */}
+          {dayPayload.habits.length > 0 && (() => {
+            const completedHabitsCount = dayPayload.habits.filter(
+              (h) => !h.progress.isNotDone,
+            ).length;
+            const notDoneHabitsCount = dayPayload.habits.filter(
+              (h) => h.progress.isNotDone,
+            ).length;
+            const isCollapsed = Boolean(collapsedSections.habits);
+            return (
+            <section
+              className={`group rounded-3xl bg-[#0c0e17]/90 border border-zinc-800/80 p-5 ${
+                isCollapsed ? "" : "space-y-3"
+              }`}
+            >
+              <div
+                className={`flex items-center justify-between gap-3 ${
+                  isCollapsed ? "" : "border-b border-zinc-800/70 pb-3"
+                }`}
+              >
                 <div className="flex items-center gap-2">
                   <Flame className="w-4 h-4 text-emerald-400" />
                   <h2 className="text-sm font-bold text-zinc-100">العادات</h2>
                 </div>
-                <span className="text-xs font-mono text-zinc-400">
-                  {dayPayload.habits.length} مسجلة
-                </span>
+                <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex items-center gap-2 text-xs font-mono">
+                    <span className="text-zinc-400">
+                      {completedHabitsCount} منجزة
+                    </span>
+                    {notDoneHabitsCount > 0 && (
+                      <span className="text-rose-400">
+                        • {notDoneHabitsCount} ما اتعملتش
+                      </span>
+                    )}
+                  </div>
+                  {renderCollapseButton("habits", "العادات")}
+                </div>
               </div>
 
+              {!isCollapsed && (
               <div className="space-y-2">
                 {dayPayload.habits.map((h) => {
                   const latestEntry = h.entries[h.entries.length - 1];
                   const hasRevs = h.revisions.length > 0;
+                  const isHabitNotDone = Boolean(h.progress.isNotDone);
+                  const habitNotes =
+                    h.progress.latestNotes || latestEntry?.notes || null;
+
+                  const metricLabel =
+                    h.tracker.metricType === "BOOLEAN"
+                      ? h.progress.isCompleted
+                        ? "منجزة ✓"
+                        : "مسجلة"
+                      : h.tracker.metricType === "AVOIDANCE"
+                        ? h.progress.isCompleted
+                          ? "يوم نظيف ✓"
+                          : "حصل تعثر"
+                        : h.tracker.metricType === "CHECKLIST"
+                          ? `${h.progress.currentValue} / ${h.progress.targetValue} عناصر`
+                          : h.tracker.metricType === "DURATION" ||
+                              h.tracker.metricType === "TIME_RANGE"
+                            ? `${formatDurationArabic(h.progress.currentValue * 60)} من أصل ${formatDurationArabic(h.progress.targetValue * 60)}`
+                            : `${h.progress.currentValue} / ${h.progress.targetValue} ${h.tracker.unit || ""}`.trim();
+
                   return (
                     <div
                       key={h.tracker.id}
-                      className="p-3.5 rounded-2xl bg-zinc-900/60 border border-zinc-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                      className={`p-3.5 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${
+                        isHabitNotDone
+                          ? "bg-rose-950/15 border-rose-500/30"
+                          : "bg-zinc-900/60 border-zinc-800/80"
+                      }`}
                     >
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2">
+                      <div className="space-y-1 min-w-0 flex-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          {isHabitNotDone ? (
+                            <XCircle className="w-4 h-4 text-rose-400 shrink-0" />
+                          ) : (
+                            <Check className="w-4 h-4 text-emerald-400 shrink-0" />
+                          )}
                           <span className="text-sm font-bold text-zinc-100">
                             {h.tracker.name}
                           </span>
+                          {isHabitNotDone && (
+                            <span className="px-2 py-0.5 rounded-full bg-rose-500/15 border border-rose-500/35 text-rose-300 text-[10px] font-bold">
+                              ما اتعملتش
+                            </span>
+                          )}
                           {hasRevs && (
                             <span className="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[10px] font-bold">
                               معدّل
                             </span>
                           )}
                         </div>
-                        <div className="text-xs text-zinc-400">
-                          {h.tracker.metricType === "BOOLEAN"
-                            ? "منجزة ✓"
-                            : h.tracker.metricType === "DURATION" ||
-                                h.tracker.metricType === "TIME_RANGE"
-                              ? `${formatDurationArabic(h.progress.currentValue * 60)} من أصل ${formatDurationArabic(h.progress.targetValue * 60)}`
-                              : `${h.progress.currentValue} / ${h.progress.targetValue} ${h.tracker.unit || ""}`.trim()}
-                          {latestEntry?.notes ? ` — ${latestEntry.notes}` : ""}
-                        </div>
+
+                        {isHabitNotDone ? (
+                          <p className="text-xs text-rose-200/95">
+                            <span className="font-semibold text-rose-300">
+                              السبب:{" "}
+                            </span>
+                            <span>
+                              {h.progress.notDoneReason || "غير محدد"}
+                            </span>
+                          </p>
+                        ) : (
+                          <div className="space-y-1">
+                            <div className="text-xs text-zinc-300">
+                              {metricLabel}
+                            </div>
+                            {habitNotes && (
+                              <div className="text-xs text-zinc-300 bg-zinc-950/50 border border-zinc-800/80 rounded-xl px-2.5 py-1.5">
+                                <span className="text-violet-300 font-semibold">
+                                  ملاحظة:{" "}
+                                </span>
+                                <span className="break-words">{habitNotes}</span>
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </div>
 
-                      {latestEntry?.occurredAt && (
-                        <span className="text-[11px] font-mono text-zinc-500">
-                          {
-                            formatArabicDateTime(
-                              latestEntry.occurredAt,
-                              effectiveTimezone,
-                            ).timeStr
-                          }
-                        </span>
-                      )}
+                      <div className="flex items-center gap-2 shrink-0">
+                        {isHabitNotDone && isTodaySelected && (
+                          <button
+                            type="button"
+                            onClick={() => handleUndoNotDoneHabit(h)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-[11px] font-semibold text-emerald-300 transition-colors cursor-pointer"
+                            title="التراجع عن حالة عدم التنفيذ"
+                          >
+                            <Undo2 className="w-3 h-3" />
+                            <span>تراجع</span>
+                          </button>
+                        )}
+                        {latestEntry?.occurredAt && (
+                          <span className="text-[11px] font-mono text-zinc-500">
+                            {
+                              formatArabicDateTime(
+                                latestEntry.occurredAt,
+                                effectiveTimezone,
+                              ).timeStr
+                            }
+                          </span>
+                        )}
+                      </div>
                     </div>
                   );
                 })}
               </div>
+              )}
             </section>
-          )}
+            );
+          })()}
 
           {/* Muslim Worship Records */}
-          {showIslamic && dayPayload.prayers.length > 0 && (
-            <section className="rounded-3xl bg-[#0c0e17]/90 border border-zinc-800/80 p-5 space-y-3">
-              <div className="flex items-center justify-between border-b border-zinc-800/70 pb-3">
+          {showIslamic && dayPayload.prayers.length > 0 && (() => {
+            const prayedCount = dayPayload.prayers.filter(
+              (p) => p.isCompleted && !isPrayerMissed(p),
+            ).length;
+            const missedCount = dayPayload.prayers.filter(isPrayerMissed).length;
+            const isCollapsed = Boolean(collapsedSections.prayers);
+            return (
+            <section
+              className={`group rounded-3xl bg-[#0c0e17]/90 border border-zinc-800/80 p-5 ${
+                isCollapsed ? "" : "space-y-3"
+              }`}
+            >
+              <div
+                className={`flex items-center justify-between gap-3 ${
+                  isCollapsed ? "" : "border-b border-zinc-800/70 pb-3"
+                }`}
+              >
                 <div className="flex items-center gap-2">
                   <Compass className="w-4 h-4 text-emerald-400" />
                   <h2 className="text-sm font-bold text-zinc-100">العبادات</h2>
                 </div>
-                <span className="text-xs font-mono text-emerald-400">
-                  {dayPayload.prayers.length} صلوات
-                </span>
+                <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex items-center gap-2 text-xs font-mono">
+                    <span className="text-emerald-400">{prayedCount} صلوات</span>
+                    {missedCount > 0 && (
+                      <span className="text-rose-400">
+                        • {missedCount} ما اتصلتش
+                      </span>
+                    )}
+                  </div>
+                  {renderCollapseButton("prayers", "العبادات")}
+                </div>
               </div>
 
+              {!isCollapsed && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {dayPayload.prayers.map((p) => (
+                {dayPayload.prayers.map((p) => {
+                  const missed = isPrayerMissed(p);
+                  return (
                   <div
                     key={p.prayerKey || p.id}
-                    className="p-3 rounded-2xl bg-zinc-900/60 border border-zinc-800/80 flex items-center justify-between gap-2 text-xs"
+                    className={`p-3 rounded-2xl border flex items-center justify-between gap-2 text-xs ${
+                      missed
+                        ? "bg-rose-950/15 border-rose-500/30"
+                        : "bg-zinc-900/60 border-zinc-800/80"
+                    }`}
                   >
-                    <div className="min-w-0">
-                      <span className="font-bold text-zinc-100 block">
-                        صلاة {PRAYER_NAMES_ARABIC[p.prayerKey] || p.prayerKey}
-                      </span>
-                      <span className="text-[11px] text-zinc-400 block truncate">
-                        {[
-                          p.location
-                            ? LOCATION_AR[p.location] || p.location
-                            : null,
-                          p.withSunnah ? "مع السنة" : null,
-                          p.notes || null,
-                        ]
-                          .filter(Boolean)
-                          .join(" • ") || "أُديت"}
-                      </span>
+                    <div className="min-w-0 space-y-0.5">
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-zinc-100">
+                          صلاة {PRAYER_NAMES_ARABIC[p.prayerKey] || p.prayerKey}
+                        </span>
+                        {missed && (
+                          <span className="px-2 py-0.5 rounded-full bg-rose-500/15 border border-rose-500/35 text-rose-300 text-[10px] font-bold">
+                            ما اتصلتش
+                          </span>
+                        )}
+                      </div>
+                      {missed ? (
+                        <span className="text-[11px] text-rose-200/90 block break-words">
+                          السبب: {p.notes || "غير محدد"}
+                        </span>
+                      ) : (
+                        <span className="text-[11px] text-zinc-400 block truncate">
+                          {[
+                            p.location
+                              ? LOCATION_AR[p.location] || p.location
+                              : null,
+                            p.withSunnah ? "مع السنة" : null,
+                            p.notes || null,
+                          ]
+                            .filter(Boolean)
+                            .join(" • ") || "أُديت"}
+                        </span>
+                      )}
                     </div>
 
                     <div className="flex items-center gap-1.5 shrink-0">
-                      {p.completedAt && (
+                      {!missed && p.completedAt && (
                         <span className="font-mono text-[10px] text-zinc-500 ml-1">
                           {new Date(p.completedAt).toLocaleTimeString("ar-EG", {
                             hour: "2-digit",
@@ -1335,8 +1725,16 @@ export default function JournalClient({
                         <button
                           type="button"
                           onClick={() => handleUndoPrayerCompletion(p)}
-                          title="التراجع عن إتمام الصلاة"
-                          aria-label="التراجع عن إتمام الصلاة"
+                          title={
+                            missed
+                              ? "إعادة الصلاة لحالة لم تُحدد"
+                              : "التراجع عن إتمام الصلاة"
+                          }
+                          aria-label={
+                            missed
+                              ? "إعادة الصلاة لحالة لم تُحدد"
+                              : "التراجع عن إتمام الصلاة"
+                          }
                           className="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 text-rose-300 transition-colors cursor-pointer"
                         >
                           <Undo2 className="w-3.5 h-3.5" />
@@ -1344,25 +1742,40 @@ export default function JournalClient({
                       )}
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
+              )}
             </section>
-          )}
+            );
+          })()}
 
           {/* Health & Fitness: Gym, Meals, Abstinence */}
           {(dayPayload.gym.length > 0 ||
             dayPayload.meals.length > 0 ||
-            dayPayload.abstinence.length > 0) && (
-            <section className="rounded-3xl bg-[#0c0e17]/90 border border-zinc-800/80 p-5 space-y-3">
-              <div className="flex items-center justify-between border-b border-zinc-800/70 pb-3">
+            dayPayload.abstinence.length > 0) && (() => {
+            const isCollapsed = Boolean(collapsedSections.health);
+            return (
+            <section
+              className={`group rounded-3xl bg-[#0c0e17]/90 border border-zinc-800/80 p-5 ${
+                isCollapsed ? "" : "space-y-3"
+              }`}
+            >
+              <div
+                className={`flex items-center justify-between gap-3 ${
+                  isCollapsed ? "" : "border-b border-zinc-800/70 pb-3"
+                }`}
+              >
                 <div className="flex items-center gap-2">
                   <Dumbbell className="w-4 h-4 text-amber-400" />
                   <h2 className="text-sm font-bold text-zinc-100">
                     الصحة والرياضة
                   </h2>
                 </div>
+                {renderCollapseButton("health", "الصحة والرياضة")}
               </div>
 
+              {!isCollapsed && (
               <div className="space-y-2 text-xs">
                 {dayPayload.gym.map((g) => (
                   <div
@@ -1411,19 +1824,33 @@ export default function JournalClient({
                   <AbstinenceAchievementCard key={a.id} item={a} />
                 ))}
               </div>
+              )}
             </section>
-          )}
+            );
+          })()}
 
           {/* Finance */}
-          {dayPayload.expenses.length > 0 && (
-            <section className="rounded-3xl bg-[#0c0e17]/90 border border-zinc-800/80 p-5 space-y-3">
-              <div className="flex items-center justify-between border-b border-zinc-800/70 pb-3">
+          {dayPayload.expenses.length > 0 && (() => {
+            const isCollapsed = Boolean(collapsedSections.expenses);
+            return (
+            <section
+              className={`group rounded-3xl bg-[#0c0e17]/90 border border-zinc-800/80 p-5 ${
+                isCollapsed ? "" : "space-y-3"
+              }`}
+            >
+              <div
+                className={`flex items-center justify-between gap-3 ${
+                  isCollapsed ? "" : "border-b border-zinc-800/70 pb-3"
+                }`}
+              >
                 <div className="flex items-center gap-2">
                   <Wallet className="w-4 h-4 text-emerald-400" />
                   <h2 className="text-sm font-bold text-zinc-100">المصاريف</h2>
                 </div>
+                {renderCollapseButton("expenses", "المصاريف")}
               </div>
 
+              {!isCollapsed && (
               <div className="space-y-2 text-xs">
                 {dayPayload.expenses.map((ex) => (
                   <div
@@ -1454,13 +1881,25 @@ export default function JournalClient({
                   </div>
                 ))}
               </div>
+              )}
             </section>
-          )}
+            );
+          })()}
 
           {/* Recorded Daily Note (only if one was saved for this date) */}
-          {dayPayload.dailyNote && (
-            <section className="rounded-3xl bg-[#0c0e17]/90 border border-zinc-800/80 p-5 space-y-3">
-              <div className="flex items-center justify-between border-b border-zinc-800/70 pb-3">
+          {dayPayload.dailyNote && (() => {
+            const isCollapsed = Boolean(collapsedSections.dailyNote);
+            return (
+            <section
+              className={`group rounded-3xl bg-[#0c0e17]/90 border border-zinc-800/80 p-5 ${
+                isCollapsed ? "" : "space-y-3"
+              }`}
+            >
+              <div
+                className={`flex items-center justify-between gap-3 ${
+                  isCollapsed ? "" : "border-b border-zinc-800/70 pb-3"
+                }`}
+              >
                 <div className="flex items-center gap-2">
                   <FileText className="w-4 h-4 text-violet-400" />
                   <h2 className="text-sm font-bold text-zinc-100">
@@ -1473,20 +1912,27 @@ export default function JournalClient({
                   )}
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditNoteTitle(dayPayload.dailyNote.title || "");
-                    setEditNoteContent(dayPayload.dailyNote.content || "");
-                    setEditingNoteModal(true);
-                  }}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 text-[11px] cursor-pointer"
-                >
-                  <Pencil className="w-3 h-3" />
-                  <span>تعديل</span>
-                </button>
+                <div className="flex items-center gap-2 shrink-0">
+                  {!isCollapsed && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditNoteTitle(dayPayload.dailyNote.title || "");
+                        setEditNoteContent(dayPayload.dailyNote.content || "");
+                        setEditingNoteModal(true);
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 text-[11px] cursor-pointer"
+                    >
+                      <Pencil className="w-3 h-3" />
+                      <span>تعديل</span>
+                    </button>
+                  )}
+                  {renderCollapseButton("dailyNote", "التأملات اليومية")}
+                </div>
               </div>
 
+              {!isCollapsed && (
+              <>
               {dayPayload.dailyNote.title && (
                 <h3 className="text-sm font-bold text-zinc-200">
                   {dayPayload.dailyNote.title}
@@ -1519,8 +1965,11 @@ export default function JournalClient({
                   ))}
                 </div>
               )}
+              </>
+              )}
             </section>
-          )}
+            );
+          })()}
         </div>
       )}
 
@@ -1648,147 +2097,25 @@ export default function JournalClient({
         </Modal>
       )}
 
-      {/* Prayer Details / Today-Only Edit Modal */}
-      <Modal
+      {/* Prayer Details / Missed Reason Modal */}
+      <PrayerActionModal
         isOpen={Boolean(activePrayerModal)}
+        prayer={activePrayerModal}
+        initialMode={
+          activePrayerModal && isPrayerMissed(activePrayerModal)
+            ? "missed"
+            : "prayed"
+        }
+        readOnly={!isTodaySelected}
         onClose={() => setActivePrayerModal(null)}
-        title={`تفاصيل صلاة ${
-          PRAYER_NAMES_ARABIC[activePrayerModal?.prayerKey] ||
-          activePrayerModal?.prayerKey ||
-          ""
-        }`}
-        size="sm"
-      >
-        {activePrayerModal && (
-          <div className="space-y-4 text-xs">
-            <div className="flex items-center justify-between p-3 rounded-xl bg-zinc-900/70 border border-zinc-800">
-              <span className="text-zinc-400">وقت التسجيل</span>
-              <span className="font-mono text-zinc-200">
-                {activePrayerModal.completedAt
-                  ? new Date(activePrayerModal.completedAt).toLocaleTimeString(
-                      "ar-EG",
-                      { hour: "2-digit", minute: "2-digit" },
-                    )
-                  : "—"}
-              </span>
-            </div>
-
-            {isTodaySelected ? (
-              <>
-                <div>
-                  <label className="block text-zinc-400 mb-1.5 font-medium">
-                    موقع الصلاة
-                  </label>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setPrayerDraftLocation("mosque")}
-                      className={`py-2 px-3 rounded-xl border font-bold transition-colors cursor-pointer ${
-                        prayerDraftLocation === "mosque"
-                          ? "bg-emerald-600/20 border-emerald-500/40 text-emerald-300"
-                          : "bg-zinc-900 border-zinc-800 text-zinc-400"
-                      }`}
-                    >
-                      في المسجد / جماعة
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPrayerDraftLocation("home")}
-                      className={`py-2 px-3 rounded-xl border font-bold transition-colors cursor-pointer ${
-                        prayerDraftLocation === "home"
-                          ? "bg-emerald-600/20 border-emerald-500/40 text-emerald-300"
-                          : "bg-zinc-900 border-zinc-800 text-zinc-400"
-                      }`}
-                    >
-                      في البيت / منفرد
-                    </button>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between pt-1">
-                  <label className="text-zinc-300 font-medium">
-                    مع السنن الرواتب
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => setPrayerDraftSunnah((prev) => !prev)}
-                    className={`w-10 h-6 rounded-full transition-colors relative cursor-pointer ${
-                      prayerDraftSunnah ? "bg-emerald-600" : "bg-zinc-800"
-                    }`}
-                  >
-                    <span
-                      className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-transform ${
-                        prayerDraftSunnah ? "right-5" : "right-1"
-                      }`}
-                    />
-                  </button>
-                </div>
-
-                <div>
-                  <label className="block text-zinc-400 mb-1 font-medium">
-                    ملاحظات أو خواطر
-                  </label>
-                  <textarea
-                    value={prayerDraftNotes}
-                    onChange={(e) => setPrayerDraftNotes(e.target.value)}
-                    placeholder="تدوين أي شعور أو ملاحظة..."
-                    rows={2}
-                    className="w-full p-2.5 rounded-xl bg-zinc-900/90 border border-zinc-800 text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-emerald-500 text-xs"
-                  />
-                </div>
-
-                <div className="flex items-center gap-2 pt-2 border-t border-zinc-800/80">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      handleUndoPrayerCompletion(activePrayerModal)
-                    }
-                    className="px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 text-rose-300 font-semibold transition-colors cursor-pointer"
-                  >
-                    تراجع عن الإتمام
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleSavePrayerDetails}
-                    className="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition-colors cursor-pointer"
-                  >
-                    حفظ التعديلات
-                  </button>
-                </div>
-              </>
-            ) : (
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between p-3 rounded-xl bg-zinc-900/70 border border-zinc-800">
-                  <span className="text-zinc-400">موقع الصلاة</span>
-                  <span className="text-zinc-200 font-semibold">
-                    {activePrayerModal.location
-                      ? LOCATION_AR[activePrayerModal.location] ||
-                        activePrayerModal.location
-                      : "غير محدد"}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between p-3 rounded-xl bg-zinc-900/70 border border-zinc-800">
-                  <span className="text-zinc-400">السنن الرواتب</span>
-                  <span className="text-zinc-200 font-semibold">
-                    {activePrayerModal.withSunnah ? "نعم، مع السنة" : "لا"}
-                  </span>
-                </div>
-                {activePrayerModal.notes && (
-                  <div className="p-3 rounded-xl bg-zinc-900/70 border border-zinc-800 space-y-1">
-                    <span className="text-zinc-400 block">ملاحظات</span>
-                    <p className="text-zinc-200 leading-relaxed">
-                      {activePrayerModal.notes}
-                    </p>
-                  </div>
-                )}
-                <p className="text-[11px] text-zinc-500 text-center pt-1">
-                  يمكن تعديل بيانات العبادات لليوم الحالي فقط.
-                </p>
-              </div>
-            )}
-          </div>
-        )}
-      </Modal>
+        onSavePrayed={handleSavePrayerPrayed}
+        onSaveMissed={handleSavePrayerMissed}
+        onResetPending={
+          isTodaySelected && activePrayerModal
+            ? () => handleUndoPrayerCompletion(activePrayerModal)
+            : undefined
+        }
+      />
 
       {/* Permanent Task Cascade Deletion Dialog */}
       {deleteTaskCandidateId && (

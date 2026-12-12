@@ -142,17 +142,15 @@ export function isMuslimReligion(religion?: string | null): boolean {
 }
 
 export function isIslamicFeatureVisible(
-  prefs?: { religion?: string | null } | null,
+  _prefs?: { religion?: string | null } | null,
 ): boolean {
-  return isMuslimReligion(prefs?.religion);
+  return true;
 }
 
 export function isPrayerModuleVisible(
   prefs?: { religion?: string | null; prayerTrackingEnabled?: boolean } | null,
 ): boolean {
-  return (
-    isMuslimReligion(prefs?.religion) && prefs?.prayerTrackingEnabled !== false
-  );
+  return prefs?.prayerTrackingEnabled !== false;
 }
 
 export function setOnboardingCookie(completed: boolean): void {

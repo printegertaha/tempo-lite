@@ -9,7 +9,7 @@ import {
   LocalMutation,
 } from "./index";
 import { syncEngine } from "@/lib/sync/sync-engine";
-import { calculateAbstinenceDuration } from "@/lib/dates";
+import { calculateAbstinenceDuration, computeTimeRange } from "@/lib/dates";
 import { slugify } from "@/lib/validations/life-area";
 import { recordRevisionIfOlderThanSevenDays } from "@/lib/history/revisions";
 import {
@@ -46,6 +46,37 @@ async function queueMutation(
   syncEngine.scheduleSync(600);
 }
 
+function dispatchEntriesUpdated(userId: string) {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(
+      new CustomEvent("tempo_entries_updated", {
+        detail: { userId },
+      }),
+    );
+  }
+}
+
+async function clearNotDoneMarkersForDate(
+  effectiveUserId: string,
+  trackerId: string,
+  localDate: string,
+) {
+  const existingList = await localEntryRepo.getByTrackerAndDate(
+    effectiveUserId,
+    trackerId,
+    localDate,
+  );
+  const markers = existingList.filter(
+    (e) => e?.entryPayload?.outcome === "not_done",
+  );
+  if (markers.length === 0) return;
+
+  for (const m of markers) {
+    await localEntryRepo.delete(m.id);
+    await queueMutation(effectiveUserId, "tracker_entry", m.id, "delete", {});
+  }
+}
+
 /**
  * Local-first Boolean Toggle: writes IDB + Outbox immediately (<16ms), syncs asynchronously.
  */
@@ -55,6 +86,7 @@ export async function toggleBooleanEntryLocalFirst(
   localDate: string,
 ) {
   const effectiveUserId = userId || "guest";
+  await clearNotDoneMarkersForDate(effectiveUserId, tracker.id, localDate);
   const existingList = await localEntryRepo.getByTrackerAndDate(
     effectiveUserId,
     tracker.id,
@@ -66,6 +98,10 @@ export async function toggleBooleanEntryLocalFirst(
     const updated = {
       ...existing,
       valueBoolean: !existing.valueBoolean,
+      entryPayload: {
+        ...(existing.entryPayload || {}),
+        outcome: !existing.valueBoolean ? "done" : undefined,
+      },
       occurredAt: new Date().toISOString(),
     };
     await recordRevisionIfOlderThanSevenDays({
@@ -89,9 +125,11 @@ export async function toggleBooleanEntryLocalFirst(
         trackerId: tracker.id,
         localDate,
         valueBoolean: updated.valueBoolean,
+        entryPayload: updated.entryPayload,
         occurredAt: updated.occurredAt,
       },
     );
+    dispatchEntriesUpdated(effectiveUserId);
     return { success: true, data: updated };
   }
 
@@ -102,6 +140,7 @@ export async function toggleBooleanEntryLocalFirst(
     localDate,
     occurredAt: new Date().toISOString(),
     valueBoolean: true,
+    entryPayload: { outcome: "done" },
     trackerVersion: tracker.version || 1,
   };
   await localEntryRepo.save(created);
@@ -112,6 +151,7 @@ export async function toggleBooleanEntryLocalFirst(
     "create",
     created,
   );
+  dispatchEntriesUpdated(effectiveUserId);
   return { success: true, data: created };
 }
 
@@ -126,6 +166,7 @@ export async function incrementCounterLocalFirst(
   notes?: string | null,
 ) {
   const effectiveUserId = userId || "guest";
+  await clearNotDoneMarkersForDate(effectiveUserId, tracker.id, localDate);
   const created = {
     id: crypto.randomUUID(),
     trackerId: tracker.id,
@@ -144,6 +185,7 @@ export async function incrementCounterLocalFirst(
     "create",
     created,
   );
+  dispatchEntriesUpdated(effectiveUserId);
   return { success: true, data: created };
 }
 
@@ -159,6 +201,7 @@ export async function logDurationLocalFirst(
   notes?: string | null,
 ) {
   const effectiveUserId = userId || "guest";
+  await clearNotDoneMarkersForDate(effectiveUserId, tracker.id, localDate);
   const created = {
     id: crypto.randomUUID(),
     trackerId: tracker.id,
@@ -178,6 +221,7 @@ export async function logDurationLocalFirst(
     "create",
     created,
   );
+  dispatchEntriesUpdated(effectiveUserId);
   return { success: true, data: created };
 }
 
@@ -191,6 +235,7 @@ export async function toggleChecklistItemLocalFirst(
   localDate: string,
 ) {
   const effectiveUserId = userId || "guest";
+  await clearNotDoneMarkersForDate(effectiveUserId, tracker.id, localDate);
   const existingList = await localEntryRepo.getByTrackerAndDate(
     effectiveUserId,
     tracker.id,
@@ -216,6 +261,7 @@ export async function toggleChecklistItemLocalFirst(
       entryPayload: {
         ...(existing.entryPayload || {}),
         completedItemIds: completedIds,
+        outcome: isAllCompleted ? "done" : undefined,
       },
       occurredAt: new Date().toISOString(),
     };
@@ -245,6 +291,7 @@ export async function toggleChecklistItemLocalFirst(
         occurredAt: updated.occurredAt,
       },
     );
+    dispatchEntriesUpdated(effectiveUserId);
     return { success: true, data: updated };
   }
 
@@ -256,7 +303,10 @@ export async function toggleChecklistItemLocalFirst(
     occurredAt: new Date().toISOString(),
     valueNumeric: completedIds.length,
     valueBoolean: isAllCompleted,
-    entryPayload: { completedItemIds: completedIds },
+    entryPayload: {
+      completedItemIds: completedIds,
+      ...(isAllCompleted ? { outcome: "done" } : {}),
+    },
     trackerVersion: tracker.version || 1,
   };
   await localEntryRepo.save(created);
@@ -267,6 +317,7 @@ export async function toggleChecklistItemLocalFirst(
     "create",
     created,
   );
+  dispatchEntriesUpdated(effectiveUserId);
   return { success: true, data: created };
 }
 
@@ -282,20 +333,25 @@ export async function logAvoidanceLocalFirst(
   notes?: string | null,
 ) {
   const effectiveUserId = userId || "guest";
+  await clearNotDoneMarkersForDate(effectiveUserId, tracker.id, localDate);
   const existingList = await localEntryRepo.getByTrackerAndDate(
     effectiveUserId,
     tracker.id,
     localDate,
   );
   const existing = existingList[existingList.length - 1];
-  const entryPayload = { isClean, urgeRating: urgeRating ?? null };
+  const entryPayload = {
+    isClean,
+    urgeRating: urgeRating ?? null,
+    outcome: "done",
+  };
 
   if (existing) {
     const updated = {
       ...existing,
       valueBoolean: isClean,
       entryPayload,
-      notes: notes || existing.notes || null,
+      notes: notes !== undefined ? notes : existing.notes || null,
       occurredAt: new Date().toISOString(),
     };
     await recordRevisionIfOlderThanSevenDays({
@@ -324,6 +380,7 @@ export async function logAvoidanceLocalFirst(
         occurredAt: updated.occurredAt,
       },
     );
+    dispatchEntriesUpdated(effectiveUserId);
     return { success: true, data: updated };
   }
 
@@ -346,6 +403,7 @@ export async function logAvoidanceLocalFirst(
     "create",
     created,
   );
+  dispatchEntriesUpdated(effectiveUserId);
   return { success: true, data: created };
 }
 
@@ -358,6 +416,13 @@ export async function logGenericEntryLocalFirst(
   payload: any,
 ) {
   const effectiveUserId = userId || "guest";
+  if (payload?.entryPayload?.outcome !== "not_done" && payload?.localDate) {
+    await clearNotDoneMarkersForDate(
+      effectiveUserId,
+      tracker.id,
+      payload.localDate,
+    );
+  }
 
   let computedDuration = payload.valueDuration ?? null;
   if (
@@ -394,7 +459,355 @@ export async function logGenericEntryLocalFirst(
     "create",
     created,
   );
+  dispatchEntriesUpdated(effectiveUserId);
   return { success: true, data: created };
+}
+
+/**
+ * Local-first Mark Habit Not Done (ما اتعملتش) with explicit reason
+ */
+export async function markHabitNotDoneLocalFirst(
+  userId: string,
+  tracker: any,
+  localDate: string,
+  reason: string,
+) {
+  const effectiveUserId = userId || "guest";
+  const trimmedReason = String(reason || "").trim();
+  const existingList = await localEntryRepo.getByTrackerAndDate(
+    effectiveUserId,
+    tracker.id,
+    localDate,
+  );
+  const existingMarker = existingList.find(
+    (e) => e?.entryPayload?.outcome === "not_done",
+  );
+
+  if (existingMarker) {
+    const updated = {
+      ...existingMarker,
+      valueBoolean: false,
+      valueNumeric: null,
+      valueDuration: null,
+      entryPayload: {
+        ...(existingMarker.entryPayload || {}),
+        outcome: "not_done",
+        notDoneReason: trimmedReason,
+      },
+      notes: trimmedReason || null,
+      occurredAt: new Date().toISOString(),
+    };
+    await recordRevisionIfOlderThanSevenDays({
+      userId: effectiveUserId,
+      entityType: "tracker_entry",
+      entityId: updated.id,
+      recordDate: localDate,
+      previousRecord: existingMarker,
+      nextRecord: updated,
+      candidateKeys: ["valueBoolean", "entryPayload", "notes"],
+      editedBy: effectiveUserId,
+      timezone: resolveClientTimezone(effectiveUserId),
+    }).catch(() => {});
+    await localEntryRepo.save(updated);
+    await queueMutation(
+      effectiveUserId,
+      "tracker_entry",
+      updated.id,
+      "update",
+      {
+        trackerId: tracker.id,
+        localDate,
+        valueBoolean: false,
+        valueNumeric: null,
+        valueDuration: null,
+        entryPayload: updated.entryPayload,
+        notes: updated.notes,
+        occurredAt: updated.occurredAt,
+      },
+    );
+    dispatchEntriesUpdated(effectiveUserId);
+    return { success: true, data: updated };
+  }
+
+  const created = {
+    id: crypto.randomUUID(),
+    trackerId: tracker.id,
+    userId: effectiveUserId,
+    localDate,
+    occurredAt: new Date().toISOString(),
+    valueBoolean: false,
+    valueNumeric: null,
+    valueDuration: null,
+    entryPayload: {
+      outcome: "not_done",
+      notDoneReason: trimmedReason,
+    },
+    notes: trimmedReason || null,
+    trackerVersion: tracker.version || 1,
+  };
+  await localEntryRepo.save(created);
+  await queueMutation(
+    effectiveUserId,
+    "tracker_entry",
+    created.id,
+    "create",
+    created,
+  );
+  dispatchEntriesUpdated(effectiveUserId);
+  return { success: true, data: created };
+}
+
+/**
+ * Local-first Clear Habit Not-Done Status for a date (reopen habit)
+ */
+export async function clearHabitNotDoneLocalFirst(
+  userId: string,
+  tracker: any,
+  localDate: string,
+) {
+  const effectiveUserId = userId || "guest";
+  await clearNotDoneMarkersForDate(effectiveUserId, tracker.id, localDate);
+  dispatchEntriesUpdated(effectiveUserId);
+  return { success: true, data: true };
+}
+
+/**
+ * Local-first Mark Habit Done With Notes across all 7 metric types
+ */
+export async function markHabitDoneWithNotesLocalFirst(
+  userId: string,
+  tracker: any,
+  localDate: string,
+  options: {
+    notes?: string | null;
+    valueNumeric?: number | null;
+    durationMinutes?: number | null;
+    subject?: string | null;
+    timeStart?: string | null;
+    timeEnd?: string | null;
+    timezone?: string;
+    completedItemIds?: string[] | null;
+    isClean?: boolean | null;
+  } = {},
+) {
+  const effectiveUserId = userId || "guest";
+  const trimmedNotes =
+    typeof options.notes === "string" ? options.notes.trim() || null : null;
+
+  await clearNotDoneMarkersForDate(effectiveUserId, tracker.id, localDate);
+
+  const metric = tracker?.metricType || "BOOLEAN";
+
+  if (metric === "BOOLEAN") {
+    const existingList = await localEntryRepo.getByTrackerAndDate(
+      effectiveUserId,
+      tracker.id,
+      localDate,
+    );
+    const existing = existingList[existingList.length - 1];
+    if (existing) {
+      const updated = {
+        ...existing,
+        valueBoolean: true,
+        entryPayload: { ...(existing.entryPayload || {}), outcome: "done" },
+        notes: trimmedNotes,
+        occurredAt: new Date().toISOString(),
+      };
+      await recordRevisionIfOlderThanSevenDays({
+        userId: effectiveUserId,
+        entityType: "tracker_entry",
+        entityId: updated.id,
+        recordDate: localDate,
+        previousRecord: existing,
+        nextRecord: updated,
+        candidateKeys: ["valueBoolean", "entryPayload", "notes"],
+        editedBy: effectiveUserId,
+        timezone: resolveClientTimezone(effectiveUserId),
+      }).catch(() => {});
+      await localEntryRepo.save(updated);
+      await queueMutation(
+        effectiveUserId,
+        "tracker_entry",
+        updated.id,
+        "update",
+        {
+          trackerId: tracker.id,
+          localDate,
+          valueBoolean: true,
+          entryPayload: updated.entryPayload,
+          notes: updated.notes,
+          occurredAt: updated.occurredAt,
+        },
+      );
+      dispatchEntriesUpdated(effectiveUserId);
+      return { success: true, data: updated };
+    }
+
+    const created = {
+      id: crypto.randomUUID(),
+      trackerId: tracker.id,
+      userId: effectiveUserId,
+      localDate,
+      occurredAt: new Date().toISOString(),
+      valueBoolean: true,
+      entryPayload: { outcome: "done" },
+      notes: trimmedNotes,
+      trackerVersion: tracker.version || 1,
+    };
+    await localEntryRepo.save(created);
+    await queueMutation(
+      effectiveUserId,
+      "tracker_entry",
+      created.id,
+      "create",
+      created,
+    );
+    dispatchEntriesUpdated(effectiveUserId);
+    return { success: true, data: created };
+  }
+
+  if (metric === "AVOIDANCE") {
+    return logAvoidanceLocalFirst(
+      effectiveUserId,
+      tracker,
+      options.isClean !== undefined && options.isClean !== null
+        ? options.isClean
+        : true,
+      localDate,
+      null,
+      trimmedNotes,
+    );
+  }
+
+  if (metric === "CHECKLIST") {
+    const items: Array<{ id: string }> = Array.isArray(
+      tracker?.trackerConfig?.items,
+    )
+      ? tracker.trackerConfig.items
+      : [];
+    const completedIds =
+      Array.isArray(options.completedItemIds) && options.completedItemIds.length > 0
+        ? options.completedItemIds
+        : items.map((i) => i.id);
+    const totalItems = Math.max(1, items.length);
+    const isAllCompleted = completedIds.length >= totalItems;
+
+    const existingList = await localEntryRepo.getByTrackerAndDate(
+      effectiveUserId,
+      tracker.id,
+      localDate,
+    );
+    const existing = existingList[existingList.length - 1];
+    if (existing) {
+      const updated = {
+        ...existing,
+        valueNumeric: completedIds.length,
+        valueBoolean: isAllCompleted,
+        entryPayload: {
+          ...(existing.entryPayload || {}),
+          completedItemIds: completedIds,
+          outcome: "done",
+        },
+        notes: trimmedNotes,
+        occurredAt: new Date().toISOString(),
+      };
+      await localEntryRepo.save(updated);
+      await queueMutation(
+        effectiveUserId,
+        "tracker_entry",
+        updated.id,
+        "update",
+        {
+          trackerId: tracker.id,
+          localDate,
+          valueNumeric: updated.valueNumeric,
+          valueBoolean: updated.valueBoolean,
+          entryPayload: updated.entryPayload,
+          notes: updated.notes,
+          occurredAt: updated.occurredAt,
+        },
+      );
+      dispatchEntriesUpdated(effectiveUserId);
+      return { success: true, data: updated };
+    }
+
+    const created = {
+      id: crypto.randomUUID(),
+      trackerId: tracker.id,
+      userId: effectiveUserId,
+      localDate,
+      occurredAt: new Date().toISOString(),
+      valueNumeric: completedIds.length,
+      valueBoolean: isAllCompleted,
+      entryPayload: { completedItemIds: completedIds, outcome: "done" },
+      notes: trimmedNotes,
+      trackerVersion: tracker.version || 1,
+    };
+    await localEntryRepo.save(created);
+    await queueMutation(
+      effectiveUserId,
+      "tracker_entry",
+      created.id,
+      "create",
+      created,
+    );
+    dispatchEntriesUpdated(effectiveUserId);
+    return { success: true, data: created };
+  }
+
+  if (metric === "COUNTER" || metric === "NUMBER") {
+    const val =
+      options.valueNumeric !== undefined && options.valueNumeric !== null
+        ? Number(options.valueNumeric)
+        : Number(tracker?.targetValue) || Number(tracker?.trackerConfig?.step) || 1;
+    return logGenericEntryLocalFirst(effectiveUserId, tracker, {
+      localDate,
+      valueNumeric: val,
+      entryPayload: { outcome: "done" },
+      notes: trimmedNotes,
+    });
+  }
+
+  if (metric === "DURATION") {
+    const mins =
+      options.durationMinutes !== undefined && options.durationMinutes !== null
+        ? Number(options.durationMinutes)
+        : Number(tracker?.targetValue) || 30;
+    return logGenericEntryLocalFirst(effectiveUserId, tracker, {
+      localDate,
+      valueDuration: Math.max(60, Math.round(mins * 60)),
+      entryPayload: {
+        outcome: "done",
+        ...(options.subject ? { subject: options.subject.trim() } : {}),
+      },
+      notes: trimmedNotes,
+    });
+  }
+
+  if (metric === "TIME_RANGE") {
+    const tz = options.timezone || resolveClientTimezone(effectiveUserId);
+    const range = computeTimeRange(
+      localDate,
+      options.timeStart || "23:00",
+      options.timeEnd || "07:00",
+      tz,
+    );
+    return logGenericEntryLocalFirst(effectiveUserId, tracker, {
+      localDate,
+      timeRangeStart: range.startTime.toISOString(),
+      timeRangeEnd: range.endTime.toISOString(),
+      valueDuration: range.durationSeconds,
+      entryPayload: { outcome: "done" },
+      notes: trimmedNotes,
+    });
+  }
+
+  return logGenericEntryLocalFirst(effectiveUserId, tracker, {
+    localDate,
+    valueBoolean: true,
+    entryPayload: { outcome: "done" },
+    notes: trimmedNotes,
+  });
 }
 
 /**
@@ -407,6 +820,7 @@ export async function deleteTrackerEntryLocalFirst(
   const effectiveUserId = userId || "guest";
   await localEntryRepo.delete(entryId);
   await queueMutation(effectiveUserId, "tracker_entry", entryId, "delete", {});
+  dispatchEntriesUpdated(effectiveUserId);
   return { success: true, data: true };
 }
 

@@ -5,12 +5,12 @@ import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
 const maxWidthMap = {
-  sm: "w-[calc(100%-2rem)] max-w-sm",
-  md: "w-[calc(100%-2rem)] max-w-md",
-  lg: "w-[calc(100%-2rem)] max-w-lg",
-  xl: "w-[calc(100%-2rem)] max-w-xl",
-  "2xl": "w-[calc(100%-2rem)] max-w-2xl",
-  wide: "w-[94%] sm:w-[90%] md:w-[80%] lg:w-[75%] 2xl:w-[60%] max-w-6xl",
+  sm: "w-[calc(100%-1.25rem)] sm:w-[calc(100%-2rem)] max-w-sm",
+  md: "w-[calc(100%-1.25rem)] sm:w-[calc(100%-2rem)] max-w-md",
+  lg: "w-[calc(100%-1.25rem)] sm:w-[calc(100%-2rem)] max-w-lg",
+  xl: "w-[calc(100%-1.25rem)] sm:w-[calc(100%-2rem)] max-w-xl",
+  "2xl": "w-[calc(100%-1.25rem)] sm:w-[calc(100%-2rem)] max-w-2xl",
+  wide: "w-[95%] sm:w-[90%] md:w-[80%] lg:w-[75%] 2xl:w-[60%] max-w-6xl",
 };
 
 /**
@@ -117,12 +117,12 @@ export default function Modal({
     >
       {/* Header */}
       {(title || showCloseButton) && (
-        <div className="shrink-0 flex items-start justify-between gap-4 border-b border-zinc-850 px-5 sm:px-7 pt-5 sm:pt-6 pb-4">
+        <div className="shrink-0 flex items-start justify-between gap-3 sm:gap-4 border-b border-zinc-850 px-4 sm:px-7 pt-4 sm:pt-6 pb-3.5 sm:pb-4">
           <div className="space-y-1">
             {title && (
               <h1
                 id={titleId}
-                className="text-lg font-bold text-zinc-100 tracking-tight"
+                className="text-base sm:text-lg font-bold text-zinc-100 tracking-tight"
               >
                 {title}
               </h1>
@@ -151,7 +151,7 @@ export default function Modal({
       )}
 
       {/* Content */}
-      <div className="flex-1 overflow-y-auto px-5 sm:px-7 py-5 space-y-4 overscroll-contain">
+      <div className="flex-1 overflow-y-auto px-4 sm:px-7 py-4 sm:py-5 space-y-4 overscroll-contain">
         {children}
       </div>
     </dialog>,

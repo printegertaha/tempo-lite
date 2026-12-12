@@ -81,19 +81,44 @@ export default function TrackerCard({
   const isPaused = Boolean(tracker.isPaused);
   const isArchived = Boolean(tracker.isArchived);
 
-  // Format target display
+  // Format target display (reflect custom scheduled weekdays if configured)
+  const scheduledDays = Array.isArray(tracker.scheduleConfig?.days)
+    ? tracker.scheduleConfig.days
+        .map(Number)
+        .filter((d) => Number.isInteger(d) && d >= 0 && d <= 6)
+    : null;
+  const WEEKDAY_NAMES_AR = {
+    0: "الأحد",
+    1: "الإثنين",
+    2: "الثلاثاء",
+    3: "الأربعاء",
+    4: "الخميس",
+    5: "الجمعة",
+    6: "السبت",
+  };
+  const customDaysLabel =
+    scheduledDays && scheduledDays.length > 0 && scheduledDays.length < 7
+      ? scheduledDays.map((d) => WEEKDAY_NAMES_AR[d]).join("، ")
+      : null;
+
   let targetDisplay = "";
   if (tracker.metricType === "BOOLEAN") {
-    targetDisplay = "إنجاز يومي";
+    targetDisplay = customDaysLabel ? `أيام: ${customDaysLabel}` : "إنجاز يومي";
   } else if (tracker.metricType === "CHECKLIST") {
     const itemsCount =
       tracker.trackerConfig?.items?.length || tracker.targetValue || 0;
-    targetDisplay = `${itemsCount} بنود يومياً`;
+    targetDisplay = customDaysLabel
+      ? `${itemsCount} بنود (${customDaysLabel})`
+      : `${itemsCount} بنود يومياً`;
   } else if (tracker.metricType === "AVOIDANCE") {
     targetDisplay = "سلسلة أيام نظيفة";
   } else if (tracker.targetValue) {
     targetDisplay = `${tracker.targetValue} ${tracker.unit || ""} ${
-      tracker.targetFrequency === "WEEKLY" ? "أسبوعياً" : "يومياً"
+      customDaysLabel
+        ? `(${customDaysLabel})`
+        : tracker.targetFrequency === "WEEKLY"
+          ? "أسبوعياً"
+          : "يومياً"
     }`;
   }
 

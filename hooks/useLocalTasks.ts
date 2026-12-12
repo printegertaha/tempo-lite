@@ -13,8 +13,11 @@ import { addDaysToDateString, getLocalDateString } from "@/lib/dates";
 import {
   recordCheckboxCompletionSession,
   removeCheckboxCompletionSessions,
+  recordNotDoneTaskSession,
+  removeNotDoneTaskSessions,
   permanentlyDeleteTaskLocalCascade,
 } from "@/lib/tasks/task-lifecycle";
+import { parseTaskSeriesMeta } from "@/lib/tasks/multi-day";
 import {
   recordRevisionIfOlderThanSevenDays,
   resolveTaskEffectiveLocalDate,
@@ -219,8 +222,12 @@ export function useLocalTasks(
                 }
               } else {
                 // Home scope fetched all non-archived active + today's completed;
-                // Keep historical completed/archived records, prune deleted active tasks
-                if (loc.isArchived || loc.status === "COMPLETED") {
+                // Keep historical completed/cancelled/archived records, prune deleted active tasks
+                if (
+                  loc.isArchived ||
+                  loc.status === "COMPLETED" ||
+                  loc.status === "CANCELLED"
+                ) {
                   mergedMap.set(loc.id, loc);
                 } else {
                   staleSyncedIdsToDelete.push(loc.id);
@@ -393,6 +400,90 @@ export function useLocalTasks(
   );
 
   /**
+   * 1b. Add Multiple Tasks Atomically (Multi-Day Continuing Series)
+   */
+  const addTasksBatch = useCallback(
+    async (taskPayloads: Array<Partial<LocalTask>>) => {
+      if (!Array.isArray(taskPayloads) || taskPayloads.length === 0) return [];
+      const nowIso = new Date().toISOString();
+      const nowMs = Date.now();
+      let nextSortOrder =
+        (tasksRef.current[tasksRef.current.length - 1]?.sortOrder ?? -1) + 1;
+
+      const createdTasks: LocalTask[] = taskPayloads.map((taskData) => {
+        const newId = taskData.id || crypto.randomUUID();
+        const resolvedDueDate =
+          taskData.dueDate !== undefined
+            ? taskData.dueDate
+            : getLocalDateString(new Date(), timezone);
+
+        const item: LocalTask = {
+          id: newId,
+          userId: effectiveUserId,
+          lifeAreaId: taskData.lifeAreaId || null,
+          trackerId: taskData.trackerId || null,
+          title: taskData.title?.trim() || "مهمة جديدة",
+          description: taskData.description || null,
+          dueDate: resolvedDueDate,
+          startTime: taskData.startTime || null,
+          durationMinutes: taskData.durationMinutes || null,
+          priority: taskData.priority || "MEDIUM",
+          status: taskData.status || "TODO",
+          completedAt: taskData.status === "COMPLETED" ? nowIso : null,
+          isPomodoro: Boolean(taskData.isPomodoro),
+          workCycle: taskData.workCycle ?? 25,
+          breakCycle: taskData.breakCycle ?? 5,
+          isRecurring: Boolean(taskData.isRecurring),
+          subtasks: taskData.subtasks || [],
+          tags: taskData.tags || [],
+          youtubeMeta: taskData.youtubeMeta ?? null,
+          sortOrder: nextSortOrder++,
+          version: 1,
+          isArchived: false,
+          archivedAt: null,
+          createdAt: nowIso,
+          updatedAt: nowIso,
+          clientUpdatedAt: nowMs,
+          _syncStatus: isGuest ? "synced" : "pending",
+        };
+        return item;
+      });
+
+      const createdIds = new Set(createdTasks.map((t) => t.id));
+      setTasks((prev) => [
+        ...prev.filter((t) => !createdIds.has(t.id)),
+        ...createdTasks,
+      ]);
+      await localTaskRepo.saveBatch(createdTasks);
+
+      if (!isGuest) {
+        for (const item of createdTasks) {
+          const mutation: LocalMutation = {
+            mutationId: crypto.randomUUID(),
+            userId: effectiveUserId,
+            entityType: "task",
+            entityId: item.id,
+            action: "create",
+            payload: item,
+            clientTimestamp: nowMs,
+            version: 1,
+            status: "pending",
+            retryCount: 0,
+          };
+          await localOutboxRepo.add(mutation);
+        }
+        syncEngine.scheduleSync(3000);
+      }
+
+      soundManager.playClick();
+      broadcastChange();
+
+      return createdTasks;
+    },
+    [effectiveUserId, isGuest, timezone, broadcastChange, setTasks],
+  );
+
+  /**
    * 2. Update Task (Instant Local Execution)
    */
   const updateTask = useCallback(
@@ -468,7 +559,7 @@ export function useLocalTasks(
    * 3. Toggle Status (Instant Completion with Audio Feedback)
    */
   const toggleTaskStatus = useCallback(
-    async (id: string) => {
+    async (id: string, completionNotes?: string | null) => {
       const task =
         tasksRef.current.find((t) => t.id === id) ||
         (await localTaskRepo.getById(id));
@@ -500,11 +591,13 @@ export function useLocalTasks(
       }
 
       if (isCompleting && !hadActiveTimer && completedAt) {
+        await removeNotDoneTaskSessions(id, effectiveUserId).catch(() => {});
         await recordCheckboxCompletionSession({
           task,
           userId: effectiveUserId,
           completedAtIso: completedAt,
           timezone,
+          notes: completionNotes ?? null,
         }).catch(() => {});
       } else if (!isCompleting) {
         await removeCheckboxCompletionSessions(id, effectiveUserId).catch(
@@ -516,12 +609,162 @@ export function useLocalTasks(
   );
 
   /**
+   * 3b. Mark Task as Not Done (ما اتعملتش) with explicit reason
+   */
+  const markTaskNotDone = useCallback(
+    async (id: string, reason: string, targetLocalDate?: string) => {
+      const task =
+        tasksRef.current.find((t) => t.id === id) ||
+        (await localTaskRepo.getById(id));
+      if (!task) return;
+
+      if (activeTimerEngine.hasActiveSessionForTask(id)) {
+        await activeTimerEngine.cancel().catch(() => {});
+      }
+      await removeCheckboxCompletionSessions(id, effectiveUserId).catch(
+        () => {},
+      );
+
+      await updateTask(id, {
+        status: "CANCELLED",
+        completedAt: null,
+      });
+
+      const resolvedDate =
+        targetLocalDate && /^\d{4}-\d{2}-\d{2}$/.test(targetLocalDate)
+          ? targetLocalDate
+          : getLocalDateString(new Date(), timezone);
+
+      await recordNotDoneTaskSession({
+        task,
+        userId: effectiveUserId,
+        reason,
+        localDate: resolvedDate,
+        timezone,
+      }).catch(() => {});
+
+      soundManager.playClick();
+    },
+    [updateTask, effectiveUserId, timezone],
+  );
+
+  /**
+   * 3c. Reopen Task (from COMPLETED or CANCELLED back to TODO)
+   */
+  const reopenTask = useCallback(
+    async (id: string) => {
+      const task =
+        tasksRef.current.find((t) => t.id === id) ||
+        (await localTaskRepo.getById(id));
+      if (!task) return;
+
+      await updateTask(id, {
+        status: "TODO",
+        completedAt: null,
+      });
+
+      await removeCheckboxCompletionSessions(id, effectiveUserId).catch(
+        () => {},
+      );
+      await removeNotDoneTaskSessions(id, effectiveUserId).catch(() => {});
+
+      soundManager.playClick();
+    },
+    [updateTask, effectiveUserId],
+  );
+
+  /**
+   * 3d. Update edited task + open siblings in the same multi-day continuing series
+   */
+  const updateSeriesTasks = useCallback(
+    async (
+      seriesId: string,
+      anchorTaskId: string,
+      updates: Partial<LocalTask>,
+    ) => {
+      await updateTask(anchorTaskId, updates);
+      const sharedUpdates: Partial<LocalTask> = {
+        ...(updates.title !== undefined ? { title: updates.title } : {}),
+        ...(updates.description !== undefined
+          ? { description: updates.description }
+          : {}),
+        ...(updates.startTime !== undefined
+          ? { startTime: updates.startTime }
+          : {}),
+        ...(updates.durationMinutes !== undefined
+          ? { durationMinutes: updates.durationMinutes }
+          : {}),
+        ...(updates.priority !== undefined
+          ? { priority: updates.priority }
+          : {}),
+        ...(updates.isPomodoro !== undefined
+          ? { isPomodoro: updates.isPomodoro }
+          : {}),
+        ...(updates.workCycle !== undefined
+          ? { workCycle: updates.workCycle }
+          : {}),
+        ...(updates.breakCycle !== undefined
+          ? { breakCycle: updates.breakCycle }
+          : {}),
+        ...(updates.youtubeMeta !== undefined
+          ? { youtubeMeta: updates.youtubeMeta }
+          : {}),
+      };
+
+      const allLocal = await localTaskRepo
+        .getAllForUser(effectiveUserId, false)
+        .catch(() => tasksRef.current);
+      const mergedPool = deduplicateTasks([...allLocal, ...tasksRef.current]);
+
+      const siblings = mergedPool.filter((t) => {
+        if (t.id === anchorTaskId || t.isArchived) return false;
+        if (t.status === "COMPLETED" || t.status === "CANCELLED") return false;
+        const meta = parseTaskSeriesMeta(t);
+        return meta?.seriesId === seriesId;
+      });
+
+      for (const sib of siblings) {
+        await updateTask(sib.id, sharedUpdates);
+      }
+    },
+    [updateTask, effectiveUserId],
+  );
+
+  /**
    * 4. Delete Task (Instant Local Execution with full cascading cleanup)
    */
   const deleteTask = useCallback(
     async (id: string) => {
       setTasks((prev) => prev.filter((t) => t.id !== id));
       await permanentlyDeleteTaskLocalCascade(id, effectiveUserId);
+
+      soundManager.playClick();
+      broadcastChange();
+    },
+    [effectiveUserId, broadcastChange, setTasks],
+  );
+
+  /**
+   * 4b. Delete All Tasks Belonging to a Multi-Day Series
+   */
+  const deleteSeriesTasks = useCallback(
+    async (seriesId: string) => {
+      if (!seriesId) return;
+      const allLocal = await localTaskRepo
+        .getAllForUser(effectiveUserId, true)
+        .catch(() => tasksRef.current);
+      const mergedPool = deduplicateTasks([...allLocal, ...tasksRef.current]);
+      const targets = mergedPool.filter(
+        (t) => parseTaskSeriesMeta(t)?.seriesId === seriesId,
+      );
+      if (targets.length === 0) return;
+
+      const targetIds = new Set(targets.map((t) => t.id));
+      setTasks((prev) => prev.filter((t) => !targetIds.has(t.id)));
+
+      for (const item of targets) {
+        await permanentlyDeleteTaskLocalCascade(item.id, effectiveUserId);
+      }
 
       soundManager.playClick();
       broadcastChange();
@@ -626,9 +869,14 @@ export function useLocalTasks(
     tasks,
     isLoaded,
     addTask,
+    addTasksBatch,
     updateTask,
+    updateSeriesTasks,
     toggleTaskStatus,
+    markTaskNotDone,
+    reopenTask,
     deleteTask,
+    deleteSeriesTasks,
     deleteAllTasks,
     postponeTask,
     reorderTasks,

@@ -37,8 +37,9 @@ export async function recordCheckboxCompletionSession(params: {
   userId: string;
   completedAtIso: string;
   timezone?: string;
+  notes?: string | null;
 }): Promise<LocalTaskSession | null> {
-  const { task, userId, completedAtIso, timezone } = params;
+  const { task, userId, completedAtIso, timezone, notes } = params;
   if (!task?.id) return null;
 
   const owner = userId || "guest";
@@ -90,7 +91,7 @@ export async function recordCheckboxCompletionSession(params: {
     subtasksSnapshot: Array.isArray(task.subtasks) ? task.subtasks : [],
     lifeAreaIdSnapshot: task.lifeAreaId ?? null,
     lifeAreaNameSnapshot,
-    notes: null,
+    notes: typeof notes === "string" ? notes.trim() || null : null,
     createdAt: completedDateObj.toISOString(),
     updatedAt: completedDateObj.toISOString(),
     clientUpdatedAt: nowMs,
@@ -167,6 +168,145 @@ export async function removeCheckboxCompletionSessions(
         .catch(() => {});
     }
     syncEngine.scheduleSync(2000);
+  }
+
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(
+      new CustomEvent("tempo_task_sessions_updated", {
+        detail: { userId: owner },
+      }),
+    );
+  }
+}
+
+/**
+ * Records a "not done" (ما اتعملتش) TaskSession with the user's stated reason
+ * so it shows up transparently in "عملت إيه النهارده" without inflating completion stats.
+ */
+export async function recordNotDoneTaskSession(params: {
+  task: any;
+  userId: string;
+  reason: string;
+  localDate?: string;
+  timezone?: string;
+}): Promise<LocalTaskSession | null> {
+  const { task, userId, reason, localDate: inputDate, timezone } = params;
+  if (!task?.id) return null;
+
+  const owner = userId || "guest";
+  const nowMs = Date.now();
+  const nowIso = new Date(nowMs).toISOString();
+  const tz = timezone || resolveClientTimezone(owner);
+  const resolvedLocalDate =
+    inputDate && /^\d{4}-\d{2}-\d{2}$/.test(inputDate)
+      ? inputDate
+      : getLocalDateString(new Date(nowMs), tz);
+
+  await removeNotDoneTaskSessions(task.id, owner);
+
+  let lifeAreaNameSnapshot: string | null = task.lifeArea?.name || null;
+  if (task.lifeAreaId && !lifeAreaNameSnapshot) {
+    const area = await localLifeAreaRepo
+      .getById(task.lifeAreaId)
+      .catch(() => null);
+    lifeAreaNameSnapshot = area?.name || null;
+  }
+
+  const cleanReason = String(reason || "").trim();
+  const session: LocalTaskSession = {
+    id: `nd_${crypto.randomUUID()}`,
+    userId: owner,
+    taskId: task.id,
+    trackerId: task.trackerId ?? null,
+    localDate: resolvedLocalDate,
+    startedAt: null,
+    endedAt: nowIso,
+    durationSeconds: null,
+    status: "not_done",
+    completionSource: "not_done",
+    isEstimated: false,
+    completedCycles: 0,
+    taskTitleSnapshot: task.title || "مهمة",
+    taskDescriptionSnapshot: task.description ?? null,
+    subtasksSnapshot: Array.isArray(task.subtasks) ? task.subtasks : [],
+    lifeAreaIdSnapshot: task.lifeAreaId ?? null,
+    lifeAreaNameSnapshot,
+    notes: cleanReason || null,
+    createdAt: nowIso,
+    updatedAt: nowIso,
+    clientUpdatedAt: nowMs,
+    _syncStatus: owner === "guest" ? "synced" : "pending",
+  };
+
+  await localTaskSessionRepo.save(session);
+
+  if (owner !== "guest") {
+    await localOutboxRepo
+      .add({
+        mutationId: `tsess_${session.id}`,
+        userId: owner,
+        entityType: "task_session",
+        entityId: session.id,
+        action: "create",
+        payload: session,
+        clientTimestamp: nowMs,
+        version: 1,
+        status: "pending",
+        retryCount: 0,
+      })
+      .catch(() => {});
+    syncEngine.scheduleSync(1500);
+  }
+
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(
+      new CustomEvent("tempo_task_sessions_updated", {
+        detail: { userId: owner },
+      }),
+    );
+  }
+
+  return session;
+}
+
+/**
+ * Removes any "not_done" sessions for a task (e.g., when reopened or completed).
+ */
+export async function removeNotDoneTaskSessions(
+  taskId: string,
+  userId: string,
+): Promise<void> {
+  const owner = userId || "guest";
+  const sessions = await localTaskSessionRepo
+    .getByTask(owner, taskId)
+    .catch(() => []);
+  const notDoneOnly = sessions.filter(
+    (s) => s.status === "not_done" || s.completionSource === "not_done",
+  );
+  if (notDoneOnly.length === 0) return;
+
+  const ids = notDoneOnly.map((s) => s.id);
+  await localTaskSessionRepo.deleteBatch(ids).catch(() => {});
+
+  if (owner !== "guest") {
+    const nowMs = Date.now();
+    for (const id of ids) {
+      await localOutboxRepo
+        .add({
+          mutationId: crypto.randomUUID(),
+          userId: owner,
+          entityType: "task_session",
+          entityId: id,
+          action: "delete",
+          payload: {},
+          clientTimestamp: nowMs,
+          version: 1,
+          status: "pending",
+          retryCount: 0,
+        })
+        .catch(() => {});
+    }
+    syncEngine.scheduleSync(1500);
   }
 
   if (typeof window !== "undefined") {
